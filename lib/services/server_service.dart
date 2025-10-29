@@ -49,8 +49,11 @@ class ServerService {
       
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> data = response.data as List<dynamic>;
-        return data.map((json) => CertificateModel.fromJson(json)).toList();
+        final certificates = data.map((json) => CertificateModel.fromJson(json)).toList();
+        print('成功获取 ${certificates.length} 个证书');
+        return certificates;
       }
+      print('获取证书返回状态码: ${response.statusCode}');
       return [];
     } catch (e) {
       print('获取证书列表失败: $e');

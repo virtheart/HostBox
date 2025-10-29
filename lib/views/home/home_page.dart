@@ -47,21 +47,29 @@ class _HomePageState extends State<HomePage> {
     });
 
     try {
-      // 并行加载所有数据
+      // 并行加载所有数据（使用 eagerError: false 避免单个接口失败导致全部失败）
       final results = await Future.wait([
         _projectService.getAllProjects(),
         _deploymentService.getRecentDeployments(limit: 3),
         _serverService.getServerStats(),
         _serverService.getDockerContainers(),
         _serverService.getAllCertificates(),
-      ]);
+      ], eagerError: false);
       
       setState(() {
         _projects = results[0] as List<ProjectModel>;
         _recentDeployments = results[1] as List<DeploymentModel>;
         _serverStats = results[2] as ServerStatsModel?;
         _containerCount = (results[3] as List<DockerContainerModel>).length;
-        _certificateCount = (results[4] as List).length;
+        
+        // 安全获取证书数量
+        try {
+          _certificateCount = (results[4] as List).length;
+          debugPrint('证书数量: $_certificateCount');
+        } catch (e) {
+          debugPrint('获取证书数量失败: $e');
+          _certificateCount = 0;
+        }
       });
     } catch (e) {
       debugPrint('加载数据失败: $e');
@@ -679,7 +687,7 @@ class _HomePageState extends State<HomePage> {
     return count;
   }
 
-  /// 活跃项目
+  /// 活跃项目（宫格布局）
   /// API: project.all
   Widget _buildActiveProjects() {
     // 项目颜色列表
@@ -689,6 +697,9 @@ class _HomePageState extends State<HomePage> {
       AppColors.cyan,
       AppColors.green,
       AppColors.orange,
+      AppColors.geekblue,
+      AppColors.magenta,
+      AppColors.volcano,
     ];
 
     return Column(
@@ -719,7 +730,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         // 显示真实的项目数据
         if (_projects.isEmpty && !_isLoading)
           Container(
@@ -734,106 +745,142 @@ class _HomePageState extends State<HomePage> {
             ),
           )
         else
-          ..._projects.take(3).toList().asMap().entries.map((entry) {
-            final index = entry.key;
-            final project = entry.value;
-            
-            // 统计项目下的应用和数据库数量
-            int appCount = 0;
-            int dbCount = 0;
-            
-            if (project.environments != null) {
-              for (var env in project.environments!) {
-                appCount += env.applications?.length ?? 0;
-                // 这里可以添加数据库统计逻辑
-                // dbCount += env.databases?.length ?? 0;
+          // 宫格布局，最多显示 8 个项目
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4, // 一排四个
+              childAspectRatio: 0.9, // 宽高比调整为接近正方形
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+            ),
+            itemCount: _projects.length > 8 ? 8 : _projects.length,
+            itemBuilder: (context, index) {
+              final project = _projects[index];
+              final color = projectColors[index % projectColors.length];
+              
+              // 统计项目下的应用数量
+              int appCount = 0;
+              if (project.environments != null) {
+                for (var env in project.environments!) {
+                  appCount += env.applications?.length ?? 0;
+                }
               }
-            }
-            
-            final color = projectColors[index % projectColors.length];
-            final info = appCount > 0 
-                ? '$appCount个应用${dbCount > 0 ? ' · $dbCount个数据库' : ''}'
-                : '暂无应用';
-            
-            return Padding(
-              padding: EdgeInsets.only(bottom: index < 2 ? 8.0 : 0),
-              child: _buildProjectItem(
-                project.name,
-                info,
-                color,
-                '运行中', // TODO: 根据实际状态显示
-              ),
-            );
-          }).toList(),
+              
+              return _buildProjectGridItem(project, appCount, color);
+            },
+          ),
       ],
     );
   }
 
-  Widget _buildProjectItem(String name, String info, Color color, String status) {
+  /// 宫格项目卡片（紧凑型，一排四个）
+  Widget _buildProjectGridItem(ProjectModel project, int appCount, Color color) {
     return Container(
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
+            blurRadius: 6,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(Icons.folder_rounded, color: color, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            // TODO: 跳转到项目详情
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
+                // 顶部：图标和状态
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            color.withValues(alpha: 0.8),
+                            color.withValues(alpha: 0.6),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.folder_rounded,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ),
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: AppColors.green,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  info,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                
+                const SizedBox(height: 8),
+                
+                // 底部：项目信息
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      project.name,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.apps,
+                          size: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            '$appCount 应用',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppColors.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(
-                fontSize: 11,
-                color: color,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
