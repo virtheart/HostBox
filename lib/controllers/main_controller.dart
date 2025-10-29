@@ -60,8 +60,5 @@ class MainController extends GetxController {
   void changePage(int index) {
     currentIndex.value = index;
   }
-
-  /// 获取当前页面
-  Widget get currentPage => pages[currentIndex.value];
 }
 

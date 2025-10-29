@@ -70,6 +70,27 @@ class EnvironmentModel {
     );
   }
 
+  /// 统计环境中启用 HTTPS 的域名数量（证书数量）
+  int countHttpsDomains() {
+    int count = 0;
+    
+    // 统计应用中的 HTTPS 域名
+    if (applications != null) {
+      for (var app in applications!) {
+        count += app.countHttpsDomains();
+      }
+    }
+    
+    // 统计 Compose 中的 HTTPS 域名
+    if (compose != null) {
+      for (var comp in compose!) {
+        count += comp.countHttpsDomains();
+      }
+    }
+    
+    return count;
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'environmentId': environmentId,
@@ -90,6 +111,7 @@ class ApplicationModel {
   final String? description;
   final String? applicationStatus;
   final String? createdAt;
+  final List<DomainModel>? domains;
   
   ApplicationModel({
     required this.applicationId,
@@ -98,6 +120,7 @@ class ApplicationModel {
     this.description,
     this.applicationStatus,
     this.createdAt,
+    this.domains,
   });
 
   factory ApplicationModel.fromJson(Map<String, dynamic> json) {
@@ -108,7 +131,16 @@ class ApplicationModel {
       description: json['description'] as String?,
       applicationStatus: json['applicationStatus'] as String?,
       createdAt: json['createdAt'] as String?,
+      domains: (json['domains'] as List<dynamic>?)
+          ?.map((d) => DomainModel.fromJson(d as Map<String, dynamic>))
+          .toList(),
     );
+  }
+
+  /// 统计启用 HTTPS 的域名数量
+  int countHttpsDomains() {
+    if (domains == null) return 0;
+    return domains!.where((d) => d.https == true).length;
   }
 
   Map<String, dynamic> toJson() {
@@ -119,6 +151,44 @@ class ApplicationModel {
       'description': description,
       'applicationStatus': applicationStatus,
       'createdAt': createdAt,
+      'domains': domains?.map((d) => d.toJson()).toList(),
+    };
+  }
+}
+
+/// 域名模型
+class DomainModel {
+  final String domainId;
+  final String host;
+  final bool? https;
+  final int? port;
+  final String? path;
+  
+  DomainModel({
+    required this.domainId,
+    required this.host,
+    this.https,
+    this.port,
+    this.path,
+  });
+
+  factory DomainModel.fromJson(Map<String, dynamic> json) {
+    return DomainModel(
+      domainId: json['domainId'] as String,
+      host: json['host'] as String,
+      https: json['https'] as bool?,
+      port: json['port'] as int?,
+      path: json['path'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'domainId': domainId,
+      'host': host,
+      'https': https,
+      'port': port,
+      'path': path,
     };
   }
 }
@@ -131,6 +201,7 @@ class ComposeModel {
   final String? description;
   final String? composeStatus;
   final String? createdAt;
+  final List<DomainModel>? domains;
   
   ComposeModel({
     required this.composeId,
@@ -139,6 +210,7 @@ class ComposeModel {
     this.description,
     this.composeStatus,
     this.createdAt,
+    this.domains,
   });
 
   factory ComposeModel.fromJson(Map<String, dynamic> json) {
@@ -149,7 +221,16 @@ class ComposeModel {
       description: json['description'] as String?,
       composeStatus: json['composeStatus'] as String?,
       createdAt: json['createdAt'] as String?,
+      domains: (json['domains'] as List<dynamic>?)
+          ?.map((d) => DomainModel.fromJson(d as Map<String, dynamic>))
+          .toList(),
     );
+  }
+
+  /// 统计启用 HTTPS 的域名数量
+  int countHttpsDomains() {
+    if (domains == null) return 0;
+    return domains!.where((d) => d.https == true).length;
   }
 
   Map<String, dynamic> toJson() {
@@ -160,6 +241,7 @@ class ComposeModel {
       'description': description,
       'composeStatus': composeStatus,
       'createdAt': createdAt,
+      'domains': domains?.map((d) => d.toJson()).toList(),
     };
   }
 }

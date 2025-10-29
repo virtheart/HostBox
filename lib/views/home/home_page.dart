@@ -33,6 +33,7 @@ class _HomePageState extends State<HomePage> {
   int _containerCount = 0;
   int _certificateCount = 0;
   bool _isLoading = false;
+  bool _hasLoadedData = false; // 标记是否已加载数据
 
   @override
   void initState() {
@@ -41,7 +42,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// 加载数据
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool forceRefresh = false}) async {
+    // 如果已加载且不强制刷新，则跳过
+    if (_hasLoadedData && !forceRefresh) {
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
@@ -70,6 +76,8 @@ class _HomePageState extends State<HomePage> {
           debugPrint('获取证书数量失败: $e');
           _certificateCount = 0;
         }
+        
+        _hasLoadedData = true; // 标记已加载
       });
     } catch (e) {
       debugPrint('加载数据失败: $e');
@@ -290,53 +298,39 @@ class _HomePageState extends State<HomePage> {
           
           const SizedBox(height: 12),
           
-          // 快速统计
-          Column(
+          // 快速统计（一排四个）
+          Row(
             children: [
-              // 第一排：项目、应用、容器
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildCompactStatItem(
-                      '项目',
-                      '${_projects.length}',
-                      Icons.folder_rounded,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildCompactStatItem(
-                      '应用',
-                      '${_getApplicationCount()}',
-                      Icons.apps_rounded,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildCompactStatItem(
-                      '容器',
-                      '$_containerCount',
-                      Icons.widgets_rounded,
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: _buildCompactStatItem(
+                  '项目',
+                  '${_projects.length}',
+                  Icons.folder_rounded,
+                ),
               ),
-              const SizedBox(height: 10),
-              // 第二排：证书
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildCompactStatItem(
-                      '证书',
-                      '$_certificateCount',
-                      Icons.security_rounded,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(child: SizedBox()),
-                  const SizedBox(width: 10),
-                  const Expanded(child: SizedBox()),
-                ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildCompactStatItem(
+                  '应用',
+                  '${_getApplicationCount()}',
+                  Icons.apps_rounded,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildCompactStatItem(
+                  '容器',
+                  '$_containerCount',
+                  Icons.widgets_rounded,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildCompactStatItem(
+                  '证书',
+                  '$_certificateCount',
+                  Icons.security_rounded,
+                ),
               ),
             ],
           ),
@@ -745,17 +739,17 @@ class _HomePageState extends State<HomePage> {
             ),
           )
         else
-          // 宫格布局，最多显示 8 个项目
+          // 宫格布局，最多显示 9 个项目
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4, // 一排四个
-              childAspectRatio: 0.9, // 宽高比调整为接近正方形
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
+              crossAxisCount: 3, // 一排三个
+              childAspectRatio: 0.95, // 宽高比
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
             ),
-            itemCount: _projects.length > 8 ? 8 : _projects.length,
+            itemCount: _projects.length > 9 ? 9 : _projects.length,
             itemBuilder: (context, index) {
               final project = _projects[index];
               final color = projectColors[index % projectColors.length];
@@ -775,16 +769,16 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// 宫格项目卡片（紧凑型，一排四个）
+  /// 宫格项目卡片（一排三个）
   Widget _buildProjectGridItem(ProjectModel project, int appCount, Color color) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
@@ -795,9 +789,9 @@ class _HomePageState extends State<HomePage> {
           onTap: () {
             // TODO: 跳转到项目详情
           },
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -807,8 +801,8 @@ class _HomePageState extends State<HomePage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Container(
-                      width: 32,
-                      height: 32,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
@@ -823,12 +817,12 @@ class _HomePageState extends State<HomePage> {
                       child: Icon(
                         Icons.folder_rounded,
                         color: Colors.white,
-                        size: 16,
+                        size: 18,
                       ),
                     ),
                     Container(
-                      width: 5,
-                      height: 5,
+                      width: 6,
+                      height: 6,
                       decoration: BoxDecoration(
                         color: AppColors.green,
                         shape: BoxShape.circle,
@@ -837,7 +831,7 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
                 
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 
                 // 底部：项目信息
                 Column(
@@ -846,27 +840,27 @@ class _HomePageState extends State<HomePage> {
                     Text(
                       project.name,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Row(
                       children: [
                         Icon(
                           Icons.apps,
-                          size: 11,
+                          size: 12,
                           color: AppColors.textSecondary,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            '$appCount 应用',
+                            '$appCount 个应用',
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               color: AppColors.textSecondary,
                             ),
                             maxLines: 1,
