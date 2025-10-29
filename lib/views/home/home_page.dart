@@ -7,6 +7,8 @@ import '../../services/server_service.dart';
 import '../../models/deployment_model.dart';
 import '../../models/project_model.dart';
 import '../../models/server_model.dart';
+import '../deployments/deployments_page.dart';
+import '../projects/projects_page.dart';
 
 /// 首页 - 仪表盘
 /// 
@@ -510,7 +512,14 @@ class _HomePageState extends State<HomePage> {
             ),
             TextButton(
               onPressed: () {
-                // TODO: 查看全部部署
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const DeploymentsPage(
+                      gradientColor: AppColors.primary,
+                    ),
+                  ),
+                );
               },
               child: const Text(
                 '查看全部',
@@ -707,7 +716,14 @@ class _HomePageState extends State<HomePage> {
             ),
             TextButton(
               onPressed: () {
-                // TODO: 查看所有项目
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ProjectsPage(
+                      gradientColor: AppColors.primary,
+                    ),
+                  ),
+                );
               },
               child: const Text(
                 '查看全部',
