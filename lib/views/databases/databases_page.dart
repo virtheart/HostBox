@@ -1,9 +1,74 @@
 import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
+import '../../widgets/common/index.dart';
+import 'widgets/database_card.dart';
 
 /// 数据库管理页面
-class DatabasesPage extends StatelessWidget {
+class DatabasesPage extends StatefulWidget {
   const DatabasesPage({super.key});
+
+  @override
+  State<DatabasesPage> createState() => _DatabasesPageState();
+}
+
+class _DatabasesPageState extends State<DatabasesPage> {
+  String _selectedType = 'all';
+  
+  // TODO: 替换为实际的 API 数据
+  final List<Map<String, dynamic>> _mockDatabases = [
+    {
+      'name': 'MySQL',
+      'instance': 'production-db',
+      'version': '8.0',
+      'status': 'running',
+      'type': 'mysql',
+      'color': AppColors.orange,
+      'icon': Icons.storage,
+    },
+    {
+      'name': 'PostgreSQL',
+      'instance': 'main-postgres',
+      'version': '14.5',
+      'status': 'running',
+      'type': 'postgresql',
+      'color': AppColors.geekblue,
+      'icon': Icons.storage,
+    },
+    {
+      'name': 'Redis',
+      'instance': 'cache-redis',
+      'version': '7.0',
+      'status': 'running',
+      'type': 'redis',
+      'color': AppColors.red,
+      'icon': Icons.flash_on,
+    },
+    {
+      'name': 'MongoDB',
+      'instance': 'document-db',
+      'version': '6.0',
+      'status': 'stopped',
+      'type': 'mongodb',
+      'color': AppColors.green,
+      'icon': Icons.storage,
+    },
+    {
+      'name': 'MariaDB',
+      'instance': 'backup-db',
+      'version': '10.8',
+      'status': 'running',
+      'type': 'mariadb',
+      'color': AppColors.purple,
+      'icon': Icons.storage,
+    },
+  ];
+
+  List<Map<String, dynamic>> get _filteredDatabases {
+    if (_selectedType == 'all') return _mockDatabases;
+    return _mockDatabases
+        .where((db) => db['type'] == _selectedType)
+        .toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,27 +86,62 @@ class DatabasesPage extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(12),
+          child: Column(
             children: [
               // 页面标题
-              _buildPageHeader(context),
-              const SizedBox(height: 24),
-          // 数据库类型标签
-          _buildDatabaseTypeTabs(),
-          const SizedBox(height: 16),
-          
-          // 数据库列表
-          _buildDatabaseCard('MySQL', 'production-db', '5.7', AppColors.orange, Icons.storage),
-          const SizedBox(height: 12),
-          _buildDatabaseCard('PostgreSQL', 'main-postgres', '14.5', AppColors.geekblue, Icons.storage),
-          const SizedBox(height: 12),
-          _buildDatabaseCard('Redis', 'cache-redis', '7.0', AppColors.red, Icons.flash_on),
-          const SizedBox(height: 12),
-          _buildDatabaseCard('MongoDB', 'document-db', '6.0', AppColors.green, Icons.storage),
-          const SizedBox(height: 12),
-          _buildDatabaseCard('MariaDB', 'backup-db', '10.8', AppColors.purple, Icons.storage),
-          const SizedBox(height: 100), // 底部导航栏空间
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      '数据库',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline),
+                      onPressed: () {
+                        // TODO: 添加数据库
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              
+              // 数据库类型标签
+              _buildTypeTabs(),
+              
+              const SizedBox(height: 16),
+              
+              // 数据库列表
+              Expanded(
+                child: _filteredDatabases.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.storage_outlined,
+                        message: '暂无数据库',
+                        description: '该类型下没有数据库',
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: _filteredDatabases.length,
+                        itemBuilder: (context, index) {
+                          final db = _filteredDatabases[index];
+                          return DatabaseCard(
+                            name: db['name'],
+                            instance: db['instance'],
+                            version: db['version'],
+                            status: db['status'],
+                            type: db['type'],
+                            color: db['color'],
+                            icon: db['icon'],
+                          );
+                        },
+                      ),
+              ),
             ],
           ),
         ),
@@ -57,147 +157,48 @@ class DatabasesPage extends StatelessWidget {
     );
   }
 
-  Widget _buildPageHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+  Widget _buildTypeTabs() {
+    final types = [
+      {'id': 'all', 'label': '全部'},
+      {'id': 'mysql', 'label': 'MySQL'},
+      {'id': 'postgresql', 'label': 'PostgreSQL'},
+      {'id': 'redis', 'label': 'Redis'},
+      {'id': 'mongodb', 'label': 'MongoDB'},
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text(
-            '数据库',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: () {
-              // TODO: 添加数据库
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDatabaseTypeTabs() {
-    return SizedBox(
-      height: 40,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          _buildTypeChip('全部', true),
-          const SizedBox(width: 8),
-          _buildTypeChip('MySQL', false),
-          const SizedBox(width: 8),
-          _buildTypeChip('PostgreSQL', false),
-          const SizedBox(width: 8),
-          _buildTypeChip('Redis', false),
-          const SizedBox(width: 8),
-          _buildTypeChip('MongoDB', false),
-          const SizedBox(width: 8),
-          _buildTypeChip('MariaDB', false),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTypeChip(String label, bool isSelected) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: isSelected ? AppColors.purple : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isSelected ? AppColors.purple : AppColors.border,
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: isSelected ? Colors.white : AppColors.textPrimary,
-          fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDatabaseCard(String type, String name, String version, Color color, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  type,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$name · v$version',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: AppColors.green,
-                  shape: BoxShape.circle,
-                ),
+        children: types.map((type) {
+          final isSelected = _selectedType == type['id'];
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(type['label']!),
+              selected: isSelected,
+              onSelected: (selected) {
+                if (selected) {
+                  setState(() {
+                    _selectedType = type['id']!;
+                  });
+                }
+              },
+              selectedColor: AppColors.purple.withValues(alpha: 0.2),
+              backgroundColor: Colors.white,
+              labelStyle: TextStyle(
+                color: isSelected ? AppColors.purple : AppColors.textSecondary,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
-              const SizedBox(width: 8),
-              const Text(
-                '运行中',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.green,
-                  fontWeight: FontWeight.w500,
-                ),
+              side: BorderSide(
+                color: isSelected 
+                    ? AppColors.purple 
+                    : AppColors.textSecondary.withValues(alpha: 0.2),
               ),
-            ],
-          ),
-          const SizedBox(width: 8),
-          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-        ],
+            ),
+          );
+        }).toList(),
       ),
     );
   }
 }
-

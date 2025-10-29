@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
+import '../../widgets/common/index.dart';
+import 'widgets/metric_card.dart';
+import 'widgets/server_overview_card.dart';
 
 /// 监控页面
 class MonitorPage extends StatelessWidget {
@@ -22,58 +25,91 @@ class MonitorPage extends StatelessWidget {
         ),
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             children: [
               // 页面标题
-              _buildPageHeader(context),
+              const Text(
+                '监控',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
               const SizedBox(height: 24),
-          // 服务器监控卡片
-          _buildServerMonitorCard(),
-          const SizedBox(height: 16),
-          
-          // CPU 使用率
-          _buildMetricCard(
-            'CPU 使用率',
-            '45%',
-            0.45,
-            AppColors.cyan,
-            Icons.memory,
-          ),
-          const SizedBox(height: 12),
-          
-          // 内存使用
-          _buildMetricCard(
-            '内存使用',
-            '6.2 GB / 16 GB',
-            0.39,
-            AppColors.purple,
-            Icons.storage,
-          ),
-          const SizedBox(height: 12),
-          
-          // 磁盘使用
-          _buildMetricCard(
-            '磁盘使用',
-            '128 GB / 500 GB',
-            0.26,
-            AppColors.orange,
-            Icons.disc_full,
-          ),
-          const SizedBox(height: 12),
-          
-          // 网络流量
-          _buildMetricCard(
-            '网络流量',
-            '↑ 12.5 MB/s · ↓ 8.2 MB/s',
-            0.0,
-            AppColors.green,
-            Icons.network_check,
-          ),
-          const SizedBox(height: 16),
-          
-          // 容器列表
-          _buildContainerList(),
-          const SizedBox(height: 100), // 底部导航栏空间
+              
+              // 服务器监控概览卡片
+              const ServerOverviewCard(),
+              const SizedBox(height: 16),
+              
+              // CPU 使用率
+              const MetricCard(
+                title: 'CPU 使用率',
+                value: '45%',
+                progress: 0.45,
+                color: AppColors.cyan,
+                icon: Icons.memory,
+              ),
+              const SizedBox(height: 12),
+              
+              // 内存使用
+              const MetricCard(
+                title: '内存使用',
+                value: '6.2 GB / 16 GB',
+                progress: 0.39,
+                color: AppColors.purple,
+                icon: Icons.storage,
+              ),
+              const SizedBox(height: 12),
+              
+              // 磁盘使用
+              const MetricCard(
+                title: '磁盘使用',
+                value: '128 GB / 500 GB',
+                progress: 0.26,
+                color: AppColors.orange,
+                icon: Icons.disc_full,
+              ),
+              const SizedBox(height: 12),
+              
+              // 网络流量
+              const MetricCard(
+                title: '网络流量',
+                value: '↑ 12.5 MB/s · ↓ 8.2 MB/s',
+                progress: 0.0,
+                color: AppColors.green,
+                icon: Icons.network_check,
+                showProgress: false,
+              ),
+              const SizedBox(height: 16),
+              
+              // 容器统计标题
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '容器统计',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () {
+                      // TODO: 跳转到容器列表
+                    },
+                    icon: const Icon(Icons.arrow_forward, size: 16),
+                    label: const Text('查看全部'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              
+              // 容器统计卡片
+              _buildContainerStats(),
+              
+              const SizedBox(height: 100), // 底部导航栏空间
             ],
           ),
         ),
@@ -81,188 +117,95 @@ class MonitorPage extends StatelessWidget {
     );
   }
 
-  Widget _buildPageHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text(
-            '监控',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              // TODO: 刷新监控数据
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildServerMonitorCard() {
+  Widget _buildContainerStats() {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.cyan.withValues(alpha: 0.8),
-            AppColors.geekblue.withValues(alpha: 0.8),
-          ],
-        ),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cyan.withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '服务器状态',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              Icon(Icons.cloud_done, color: Colors.white, size: 32),
-            ],
-          ),
-          SizedBox(height: 16),
-          Row(
-            children: [
-              Icon(Icons.circle, color: Colors.greenAccent, size: 12),
-              SizedBox(width: 8),
-              Text(
-                '运行正常',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.white70,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8),
-          Text(
-            '在线时间: 15 天 8 小时',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.white60,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetricCard(String title, String value, double progress, Color color, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          _buildStatItem(
+            Icons.play_circle,
+            '6',
+            '运行中',
+            AppColors.green,
           ),
-          if (progress > 0) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                backgroundColor: color.withValues(alpha: 0.1),
-                valueColor: AlwaysStoppedAnimation<Color>(color),
-                minHeight: 6,
-              ),
-            ),
-          ],
+          _buildStatDivider(),
+          _buildStatItem(
+            Icons.stop_circle,
+            '2',
+            '已停止',
+            AppColors.red,
+          ),
+          _buildStatDivider(),
+          _buildStatItem(
+            Icons.pause_circle,
+            '0',
+            '已暂停',
+            AppColors.orange,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildContainerList() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '运行中的容器 (8)',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+  Widget _buildStatItem(IconData icon, String count, String label, Color color) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
           ),
-          SizedBox(height: 16),
-          Text('点击查看容器详情'),
-        ],
+          child: Icon(icon, color: color, size: 28),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          count,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatDivider() {
+    return Container(
+      width: 1,
+      height: 60,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            AppColors.textSecondary.withValues(alpha: 0.2),
+            Colors.transparent,
+          ],
+        ),
       ),
     );
   }
 }
-

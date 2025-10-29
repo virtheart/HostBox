@@ -1,9 +1,58 @@
 import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
+import '../../widgets/common/index.dart';
+import 'widgets/app_card.dart';
 
 /// 应用管理页面
-class AppsPage extends StatelessWidget {
+class AppsPage extends StatefulWidget {
   const AppsPage({super.key});
+
+  @override
+  State<AppsPage> createState() => _AppsPageState();
+}
+
+class _AppsPageState extends State<AppsPage> {
+  String _searchQuery = '';
+  
+  // TODO: 替换为实际的 API 数据
+  final List<Map<String, dynamic>> _mockApps = [
+    {
+      'name': 'Web App',
+      'status': 'running',
+      'type': 'web',
+      'icon': Icons.web,
+      'color': AppColors.green,
+    },
+    {
+      'name': 'API Server',
+      'status': 'running',
+      'type': 'api',
+      'icon': Icons.api,
+      'color': AppColors.geekblue,
+    },
+    {
+      'name': 'Frontend',
+      'status': 'stopped',
+      'type': 'frontend',
+      'icon': Icons.dashboard,
+      'color': AppColors.cyan,
+    },
+    {
+      'name': 'Backend',
+      'status': 'running',
+      'type': 'backend',
+      'icon': Icons.dns,
+      'color': AppColors.purple,
+    },
+  ];
+
+  List<Map<String, dynamic>> get _filteredApps {
+    if (_searchQuery.isEmpty) return _mockApps;
+    return _mockApps
+        .where((app) =>
+            app['name'].toString().toLowerCase().contains(_searchQuery.toLowerCase()))
+        .toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,25 +70,89 @@ class AppsPage extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(12),
+          child: Column(
             children: [
               // 页面标题
-              _buildPageHeader(context),
-              const SizedBox(height: 24),
-          // 搜索框
-          _buildSearchBar(),
-          const SizedBox(height: 16),
-          
-          // 应用列表
-          _buildAppCard('Web App', '运行中', AppColors.green, Icons.web),
-          const SizedBox(height: 12),
-          _buildAppCard('API Server', '运行中', AppColors.green, Icons.api),
-          const SizedBox(height: 12),
-          _buildAppCard('Frontend', '已停止', AppColors.red, Icons.dashboard),
-          const SizedBox(height: 12),
-          _buildAppCard('Backend', '运行中', AppColors.green, Icons.dns),
-          const SizedBox(height: 100), // 底部导航栏空间
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      '应用',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.add_circle_outline),
+                          onPressed: () {
+                            // TODO: 添加应用
+                          },
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.filter_list),
+                          onPressed: () {
+                            // TODO: 筛选
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              
+              // 搜索框
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: '搜索应用...',
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // 应用列表
+              Expanded(
+                child: _filteredApps.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.apps,
+                        message: '未找到应用',
+                        description: '尝试调整搜索关键词',
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: _filteredApps.length,
+                        itemBuilder: (context, index) {
+                          final app = _filteredApps[index];
+                          return AppCard(
+                            name: app['name'],
+                            status: app['status'],
+                            type: app['type'],
+                            icon: app['icon'],
+                            color: app['color'],
+                          );
+                        },
+                      ),
+              ),
             ],
           ),
         ),
@@ -54,131 +167,4 @@ class AppsPage extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildPageHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text(
-            '应用',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.add_circle_outline),
-                onPressed: () {
-                  // TODO: 添加应用
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.filter_list),
-                onPressed: () {
-                  // TODO: 筛选
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSearchBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: const TextField(
-        decoration: InputDecoration(
-          hintText: '搜索应用...',
-          border: InputBorder.none,
-          icon: Icon(Icons.search, color: AppColors.textSecondary),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAppCard(String name, String status, Color statusColor, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: AppColors.primary),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      status,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: statusColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-        ],
-      ),
-    );
-  }
 }
-
