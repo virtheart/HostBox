@@ -24,7 +24,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   final DeploymentService _deploymentService = DeploymentService();
   final ProjectService _projectService = ProjectService();
   final ServerService _serverService = ServerService();
@@ -40,14 +40,34 @@ class _HomePageState extends State<HomePage> {
   Timer? _deploymentsTimer;    // 部署数据定时器 (1分钟)
   Timer? _projectsTimer;       // 项目数据定时器 (1分钟)
 
+  // 动画控制器
+  late AnimationController _pageAnimationController;
+  late AnimationController _breathingController;
+
   @override
   void initState() {
     super.initState();
+    
+    // 初始化页面进入动画
+    _pageAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+    
+    // 初始化呼吸灯动画（单向循环）
+    _breathingController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4000),
+    )..repeat();
+    
     // 初始加载所有数据
     _loadAllData();
     
     // 设置定时器
     _setupTimers();
+    
+    // 启动页面动画
+    _pageAnimationController.forward();
   }
 
   @override
@@ -56,6 +76,11 @@ class _HomePageState extends State<HomePage> {
     _statsTimer?.cancel();
     _deploymentsTimer?.cancel();
     _projectsTimer?.cancel();
+    
+    // 清理动画控制器
+    _pageAnimationController.dispose();
+    _breathingController.dispose();
+    
     super.dispose();
   }
 
@@ -186,22 +211,134 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.all(12),
               children: [
                 // 页面标题和用户信息
-                _buildHeader(),
+                _buildAnimatedWidget(_buildHeader(), 0),
                 const SizedBox(height: 20),
                 
                 // 快速入口卡片 - API: project.all, docker.getContainers, certificates.all
-                _buildServerStatusCard(),
+                _buildAnimatedWidget(_buildServerStatusCard(), 0.15),
                 const SizedBox(height: 16),
                 
                 // 最近部署 - API: deployment.all
-                _buildRecentDeployments(),
+                _buildAnimatedWidget(_buildRecentDeployments(), 0.3),
                 const SizedBox(height: 16),
                 
                 // 活跃项目 - API: project.all
-                _buildActiveProjects(),
+                _buildAnimatedWidget(_buildActiveProjects(), 0.45),
                 const SizedBox(height: 100), // 底部导航栏空间
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 动画包装器
+  Widget _buildAnimatedWidget(Widget child, double delay) {
+    return FadeTransition(
+      opacity: CurvedAnimation(
+        parent: _pageAnimationController,
+        curve: Interval(delay, delay + 0.4, curve: Curves.easeOut),
+      ),
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.3),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: _pageAnimationController,
+          curve: Interval(delay, delay + 0.4, curve: Curves.easeOut),
+        )),
+        child: child,
+      ),
+    );
+  }
+
+  /// 呼吸灯效果 - 连续波纹从内向外扩散（无缝循环）
+  Widget _buildBreathingDot({
+    required Color color,
+    double size = 6,
+  }) {
+    return AnimatedBuilder(
+      animation: _breathingController,
+      builder: (context, child) {
+        // 动画值：0 -> 1（单向循环）
+        final value = _breathingController.value;
+        
+        // 创建多个连续的波纹，确保无缝循环
+        // 每个波纹扩散时间为半个周期，每隔1/3周期发射一个
+        final waves = <Widget>[];
+        
+        for (int i = 0; i < 3; i++) {
+          // 每个波纹的启动偏移量（每隔1/3发射一个）
+          final offset = i * 0.33;
+          // 计算当前波纹的进度（使用模运算处理循环）
+          final adjustedValue = (value + offset) % 1.0;
+          // 每个波纹扩散时间为半个周期，所以乘以2
+          final progress = adjustedValue * 2;
+          
+          // 只显示进度在0-1之间的波纹（正在扩散的波纹）
+          if (progress <= 1.0) {
+            waves.add(
+              _buildWaveCircle(
+                size: size,
+                progress: progress,
+                color: color,
+              ),
+            );
+          }
+        }
+        
+        return SizedBox(
+          width: size * 2.5,
+          height: size * 2.5,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              ...waves,
+              // 中心实心圆点
+              Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withValues(alpha: 0.5),
+                      blurRadius: 2,
+                      spreadRadius: 0.5,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// 单个波纹圆圈
+  Widget _buildWaveCircle({
+    required double size,
+    required double progress,
+    required Color color,
+  }) {
+    // 从中心(1.0)扩散到外围(2.5)
+    final scale = 1.0 + (1.5 * progress);
+    // 透明度从0.6逐渐降到0
+    final opacity = 0.6 * (1 - progress);
+    
+    return Transform.scale(
+      scale: scale,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: color.withValues(alpha: opacity),
+            width: 1.5,
           ),
         ),
       ),
@@ -306,11 +443,14 @@ class _HomePageState extends State<HomePage> {
                     color: AppColors.green.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.circle, color: AppColors.green, size: 7),
-                    SizedBox(width: 5),
-                    Text(
+                    _buildBreathingDot(
+                      color: AppColors.green,
+                      size: 5,
+                    ),
+                    const SizedBox(width: 5),
+                    const Text(
                       '运行中',
                       style: TextStyle(
                         color: Colors.white,
@@ -649,13 +789,27 @@ class _HomePageState extends State<HomePage> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  deployment.statusText,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: color,
-                    fontWeight: FontWeight.w500,
-                  ),
+                Row(
+                  children: [
+                    // 状态呼吸灯 - 只在running或done状态显示
+                    if (deployment.status?.toLowerCase() == 'running' ||
+                        deployment.status?.toLowerCase() == 'done')
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: _buildBreathingDot(
+                          color: color,
+                          size: 6,
+                        ),
+                      ),
+                    Text(
+                      deployment.statusText,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: color,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -831,13 +985,10 @@ class _HomePageState extends State<HomePage> {
                         size: 18,
                       ),
                     ),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: AppColors.green,
-                        shape: BoxShape.circle,
-                      ),
+                    // 活跃状态呼吸灯
+                    _buildBreathingDot(
+                      color: AppColors.green,
+                      size: 6,
                     ),
                   ],
                 ),

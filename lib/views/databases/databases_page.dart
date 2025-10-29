@@ -47,6 +47,7 @@ class DatabasesPage extends StatelessWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'databases_fab',
         onPressed: () {
           // TODO: 创建数据库
         },

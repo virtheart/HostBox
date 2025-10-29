@@ -45,6 +45,7 @@ class AppsPage extends StatelessWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'apps_fab',
         onPressed: () {
           // TODO: 创建应用
         },
