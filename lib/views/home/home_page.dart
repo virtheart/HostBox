@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../services/deployment_service.dart';
@@ -10,10 +11,9 @@ import '../../models/server_model.dart';
 /// 首页 - 仪表盘
 /// 
 /// API 接口映射：
-/// - 用户信息：user.get
-/// - 服务器指标：user.getServerMetrics / server.getServerMetrics
 /// - 项目列表：project.all
 /// - 容器信息：docker.getContainers
+/// - 证书列表：certificates.all
 /// - 部署历史：deployment.all
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -29,62 +29,136 @@ class _HomePageState extends State<HomePage> {
   
   List<DeploymentModel> _recentDeployments = [];
   List<ProjectModel> _projects = [];
-  ServerStatsModel? _serverStats;
   int _containerCount = 0;
   int _certificateCount = 0;
   bool _isLoading = false;
-  bool _hasLoadedData = false; // 标记是否已加载数据
+
+  // 定时器
+  Timer? _statsTimer;          // 统计数据定时器 (2分钟)
+  Timer? _deploymentsTimer;    // 部署数据定时器 (1分钟)
+  Timer? _projectsTimer;       // 项目数据定时器 (1分钟)
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    // 初始加载所有数据
+    _loadAllData();
+    
+    // 设置定时器
+    _setupTimers();
   }
 
-  /// 加载数据
-  Future<void> _loadData({bool forceRefresh = false}) async {
-    // 如果已加载且不强制刷新，则跳过
-    if (_hasLoadedData && !forceRefresh) {
-      return;
-    }
+  @override
+  void dispose() {
+    // 清理定时器
+    _statsTimer?.cancel();
+    _deploymentsTimer?.cancel();
+    _projectsTimer?.cancel();
+    super.dispose();
+  }
 
+  /// 设置定时器
+  void _setupTimers() {
+    // 统计数据（容器、证书数量）- 每2分钟更新一次
+    _statsTimer = Timer.periodic(
+      const Duration(minutes: 2),
+      (_) => _loadStatsData(),
+    );
+
+    // 最新部署 - 每1分钟更新一次
+    _deploymentsTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _loadDeploymentsData(),
+    );
+
+    // 活跃项目 - 每1分钟更新一次
+    _projectsTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _loadProjectsData(),
+    );
+  }
+
+  /// 初始加载所有数据
+  Future<void> _loadAllData() async {
     setState(() {
       _isLoading = true;
     });
 
     try {
-      // 并行加载所有数据（使用 eagerError: false 避免单个接口失败导致全部失败）
-      final results = await Future.wait([
-        _projectService.getAllProjects(),
-        _deploymentService.getRecentDeployments(limit: 3),
-        _serverService.getServerStats(),
-        _serverService.getDockerContainers(),
-        _serverService.getAllCertificates(),
+      // 并行加载所有数据
+      await Future.wait([
+        _loadStatsData(),
+        _loadDeploymentsData(),
+        _loadProjectsData(),
       ], eagerError: false);
-      
-      setState(() {
-        _projects = results[0] as List<ProjectModel>;
-        _recentDeployments = results[1] as List<DeploymentModel>;
-        _serverStats = results[2] as ServerStatsModel?;
-        _containerCount = (results[3] as List<DockerContainerModel>).length;
-        
-        // 安全获取证书数量
-        try {
-          _certificateCount = (results[4] as List).length;
-          debugPrint('证书数量: $_certificateCount');
-        } catch (e) {
-          debugPrint('获取证书数量失败: $e');
-          _certificateCount = 0;
-        }
-        
-        _hasLoadedData = true; // 标记已加载
-      });
     } catch (e) {
       debugPrint('加载数据失败: $e');
     } finally {
       setState(() {
         _isLoading = false;
       });
+    }
+  }
+
+  /// 手动刷新所有数据（用于下拉刷新）
+  Future<void> _loadData() async {
+    // 并行刷新所有数据
+    await Future.wait([
+      _loadStatsData(),
+      _loadDeploymentsData(),
+      _loadProjectsData(),
+    ], eagerError: false);
+  }
+
+  /// 加载统计数据（容器、证书数量）
+  Future<void> _loadStatsData() async {
+    try {
+      final results = await Future.wait([
+        _serverService.getDockerContainers(),
+        _serverService.getAllCertificates(),
+      ], eagerError: false);
+      
+      if (mounted) {
+        setState(() {
+          _containerCount = (results[0] as List<DockerContainerModel>).length;
+          try {
+            _certificateCount = (results[1] as List).length;
+          } catch (e) {
+            debugPrint('获取证书数量失败: $e');
+            _certificateCount = 0;
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('加载统计数据失败: $e');
+    }
+  }
+
+  /// 加载部署数据
+  Future<void> _loadDeploymentsData() async {
+    try {
+      final deployments = await _deploymentService.getRecentDeployments(limit: 3);
+      if (mounted) {
+        setState(() {
+          _recentDeployments = deployments;
+        });
+      }
+    } catch (e) {
+      debugPrint('加载部署数据失败: $e');
+    }
+  }
+
+  /// 加载项目数据
+  Future<void> _loadProjectsData() async {
+    try {
+      final projects = await _projectService.getAllProjects();
+      if (mounted) {
+        setState(() {
+          _projects = projects;
+        });
+      }
+    } catch (e) {
+      debugPrint('加载项目数据失败: $e');
     }
   }
 
@@ -113,12 +187,8 @@ class _HomePageState extends State<HomePage> {
                 _buildHeader(),
                 const SizedBox(height: 20),
                 
-                // 服务器状态和统计卡片 - API: server.all, user.getServerMetrics, project.all, docker.getContainers
+                // 快速入口卡片 - API: project.all, docker.getContainers, certificates.all
                 _buildServerStatusCard(),
-                const SizedBox(height: 16),
-                
-                // 快速操作
-                _buildQuickActions(),
                 const SizedBox(height: 16),
                 
                 // 最近部署 - API: deployment.all
@@ -181,8 +251,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// 服务器状态卡片（整合快速统计）
-  /// API: user.getServerMetrics, server.getServerMetrics, project.all, docker.getContainers
+  /// 快速入口卡片（整合快速统计和快捷操作）
+  /// API: project.all, docker.getContainers, certificates.all
   Widget _buildServerStatusCard() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -213,10 +283,10 @@ class _HomePageState extends State<HomePage> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.cloud_done, color: Colors.white, size: 22),
+                  Icon(Icons.dashboard_rounded, color: Colors.white, size: 22),
                   SizedBox(width: 8),
                   Text(
-                    '服务器概览',
+                    '快速入口',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -251,38 +321,47 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           
-          // 服务器指标
+          // 快捷操作
           Row(
             children: [
               Expanded(
-                child: _buildMetricItem(
-                  'CPU',
-                  _serverStats?.cpuUsage != null 
-                    ? '${_serverStats!.cpuUsage!.toStringAsFixed(1)}%' 
-                    : '--',
-                  Icons.memory,
+                child: _buildQuickActionButton(
+                  '新建应用',
+                  Icons.add_circle_outline,
+                  () {
+                    // TODO: 导航到新建应用页面
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('功能开发中...')),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _buildMetricItem(
-                  '内存',
-                  _serverStats?.memoryUsage != null 
-                    ? '${_serverStats!.memoryUsage!.toStringAsFixed(1)}%' 
-                    : '--',
-                  Icons.storage,
+                child: _buildQuickActionButton(
+                  '新建项目',
+                  Icons.folder_outlined,
+                  () {
+                    // TODO: 导航到新建项目页面
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('功能开发中...')),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _buildMetricItem(
-                  '磁盘',
-                  _serverStats?.diskUsage != null 
-                    ? '${_serverStats!.diskUsage!.toStringAsFixed(1)}%' 
-                    : '--',
-                  Icons.sd_storage,
+                child: _buildQuickActionButton(
+                  '查看容器',
+                  Icons.view_in_ar_outlined,
+                  () {
+                    // TODO: 导航到容器列表
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('功能开发中...')),
+                    );
+                  },
                 ),
               ),
             ],
@@ -339,34 +418,36 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildMetricItem(String label, String value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+  Widget _buildQuickActionButton(String label, IconData icon, VoidCallback onTap) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: Colors.white70, size: 18),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.2),
             ),
           ),
-          const SizedBox(height: 1),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              color: Colors.white.withValues(alpha: 0.7),
-            ),
+          child: Column(
+            children: [
+              Icon(icon, color: Colors.white, size: 20),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -409,92 +490,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
-  /// 快速操作
-  /// API: application.create, project.create 等
-  Widget _buildQuickActions() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          '快速操作',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionButton(
-                '创建项目',
-                Icons.create_new_folder,
-                AppColors.primary,
-                () {
-                  // TODO: 调用 project.create
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildActionButton(
-                '部署应用',
-                Icons.rocket_launch,
-                AppColors.green,
-                () {
-                  // TODO: 调用 application.create
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildActionButton(
-                '添加数据库',
-                Icons.storage_rounded,
-                AppColors.purple,
-                () {
-                  // TODO: 显示数据库类型选择
-                },
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionButton(String label, IconData icon, Color color, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: color.withValues(alpha: 0.2),
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: color,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   /// 最近部署
   /// API: deployment.all

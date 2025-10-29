@@ -41,7 +41,6 @@ class ProjectService {
         }
       }
       
-      print('找到 ${allApps.length} 个应用');
       return allApps;
     } catch (e) {
       print('获取应用列表失败: $e');

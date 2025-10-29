@@ -26,12 +26,16 @@ class ApiClient {
       ),
     );
 
-    // 添加拦截器用于日志
+    // 添加拦截器用于日志（只记录响应和错误）
     _dio.interceptors.add(
       LogInterceptor(
-        requestBody: true,
-        responseBody: true,
-        error: true,
+        request: false,           // 不记录请求
+        requestHeader: false,     // 不记录请求头
+        requestBody: false,       // 不记录请求体
+        responseBody: true,       // 记录响应体
+        responseHeader: false,    // 不记录响应头
+        error: true,              // 记录错误
+        logPrint: (obj) => print(obj), // 使用print输出
       ),
     );
   }

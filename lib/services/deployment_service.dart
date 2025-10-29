@@ -36,7 +36,6 @@ class DeploymentService {
       final applications = await _projectService.getAllApplications();
       
       if (applications.isEmpty) {
-        print('未找到任何应用');
         return [];
       }
 
