@@ -9,6 +9,7 @@ import '../../models/project_model.dart';
 import '../../models/server_model.dart';
 import '../deployments/deployments_page.dart';
 import '../projects/projects_page.dart';
+import '../containers/containers_page.dart';
 
 /// 首页 - 仪表盘
 /// 
@@ -499,9 +500,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   '查看容器',
                   Icons.view_in_ar_outlined,
                   () {
-                    // TODO: 导航到容器列表
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('功能开发中...')),
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ContainersPage(
+                          gradientColor: AppColors.cyan,
+                        ),
+                      ),
                     );
                   },
                 ),

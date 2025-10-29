@@ -39,29 +39,37 @@ class ServerStatsModel {
 class DockerContainerModel {
   final String? id;
   final String? name;
+  final String? image;
+  final String? ports;
   final String? state;
   final String? status;
   
   DockerContainerModel({
     this.id,
     this.name,
+    this.image,
+    this.ports,
     this.state,
     this.status,
   });
 
   factory DockerContainerModel.fromJson(Map<String, dynamic> json) {
     return DockerContainerModel(
-      id: json['Id'] as String? ?? json['id'] as String?,
-      name: json['Name'] as String? ?? json['name'] as String?,
-      state: json['State'] as String? ?? json['state'] as String?,
-      status: json['Status'] as String? ?? json['status'] as String?,
+      id: json['containerId'] as String? ?? json['Id'] as String? ?? json['id'] as String?,
+      name: json['name'] as String? ?? json['Name'] as String?,
+      image: json['image'] as String? ?? json['Image'] as String?,
+      ports: json['ports'] as String? ?? json['Ports'] as String?,
+      state: json['state'] as String? ?? json['State'] as String?,
+      status: json['status'] as String? ?? json['Status'] as String?,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
+      'containerId': id,
       'name': name,
+      'image': image,
+      'ports': ports,
       'state': state,
       'status': status,
     };
