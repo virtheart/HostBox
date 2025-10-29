@@ -85,7 +85,7 @@ flutter build ios --release
 
 本项目基于 Dokploy API，完整的 API 文档可参考：
 - [Dokploy API 文档](https://dokploy.apifox.cn/)
-- [Dokploy 官方文档](https://dokploy.com/docs)
+- [Dokploy 官方文档](https://docs.dokploy.com/docs/api)
 
 ## 🔑 API 密钥获取
 
