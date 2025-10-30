@@ -91,7 +91,7 @@ class ProjectGrid extends StatelessWidget {
                 color: color,
                 onTap: () {
                   // 跳转到项目详情页面
-                  Get.toNamed('/project-detail', arguments: project);
+                  Get.toNamed('/project-detail', arguments: project.projectId);
                 },
               );
             },

@@ -23,8 +23,12 @@ class ContainersController extends GetxController with GetSingleTickerProviderSt
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
-    
-    // 加载容器数据
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    // 页面渲染完成后才加载数据
     loadContainers();
   }
 

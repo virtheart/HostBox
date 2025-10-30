@@ -24,6 +24,26 @@ class ProjectService {
     }
   }
 
+  /// 获取单个项目详情
+  /// API: project.one (GET)
+  /// 参数: projectId - 项目ID
+  /// 返回包含完整环境、应用、数据库等详细信息的项目数据
+  Future<ProjectModel?> getProjectById(String projectId) async {
+    try {
+      final response = await _apiClient.get('/project.one', params: {
+        'projectId': projectId,
+      });
+      
+      if (response.statusCode == 200 && response.data != null) {
+        return ProjectModel.fromJson(response.data as Map<String, dynamic>);
+      }
+      return null;
+    } catch (e) {
+      print('获取项目详情失败: $e');
+      return null;
+    }
+  }
+
   /// 从所有项目的所有环境中提取所有应用
   /// 架构：Project -> Environments -> Applications
   Future<List<ApplicationModel>> getAllApplications() async {

@@ -93,12 +93,9 @@ class MainPage extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          // 使用 IndexedStack 保持页面状态
+          // 使用懒加载页面，只在切换到时才创建
           Obx(
-            () => IndexedStack(
-              index: controller.currentIndex.value,
-              children: controller.pages,
-            ),
+            () => controller.getPage(controller.currentIndex.value),
           ),
           // 悬浮的底部导航栏
           Positioned(

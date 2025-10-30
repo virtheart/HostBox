@@ -32,11 +32,15 @@ class ProfileController extends GetxController with GetSingleTickerProviderState
     // 初始化设置项
     _initSettingsItems();
     
-    // 加载用户数据
-    loadUserData();
-    
     // 启动动画
     animationController.forward();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    // 页面渲染完成后才加载数据
+    loadUserData();
   }
 
   @override

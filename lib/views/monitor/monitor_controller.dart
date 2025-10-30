@@ -30,8 +30,12 @@ class MonitorController extends GetxController with GetSingleTickerProviderState
     tabController.addListener(() {
       currentTabIndex.value = tabController.index;
     });
+  }
 
-    // 加载 Swarm 节点数据
+  @override
+  void onReady() {
+    super.onReady();
+    // 页面渲染完成后才加载数据
     loadSwarmNodes();
   }
 

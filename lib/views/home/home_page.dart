@@ -22,9 +22,10 @@ class HomePage extends GetView<HomeController> {
 
   @override
   Widget build(BuildContext context) {
-    // 初始化控制器（如果还未初始化）
-    Get.put(HomeController());
-    
+    // 确保控制器只初始化一次
+    if (!Get.isRegistered<HomeController>()) {
+      Get.put(HomeController());
+    }
 
     return Scaffold(
       body: Container(

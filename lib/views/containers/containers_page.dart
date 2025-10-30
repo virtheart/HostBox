@@ -16,8 +16,10 @@ class ContainersPage extends GetView<ContainersController> {
 
   @override
   Widget build(BuildContext context) {
-    // 初始化控制器
-    Get.put(ContainersController());
+    // 确保控制器只初始化一次
+    if (!Get.isRegistered<ContainersController>()) {
+      Get.put(ContainersController());
+    }
     
     return Scaffold(
       body: Container(

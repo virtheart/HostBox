@@ -15,8 +15,10 @@ class ProfilePage extends GetView<ProfileController> {
 
   @override
   Widget build(BuildContext context) {
-    // 初始化控制器
-    Get.put(ProfileController());
+    // 确保控制器只初始化一次
+    if (!Get.isRegistered<ProfileController>()) {
+      Get.put(ProfileController());
+    }
     
     return Scaffold(
       body: Container(

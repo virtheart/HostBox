@@ -11,7 +11,10 @@ class ClusterManagePage extends GetView<ClusterManageController> {
 
   @override
   Widget build(BuildContext context) {
-    Get.put(ClusterManageController());
+    // 确保控制器只初始化一次
+    if (!Get.isRegistered<ClusterManageController>()) {
+      Get.put(ClusterManageController());
+    }
 
     return Scaffold(
       appBar: AppBar(

@@ -11,8 +11,10 @@ class ProjectsPage extends GetView<ProjectsController> {
 
   @override
   Widget build(BuildContext context) {
-    // 初始化控制器
-    Get.put(ProjectsController());
+    // 确保控制器只初始化一次
+    if (!Get.isRegistered<ProjectsController>()) {
+      Get.put(ProjectsController());
+    }
     
     return Scaffold(
       body: Container(
@@ -212,7 +214,7 @@ class ProjectsPage extends GetView<ProjectsController> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => Get.toNamed('/project-detail', arguments: project),
+          onTap: () => Get.toNamed('/project-detail', arguments: project.projectId),
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(16),

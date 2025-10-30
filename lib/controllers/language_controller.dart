@@ -28,6 +28,12 @@ class LanguageController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    // 应用渲染完成后加载保存的语言设置
     _loadSavedLanguage();
   }
 

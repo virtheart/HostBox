@@ -11,8 +11,10 @@ class MonitorPage extends GetView<MonitorController> {
 
   @override
   Widget build(BuildContext context) {
-    // 确保 Controller 已初始化
-    Get.put(MonitorController());
+    // 确保控制器只初始化一次
+    if (!Get.isRegistered<MonitorController>()) {
+      Get.put(MonitorController());
+    }
 
     return Scaffold(
       body: Container(

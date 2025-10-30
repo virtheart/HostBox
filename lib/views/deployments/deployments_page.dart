@@ -16,8 +16,10 @@ class DeploymentsPage extends GetView<DeploymentsController> {
 
   @override
   Widget build(BuildContext context) {
-    // 初始化控制器
-    Get.put(DeploymentsController());
+    // 确保控制器只初始化一次
+    if (!Get.isRegistered<DeploymentsController>()) {
+      Get.put(DeploymentsController());
+    }
     
     return Scaffold(
       body: Container(

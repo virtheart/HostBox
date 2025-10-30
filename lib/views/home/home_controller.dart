@@ -40,8 +40,13 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
     
-    // 初始加载所有数据
+    // 页面渲染完成后才加载数据
     loadAllData();
     
     // 设置定时器
