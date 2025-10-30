@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import '../models/deployment_model.dart';
 import 'api_client.dart';
 import 'project_service.dart';
@@ -21,17 +20,10 @@ class DeploymentService {
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> data = response.data as List<dynamic>;
         
-        // 调试：打印第一条部署数据
-        if (data.isNotEmpty) {
-          debugPrint('📦 部署接口返回数据示例:');
-          debugPrint(data.first.toString());
-        }
-        
         return data.map((json) => DeploymentModel.fromJson(json)).toList();
       }
       return [];
     } catch (e) {
-      debugPrint('获取部署列表失败: $e');
       return [];
     }
   }
@@ -54,7 +46,6 @@ class DeploymentService {
           final deployments = await getDeploymentsByAppId(app.applicationId);
           allDeployments.addAll(deployments);
         } catch (e) {
-          debugPrint('获取应用 ${app.name} 的部署失败: $e');
         }
       }
 
@@ -68,7 +59,6 @@ class DeploymentService {
       // 4. 返回最近的几条
       return allDeployments.take(limit).toList();
     } catch (e) {
-      debugPrint('获取最近部署失败: $e');
       return [];
     }
   }
@@ -83,7 +73,6 @@ class DeploymentService {
       );
       return response.statusCode == 200;
     } catch (e) {
-      debugPrint('终止部署失败: $e');
       return false;
     }
   }

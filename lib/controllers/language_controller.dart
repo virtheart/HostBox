@@ -46,7 +46,6 @@ class LanguageController extends GetxController {
         }
       }
     } catch (e) {
-      debugPrint('加载语言设置失败: $e');
     }
   }
 
@@ -69,7 +68,6 @@ class LanguageController extends GetxController {
         margin: const EdgeInsets.all(16),
       );
     } catch (e) {
-      debugPrint('切换语言失败: $e');
     }
   }
 

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'api_client.dart';
 
 /// 服务详情相关 API 调用
@@ -31,7 +30,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取容器列表失败: $e');
       rethrow;
     }
   }
@@ -52,7 +50,6 @@ class ServiceDetailApi {
       }
       return false;
     } catch (e) {
-      debugPrint('❌ 检查 Traefik.me 域名失败: $e');
       return false;
     }
   }
@@ -71,7 +68,6 @@ class ServiceDetailApi {
       }
       return null;
     } catch (e) {
-      debugPrint('❌ 获取域名详情失败: $e');
       return null;
     }
   }
@@ -96,7 +92,6 @@ class ServiceDetailApi {
       }
       return null;
     } catch (e) {
-      debugPrint('❌ 验证域名失败: $e');
       return null;
     }
   }
@@ -115,7 +110,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取应用域名失败: $e');
       rethrow;
     }
   }
@@ -134,7 +128,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取 Compose 域名失败: $e');
       rethrow;
     }
   }
@@ -155,7 +148,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取应用部署失败: $e');
       rethrow;
     }
   }
@@ -174,7 +166,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取 Compose 部署失败: $e');
       rethrow;
     }
   }
@@ -195,7 +186,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取预览部署失败: $e');
       rethrow;
     }
   }
@@ -222,7 +212,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取计划任务失败: $e');
       rethrow;
     }
   }
@@ -249,7 +238,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取卷备份失败: $e');
       rethrow;
     }
   }
@@ -267,7 +255,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取 GitHub Providers 失败: $e');
       return [];
     }
   }
@@ -283,7 +270,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取 GitLab Providers 失败: $e');
       return [];
     }
   }
@@ -299,7 +285,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取 Bitbucket Providers 失败: $e');
       return [];
     }
   }
@@ -315,7 +300,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取 Gitea Providers 失败: $e');
       return [];
     }
   }
@@ -329,7 +313,6 @@ class ServiceDetailApi {
       final response = await _apiClient.get('/settings.isCloud');
       return response.data == true;
     } catch (e) {
-      debugPrint('❌ 检查云版本失败: $e');
       return false;
     }
   }
@@ -345,7 +328,6 @@ class ServiceDetailApi {
       }
       return null;
     } catch (e) {
-      debugPrint('❌ 获取用户信息失败: $e');
       rethrow;
     }
   }
@@ -357,7 +339,6 @@ class ServiceDetailApi {
       final response = await _apiClient.get('/user.haveRootAccess');
       return response.data == true;
     } catch (e) {
-      debugPrint('❌ 检查 Root 权限失败: $e');
       return false;
     }
   }
@@ -369,7 +350,6 @@ class ServiceDetailApi {
       final response = await _apiClient.get('/settings.getDokployVersion');
       return response.data?.toString();
     } catch (e) {
-      debugPrint('❌ 获取 Dokploy 版本失败: $e');
       return null;
     }
   }
@@ -385,7 +365,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取项目列表失败: $e');
       rethrow;
     }
   }
@@ -401,7 +380,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取组织列表失败: $e');
       rethrow;
     }
   }
@@ -417,7 +395,6 @@ class ServiceDetailApi {
       }
       return [];
     } catch (e) {
-      debugPrint('❌ 获取邀请列表失败: $e');
       rethrow;
     }
   }

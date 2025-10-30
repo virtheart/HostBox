@@ -46,7 +46,6 @@ class ProjectsController extends GetxController with GetSingleTickerProviderStat
       projects.value = projectsList;
       animationController.forward(from: 0);
     } catch (e) {
-      debugPrint('加载项目列表失败: $e');
     } finally {
       isLoading.value = false;
     }

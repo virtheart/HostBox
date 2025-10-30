@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 
 /// 数据库服务
@@ -14,16 +13,12 @@ class DatabaseService {
         '/mysql.one',
         params: {'mysqlId': mysqlId},
       );
-
-      debugPrint('📦 MySQL 详情接口返回: ${response.data}');
-      
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
       }
       
       throw Exception('Invalid response format');
     } catch (e) {
-      debugPrint('❌ 获取 MySQL 详情失败: $e');
       rethrow;
     }
   }
@@ -35,16 +30,12 @@ class DatabaseService {
         '/postgres.one',
         params: {'postgresId': postgresId},
       );
-
-      debugPrint('📦 PostgreSQL 详情接口返回: ${response.data}');
-      
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
       }
       
       throw Exception('Invalid response format');
     } catch (e) {
-      debugPrint('❌ 获取 PostgreSQL 详情失败: $e');
       rethrow;
     }
   }
@@ -56,16 +47,12 @@ class DatabaseService {
         '/redis.one',
         params: {'redisId': redisId},
       );
-
-      debugPrint('📦 Redis 详情接口返回: ${response.data}');
-      
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
       }
       
       throw Exception('Invalid response format');
     } catch (e) {
-      debugPrint('❌ 获取 Redis 详情失败: $e');
       rethrow;
     }
   }
@@ -77,16 +64,12 @@ class DatabaseService {
         '/mongo.one',
         params: {'mongoId': mongoId},
       );
-
-      debugPrint('📦 MongoDB 详情接口返回: ${response.data}');
-      
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
       }
       
       throw Exception('Invalid response format');
     } catch (e) {
-      debugPrint('❌ 获取 MongoDB 详情失败: $e');
       rethrow;
     }
   }
@@ -98,16 +81,12 @@ class DatabaseService {
         '/mariadb.one',
         params: {'mariadbId': mariadbId},
       );
-
-      debugPrint('📦 MariaDB 详情接口返回: ${response.data}');
-      
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
       }
       
       throw Exception('Invalid response format');
     } catch (e) {
-      debugPrint('❌ 获取 MariaDB 详情失败: $e');
       rethrow;
     }
   }
@@ -119,7 +98,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/mysql.start', data: {'mysqlId': mysqlId});
     } catch (e) {
-      debugPrint('❌ 启动 MySQL 失败: $e');
       rethrow;
     }
   }
@@ -129,7 +107,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/mysql.stop', data: {'mysqlId': mysqlId});
     } catch (e) {
-      debugPrint('❌ 停止 MySQL 失败: $e');
       rethrow;
     }
   }
@@ -139,7 +116,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/postgres.start', data: {'postgresId': postgresId});
     } catch (e) {
-      debugPrint('❌ 启动 PostgreSQL 失败: $e');
       rethrow;
     }
   }
@@ -149,7 +125,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/postgres.stop', data: {'postgresId': postgresId});
     } catch (e) {
-      debugPrint('❌ 停止 PostgreSQL 失败: $e');
       rethrow;
     }
   }
@@ -159,7 +134,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/redis.start', data: {'redisId': redisId});
     } catch (e) {
-      debugPrint('❌ 启动 Redis 失败: $e');
       rethrow;
     }
   }
@@ -169,7 +143,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/redis.stop', data: {'redisId': redisId});
     } catch (e) {
-      debugPrint('❌ 停止 Redis 失败: $e');
       rethrow;
     }
   }
@@ -179,7 +152,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/mongo.start', data: {'mongoId': mongoId});
     } catch (e) {
-      debugPrint('❌ 启动 MongoDB 失败: $e');
       rethrow;
     }
   }
@@ -189,7 +161,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/mongo.stop', data: {'mongoId': mongoId});
     } catch (e) {
-      debugPrint('❌ 停止 MongoDB 失败: $e');
       rethrow;
     }
   }
@@ -199,7 +170,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/mariadb.start', data: {'mariadbId': mariadbId});
     } catch (e) {
-      debugPrint('❌ 启动 MariaDB 失败: $e');
       rethrow;
     }
   }
@@ -209,7 +179,6 @@ class DatabaseService {
     try {
       await _apiClient.post('/mariadb.stop', data: {'mariadbId': mariadbId});
     } catch (e) {
-      debugPrint('❌ 停止 MariaDB 失败: $e');
       rethrow;
     }
   }

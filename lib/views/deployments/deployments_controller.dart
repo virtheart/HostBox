@@ -46,7 +46,6 @@ class DeploymentsController extends GetxController with GetSingleTickerProviderS
       deployments.value = deploymentsList;
       animationController.forward(from: 0);
     } catch (e) {
-      debugPrint('加载部署列表失败: $e');
     } finally {
       isLoading.value = false;
     }

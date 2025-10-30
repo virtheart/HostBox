@@ -20,6 +20,7 @@ import 'views/settings/ssh_keys_page.dart';
 import 'services/application_service.dart';
 import 'services/database_service.dart';
 import 'services/api_client.dart';
+import 'services/settings_service.dart';
 
 /// 应用入口
 Future<void> main() async {
@@ -29,8 +30,6 @@ Future<void> main() async {
   try {
     await dotenv.load(fileName: ".env");
   } catch (e) {
-    debugPrint('⚠️ .env 文件加载失败: $e');
-    debugPrint('请确保已创建 .env 文件并配置 Dokploy API 密钥');
   }
 
   // 设置系统UI样式
@@ -64,6 +63,7 @@ class DokployMobileApp extends StatelessWidget {
     final apiClient = Get.put(ApiClient());
     Get.put(ApplicationService(apiClient));
     Get.put(DatabaseService(apiClient));
+    Get.put(SettingsService());
     
     return GetMaterialApp(
       title: 'Dokploy Mobile',

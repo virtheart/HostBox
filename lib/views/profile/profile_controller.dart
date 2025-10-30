@@ -147,7 +147,6 @@ class ProfileController extends GetxController with GetSingleTickerProviderState
       final user = await _userService.getCurrentUser();
       userModel.value = user;
     } catch (e) {
-      debugPrint('加载用户数据失败: $e');
     } finally {
       isLoading.value = false;
     }

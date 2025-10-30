@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import '../models/server_model.dart';
 import '../models/certificate_model.dart';
 import 'api_client.dart';
@@ -74,7 +73,6 @@ class ServerService {
         diskUsage: diskUsage,
       );
     } catch (e) {
-      debugPrint('获取服务器监控失败: $e');
       return null;
     }
   }
@@ -97,7 +95,6 @@ class ServerService {
       }
       return null;
     } catch (e) {
-      debugPrint('❌ 解析 CPU 指标失败: $e');
       return null;
     }
   }
@@ -130,7 +127,6 @@ class ServerService {
       }
       return null;
     } catch (e) {
-      debugPrint('❌ 解析 Memory 数据失败: $e');
       return null;
     }
   }
@@ -156,7 +152,6 @@ class ServerService {
       }
       return null;
     } catch (e) {
-      debugPrint('❌ 解析 Disk 指标失败: $e');
       return null;
     }
   }
@@ -187,7 +182,6 @@ class ServerService {
       
       return num; // 默认按字节
     } catch (e) {
-      debugPrint('❌ 解析内存大小失败: $sizeStr, $e');
       return null;
     }
   }
@@ -203,7 +197,6 @@ class ServerService {
       }
       return null;
     } catch (e) {
-      debugPrint('获取容器指标失败: $e');
       return null;
     }
   }
@@ -223,7 +216,6 @@ class ServerService {
       }
       return null;
     } catch (e) {
-      debugPrint('获取应用监控失败: $e');
       return null;
     }
   }
@@ -243,7 +235,6 @@ class ServerService {
       }
       return null;
     } catch (e) {
-      debugPrint('获取监控令牌失败: $e');
       return null;
     }
   }
@@ -260,7 +251,6 @@ class ServerService {
       }
       return [];
     } catch (e) {
-      debugPrint('获取容器列表失败: $e');
       return [];
     }
   }
@@ -277,7 +267,6 @@ class ServerService {
       }
       return [];
     } catch (e) {
-      debugPrint('获取证书列表失败: $e');
       return [];
     }
   }

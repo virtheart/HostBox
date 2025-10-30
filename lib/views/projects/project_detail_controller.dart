@@ -68,7 +68,6 @@ class ProjectDetailController extends GetxController with GetSingleTickerProvide
         Get.back();
       }
     } catch (e) {
-      debugPrint('加载项目详情失败: $e');
       Get.snackbar(
         '错误',
         '加载项目详情失败',
@@ -234,7 +233,6 @@ class ProjectDetailController extends GetxController with GetSingleTickerProvide
         );
       }
     } catch (e) {
-      debugPrint('创建环境失败: $e');
       Get.snackbar(
         'common_error'.tr,
         '创建环境失败: $e',

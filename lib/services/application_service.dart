@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 
 /// 应用服务
@@ -14,16 +13,12 @@ class ApplicationService {
         '/application.one',
         params: {'applicationId': applicationId},
       );
-
-      debugPrint('📦 应用详情接口返回: ${response.data}');
-      
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
       }
       
       throw Exception('Invalid response format');
     } catch (e) {
-      debugPrint('❌ 获取应用详情失败: $e');
       rethrow;
     }
   }
@@ -36,7 +31,6 @@ class ApplicationService {
         data: {'applicationId': applicationId},
       );
     } catch (e) {
-      debugPrint('❌ 启动应用失败: $e');
       rethrow;
     }
   }
@@ -49,7 +43,6 @@ class ApplicationService {
         data: {'applicationId': applicationId},
       );
     } catch (e) {
-      debugPrint('❌ 停止应用失败: $e');
       rethrow;
     }
   }
@@ -66,7 +59,6 @@ class ApplicationService {
         },
       );
     } catch (e) {
-      debugPrint('❌ 部署应用失败: $e');
       rethrow;
     }
   }
@@ -79,7 +71,6 @@ class ApplicationService {
         data: {'applicationId': applicationId},
       );
     } catch (e) {
-      debugPrint('❌ 删除应用失败: $e');
       rethrow;
     }
   }

@@ -18,11 +18,11 @@ class DnsConfigDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: AppColors.background,
       surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
       child: Container(
-        width: 600,
         constraints: const BoxConstraints(maxHeight: 700),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -30,7 +30,7 @@ class DnsConfigDialog extends StatelessWidget {
           children: [
             // 标题栏
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   Container(
@@ -82,7 +82,7 @@ class DnsConfigDialog extends StatelessWidget {
             // 内容区域
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

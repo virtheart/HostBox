@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../services/application_service.dart';
 import '../../services/database_service.dart';
+import '../../services/settings_service.dart';
 import '../../services/service_detail_api.dart';
 import '../../services/api_client.dart';
 
@@ -10,6 +11,7 @@ import '../../services/api_client.dart';
 class ServiceDetailController extends GetxController {
   final ApplicationService _applicationService = Get.find();
   final DatabaseService _databaseService = Get.find();
+  final SettingsService _settingsService = Get.find();
   late final ServiceDetailApi _serviceDetailApi;
 
   // 路由参数
@@ -176,23 +178,17 @@ class ServiceDetailController extends GetxController {
           break;
         case 'compose':
           // TODO: 实现 compose 服务详情
-          debugPrint('Compose service detail not implemented yet');
           break;
         default:
-          debugPrint('Unknown service type: $serviceType');
       }
 
       serviceData.value = data;
       
+      // 获取服务器 IP 地址（通过 settings.getIp 接口）
+      serverIp.value = await _settingsService.getServerIp();
+      
       // 初始化表单数据
       if (data != null) {
-        // 提取服务器 IP 地址（可能在 server 或 serverId 对象中）
-        if (data['server'] is Map) {
-          serverIp.value = data['server']['ipAddress'] ?? '';
-        } else if (data['ipAddress'] != null) {
-          serverIp.value = data['ipAddress'];
-        }
-        
         if (serviceType == 'application') {
           selectedProvider.value = data['sourceType'] ?? 'docker';
           dockerImageController.text = data['dockerImage'] ?? '';
@@ -203,7 +199,6 @@ class ServiceDetailController extends GetxController {
         }
       }
     } catch (e) {
-      debugPrint('加载服务详情失败: $e');
       Get.snackbar(
         '错误',
         '加载服务详情失败',
@@ -313,7 +308,6 @@ class ServiceDetailController extends GetxController {
       tabDataCache.refresh();
       
     } catch (e) {
-      debugPrint('❌ 加载 Tab 数据失败: $e');
     } finally {
       tabLoadingStates[tabIndex] = false;
       tabLoadingStates.refresh();
@@ -323,7 +317,6 @@ class ServiceDetailController extends GetxController {
   /// 加载容器信息
   Future<void> loadContainerInfo() async {
     try {
-      debugPrint('📦 加载容器信息: $appName');
       final containers = await _serviceDetailApi.getContainersByAppNameMatch(
         appName: appName,
         appType: null,
@@ -331,15 +324,12 @@ class ServiceDetailController extends GetxController {
       );
       containerData.value = containers;
     } catch (e) {
-      debugPrint('❌ 加载容器信息失败: $e');
     }
   }
   
   /// 加载 Git Providers 信息
   Future<void> loadGitProviders() async {
     try {
-      debugPrint('🔗 加载 Git Providers 信息');
-      
       // 并行加载所有 Git Providers
       final results = await Future.wait([
         _serviceDetailApi.getGithubProviders(),
@@ -352,21 +342,13 @@ class ServiceDetailController extends GetxController {
       gitlabProviders.value = results[1];
       bitbucketProviders.value = results[2];
       giteaProviders.value = results[3];
-      
-      debugPrint('✅ Git Providers 加载完成:');
-      debugPrint('  - GitHub: ${githubProviders.value.length}');
-      debugPrint('  - GitLab: ${gitlabProviders.value.length}');
-      debugPrint('  - Bitbucket: ${bitbucketProviders.value.length}');
-      debugPrint('  - Gitea: ${giteaProviders.value.length}');
     } catch (e) {
-      debugPrint('❌ 加载 Git Providers 失败: $e');
     }
   }
   
   /// 加载域名信息
   Future<Map<String, dynamic>> loadDomains() async {
     try {
-      debugPrint('🌐 加载域名信息');
       List<Map<String, dynamic>> domains = [];
       
       if (serviceType == 'application') {
@@ -389,7 +371,6 @@ class ServiceDetailController extends GetxController {
       
       return {'domains': domains};
     } catch (e) {
-      debugPrint('❌ 加载域名失败: $e');
       return {'domains': []};
     }
   }
@@ -404,9 +385,6 @@ class ServiceDetailController extends GetxController {
         'error': null,
       };
       domainValidationStates.refresh();
-      
-      debugPrint('🔍 开始验证域名: $domainHost');
-      
       // 调用验证接口
       final result = await _serviceDetailApi.validateDomain(
         domain: domainHost,
@@ -419,7 +397,6 @@ class ServiceDetailController extends GetxController {
           'isValid': true,
           'error': null,
         };
-        debugPrint('✅ 域名验证成功: $domainHost');
       } else {
         // 验证失败
         domainValidationStates[domainId] = {
@@ -427,10 +404,8 @@ class ServiceDetailController extends GetxController {
           'isValid': false,
           'error': 'Validation failed',
         };
-        debugPrint('❌ 域名验证失败: $domainHost');
       }
     } catch (e) {
-      debugPrint('❌ 验证域名失败: $e');
       domainValidationStates[domainId] = {
         'isValidating': false,
         'isValid': false,
@@ -444,7 +419,6 @@ class ServiceDetailController extends GetxController {
   /// 加载部署历史
   Future<Map<String, dynamic>> loadDeployments() async {
     try {
-      debugPrint('🚀 加载部署历史');
       List<Map<String, dynamic>> deployments = [];
       
       if (serviceType == 'application') {
@@ -455,7 +429,6 @@ class ServiceDetailController extends GetxController {
       
       return {'deployments': deployments};
     } catch (e) {
-      debugPrint('❌ 加载部署历史失败: $e');
       return {'deployments': []};
     }
   }
@@ -463,11 +436,9 @@ class ServiceDetailController extends GetxController {
   /// 加载预览部署
   Future<Map<String, dynamic>> loadPreviewDeployments() async {
     try {
-      debugPrint('👁️ 加载预览部署');
       final previewDeployments = await _serviceDetailApi.getPreviewDeployments(serviceId);
       return {'previewDeployments': previewDeployments};
     } catch (e) {
-      debugPrint('❌ 加载预览部署失败: $e');
       return {'previewDeployments': []};
     }
   }
@@ -475,7 +446,6 @@ class ServiceDetailController extends GetxController {
   /// 加载计划任务
   Future<Map<String, dynamic>> loadSchedules() async {
     try {
-      debugPrint('⏰ 加载计划任务');
       String scheduleType = 'application';
       
       if (serviceType == 'application') {
@@ -494,7 +464,6 @@ class ServiceDetailController extends GetxController {
       
       return {'schedules': schedules};
     } catch (e) {
-      debugPrint('❌ 加载计划任务失败: $e');
       return {'schedules': []};
     }
   }
@@ -502,7 +471,6 @@ class ServiceDetailController extends GetxController {
   /// 加载卷备份
   Future<Map<String, dynamic>> loadVolumeBackups() async {
     try {
-      debugPrint('💾 加载卷备份');
       final volumeBackups = await _serviceDetailApi.getVolumeBackups(
         id: serviceId,
         volumeBackupType: serviceType,
@@ -510,7 +478,6 @@ class ServiceDetailController extends GetxController {
       
       return {'volumeBackups': volumeBackups};
     } catch (e) {
-      debugPrint('❌ 加载卷备份失败: $e');
       return {'volumeBackups': []};
     }
   }
@@ -1101,10 +1068,6 @@ class ServiceDetailController extends GetxController {
   /// 保存 Provider 配置
   Future<void> saveProviderConfig() async {
     try {
-      debugPrint('保存 Provider 配置: ${selectedProvider.value}');
-      debugPrint('Docker Image: ${dockerImageController.text}');
-      debugPrint('Registry URL: ${registryUrlController.text}');
-      
       // TODO: 调用 API 保存配置
       
       Get.snackbar(
@@ -1117,7 +1080,6 @@ class ServiceDetailController extends GetxController {
       
       await refreshServiceDetail();
     } catch (e) {
-      debugPrint('保存 Provider 配置失败: $e');
       Get.snackbar(
         'common_error'.tr,
         'service_save_error'.tr,
@@ -1131,9 +1093,6 @@ class ServiceDetailController extends GetxController {
   /// 保存 Build Type 配置
   Future<void> saveBuildTypeConfig() async {
     try {
-      debugPrint('保存 Build Type 配置: ${selectedBuildType.value}');
-      debugPrint('Publish Directory: ${publishDirectoryController.text}');
-      
       // TODO: 调用 API 保存配置
       
       Get.snackbar(
@@ -1146,7 +1105,6 @@ class ServiceDetailController extends GetxController {
       
       await refreshServiceDetail();
     } catch (e) {
-      debugPrint('保存 Build Type 配置失败: $e');
       Get.snackbar(
         'common_error'.tr,
         'service_save_error'.tr,
@@ -1234,8 +1192,6 @@ class ServiceDetailController extends GetxController {
   /// 保存数据库外部端口配置
   Future<void> saveDatabaseCredentials() async {
     try {
-      debugPrint('保存数据库外部端口: ${externalPortController.text}');
-      
       // TODO: 调用 API 保存配置
       
       Get.snackbar(
@@ -1248,7 +1204,6 @@ class ServiceDetailController extends GetxController {
       
       await refreshServiceDetail();
     } catch (e) {
-      debugPrint('保存数据库配置失败: $e');
       Get.snackbar(
         'common_error'.tr,
         'service_save_error'.tr,

@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import '../models/user_model.dart';
 import '../models/server_model.dart';
 import 'api_client.dart';
@@ -20,11 +19,9 @@ class UserService {
         return UserModel.fromJson(response.data as Map<String, dynamic>);
       }
       return null;
-    } on DioException catch (e) {
-      debugPrint('获取用户信息失败: ${e.message}');
+    } on DioException {
       return null;
-    } catch (e) {
-      debugPrint('获取用户信息异常: $e');
+    } catch (_) {
       return null;
     }
   }
@@ -39,11 +36,9 @@ class UserService {
         return data.map((json) => UserModel.fromJson(json as Map<String, dynamic>)).toList();
       }
       return [];
-    } on DioException catch (e) {
-      debugPrint('获取用户列表失败: ${e.message}');
+    } on DioException {
       return [];
-    } catch (e) {
-      debugPrint('获取用户列表异常: $e');
+    } catch (_) {
       return [];
     }
   }
@@ -60,11 +55,9 @@ class UserService {
       );
       
       return response.statusCode == 200;
-    } on DioException catch (e) {
-      debugPrint('更新用户信息失败: ${e.message}');
+    } on DioException {
       return false;
-    } catch (e) {
-      debugPrint('更新用户信息异常: $e');
+    } catch (_) {
       return false;
     }
   }
@@ -78,11 +71,9 @@ class UserService {
       );
       
       return response.statusCode == 200;
-    } on DioException catch (e) {
-      debugPrint('删除用户失败: ${e.message}');
+    } on DioException {
       return false;
-    } catch (e) {
-      debugPrint('删除用户异常: $e');
+    } catch (_) {
       return false;
     }
   }
@@ -99,11 +90,9 @@ class UserService {
         return response.data['token'] as String?;
       }
       return null;
-    } on DioException catch (e) {
-      debugPrint('生成 Token 失败: ${e.message}');
+    } on DioException {
       return null;
-    } catch (e) {
-      debugPrint('生成 Token 异常: $e');
+    } catch (_) {
       return null;
     }
   }
@@ -117,11 +106,9 @@ class UserService {
       );
       
       return response.statusCode == 200;
-    } on DioException catch (e) {
-      debugPrint('删除 API Key 失败: ${e.message}');
+    } on DioException {
       return false;
-    } catch (e) {
-      debugPrint('删除 API Key 异常: $e');
+    } catch (_) {
       return false;
     }
   }
@@ -138,11 +125,9 @@ class UserService {
         return ApiKeyModel.fromJson(response.data as Map<String, dynamic>);
       }
       return null;
-    } on DioException catch (e) {
-      debugPrint('创建 API Key 失败: ${e.message}');
+    } on DioException {
       return null;
-    } catch (e) {
-      debugPrint('创建 API Key 异常: $e');
+    } catch (_) {
       return null;
     }
   }
@@ -159,11 +144,9 @@ class UserService {
         return ServerStatsModel.fromJson(response.data as Map<String, dynamic>);
       }
       return null;
-    } on DioException catch (e) {
-      debugPrint('获取服务器指标失败: ${e.message}');
+    } on DioException {
       return null;
-    } catch (e) {
-      debugPrint('获取服务器指标异常: $e');
+    } catch (_) {
       return null;
     }
   }

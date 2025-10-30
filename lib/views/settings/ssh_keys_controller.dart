@@ -32,8 +32,6 @@ class SSHKeysController extends GetxController {
   Future<void> loadSSHKeys() async {
     try {
       isLoading.value = true;
-      debugPrint('🔑 加载 SSH 密钥列表');
-
       // TODO: 调用实际的 API
       // final response = await _apiClient.get('/sshKey.all');
       // sshKeys.value = List<Map<String, dynamic>>.from(response.data ?? []);
@@ -41,7 +39,6 @@ class SSHKeysController extends GetxController {
       // 暂时返回空列表
       sshKeys.value = [];
     } catch (e) {
-      debugPrint('❌ 加载 SSH 密钥失败: $e');
       Get.snackbar(
         'common_error'.tr,
         'ssh_load_error'.tr,
@@ -310,8 +307,6 @@ class SSHKeysController extends GetxController {
   /// 生成 SSH 密钥
   Future<void> generateSSHKey(String type) async {
     try {
-      debugPrint('🔑 生成 SSH 密钥: $type');
-
       final response = await _apiClient.post(
         '/sshKey.generate',
         data: {'type': type},
@@ -330,7 +325,6 @@ class SSHKeysController extends GetxController {
         );
       }
     } catch (e) {
-      debugPrint('❌ 生成 SSH 密钥失败: $e');
       Get.snackbar(
         'common_error'.tr,
         'ssh_generate_error'.tr,
@@ -403,8 +397,6 @@ class SSHKeysController extends GetxController {
     }
 
     try {
-      debugPrint('🔑 创建 SSH 密钥');
-
       // TODO: 调用实际的 API
       // await _apiClient.post('/sshKey.create', data: {
       //   'name': nameController.text,
@@ -424,7 +416,6 @@ class SSHKeysController extends GetxController {
 
       loadSSHKeys();
     } catch (e) {
-      debugPrint('❌ 创建 SSH 密钥失败: $e');
       Get.snackbar(
         'common_error'.tr,
         'ssh_create_error'.tr,
@@ -438,8 +429,6 @@ class SSHKeysController extends GetxController {
   /// 删除 SSH 密钥
   Future<void> deleteSSHKey(String sshKeyId) async {
     try {
-      debugPrint('🔑 删除 SSH 密钥: $sshKeyId');
-
       // TODO: 调用实际的 API
       // await _apiClient.delete('/sshKey.delete', params: {'sshKeyId': sshKeyId});
 
@@ -453,7 +442,6 @@ class SSHKeysController extends GetxController {
 
       loadSSHKeys();
     } catch (e) {
-      debugPrint('❌ 删除 SSH 密钥失败: $e');
       Get.snackbar(
         'common_error'.tr,
         'ssh_delete_error'.tr,

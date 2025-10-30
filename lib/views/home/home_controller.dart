@@ -102,7 +102,6 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
         loadProjectsData(),
       ], eagerError: false);
     } catch (e) {
-      debugPrint('加载数据失败: $e');
     } finally {
       isLoading.value = false;
     }
@@ -130,11 +129,9 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       try {
         certificateCount.value = (results[1] as List).length;
       } catch (e) {
-        debugPrint('获取证书数量失败: $e');
         certificateCount.value = 0;
       }
     } catch (e) {
-      debugPrint('加载统计数据失败: $e');
     }
   }
 
@@ -144,7 +141,6 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       final deployments = await _deploymentService.getRecentDeployments(limit: 3);
       recentDeployments.value = deployments;
     } catch (e) {
-      debugPrint('加载部署数据失败: $e');
     }
   }
 
@@ -171,7 +167,6 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       // 最多显示6个项目
       projects.value = filteredProjects.take(6).toList();
     } catch (e) {
-      debugPrint('加载项目数据失败: $e');
     }
   }
 }

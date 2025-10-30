@@ -46,7 +46,6 @@ class ContainersController extends GetxController with GetSingleTickerProviderSt
       containers.value = containersList;
       animationController.forward(from: 0);
     } catch (e) {
-      debugPrint('加载容器列表失败: $e');
     } finally {
       isLoading.value = false;
     }
