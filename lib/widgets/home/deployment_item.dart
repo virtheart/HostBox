@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../models/deployment_model.dart';
 import '../common/breathing_dot.dart';
@@ -104,7 +105,7 @@ class DeploymentItem extends StatelessWidget {
                         ),
                       ),
                     Text(
-                      deployment.statusText,
+                      deployment.statusTextKey.tr,
                       style: TextStyle(
                         fontSize: 12,
                         color: statusColor,
@@ -117,7 +118,9 @@ class DeploymentItem extends StatelessWidget {
             ),
           ),
           Text(
-            deployment.relativeTime,
+            deployment.getRelativeTimeCount() > 0
+                ? deployment.getRelativeTimeKey().trParams({'count': '${deployment.getRelativeTimeCount()}'})
+                : deployment.getRelativeTimeKey().tr,
             style: const TextStyle(
               fontSize: 11,
               color: AppColors.textSecondary,

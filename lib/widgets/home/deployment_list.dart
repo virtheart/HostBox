@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../models/deployment_model.dart';
 import 'deployment_item.dart';
@@ -24,9 +25,9 @@ class DeploymentList extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              '最近部署',
-              style: TextStyle(
+            Text(
+              'home_recent_deployments'.tr,
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
@@ -34,9 +35,9 @@ class DeploymentList extends StatelessWidget {
             ),
             TextButton(
               onPressed: onViewAll,
-              child: const Text(
-                '查看全部',
-                style: TextStyle(
+              child: Text(
+                'view_all'.tr,
+                style: const TextStyle(
                   fontSize: 13,
                   color: AppColors.primary,
                 ),
@@ -79,18 +80,18 @@ class _EmptyState extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: const Center(
+      child: Center(
         child: Column(
           children: [
-            Icon(
+            const Icon(
               Icons.inbox_outlined,
               size: 48,
               color: AppColors.textSecondary,
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
-              '暂无部署记录',
-              style: TextStyle(
+              'home_no_deployments'.tr,
+              style: const TextStyle(
                 fontSize: 14,
                 color: AppColors.textSecondary,
               ),

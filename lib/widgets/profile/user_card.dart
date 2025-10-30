@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 
 /// 用户信息卡片
@@ -9,8 +10,8 @@ class UserCard extends StatelessWidget {
 
   const UserCard({
     super.key,
-    this.name = '管理员',
-    this.email = 'admin@dokploy.com',
+    required this.name,
+    required this.email,
     this.onTap,
   });
 
@@ -21,8 +22,8 @@ class UserCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap ?? () {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('编辑个人资料'),
+            SnackBar(
+              content: Text('profile_edit'.tr),
               behavior: SnackBarBehavior.floating,
             ),
           );

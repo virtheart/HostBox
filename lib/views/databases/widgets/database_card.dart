@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../../../widgets/common/index.dart';
 
@@ -27,7 +28,7 @@ class DatabaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isRunning = status.toLowerCase() == 'running';
     final statusColor = isRunning ? AppColors.green : AppColors.red;
-    final statusText = isRunning ? '运行中' : '已停止';
+    final statusText = isRunning ? 'status_running'.tr : 'status_stopped'.tr;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -48,7 +49,7 @@ class DatabaseCard extends StatelessWidget {
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('打开数据库: $instance'),
+                content: Text('${'msg_open_database'.tr}: $instance'),
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -161,11 +162,11 @@ class DatabaseCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     // 操作按钮
-                    _buildActionButton(Icons.terminal, '终端', () {}),
+                    _buildActionButton(Icons.terminal, 'action_terminal'.tr, () {}),
                     const SizedBox(width: 8),
-                    _buildActionButton(Icons.settings, '配置', () {}),
+                    _buildActionButton(Icons.settings, 'action_settings'.tr, () {}),
                     const SizedBox(width: 8),
-                    _buildActionButton(Icons.more_vert, '更多', () {}),
+                    _buildActionButton(Icons.more_vert, 'action_more'.tr, () {}),
                   ],
                 ),
               ],

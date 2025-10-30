@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../widgets/common/index.dart';
 import 'widgets/app_card.dart';
@@ -78,9 +79,9 @@ class _AppsPageState extends State<AppsPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      '应用',
-                      style: TextStyle(
+                    Text(
+                      'apps_title'.tr,
+                      style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary,
@@ -116,7 +117,7 @@ class _AppsPageState extends State<AppsPage> {
                     });
                   },
                   decoration: InputDecoration(
-                    hintText: '搜索应用...',
+                    hintText: 'apps_search_hint'.tr,
                     prefixIcon: const Icon(Icons.search),
                     filled: true,
                     fillColor: Colors.white,
@@ -133,10 +134,10 @@ class _AppsPageState extends State<AppsPage> {
               // 应用列表
               Expanded(
                 child: _filteredApps.isEmpty
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.apps,
-                        message: '未找到应用',
-                        description: '尝试调整搜索关键词',
+                        message: 'apps_not_found'.tr,
+                        description: 'apps_search_tip'.tr,
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16),

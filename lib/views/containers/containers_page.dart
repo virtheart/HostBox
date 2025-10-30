@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../services/server_service.dart';
 import '../../models/server_model.dart';
@@ -84,8 +85,8 @@ class _ContainersPageState extends State<ContainersPage> with SingleTickerProvid
             children: [
               // 页面头部
               PageHeader(
-                title: '容器列表',
-                subtitle: '共 ${_containers.length} 个容器',
+                title: 'containers_title'.tr,
+                subtitle: 'containers_count'.trParams({'count': '${_containers.length}'}),
               ),
               // 容器列表
               Expanded(
@@ -94,9 +95,9 @@ class _ContainersPageState extends State<ContainersPage> with SingleTickerProvid
                     : RefreshIndicator(
                         onRefresh: _loadContainers,
                         child: _containers.isEmpty
-                            ? const EmptyState(
+                            ? EmptyState(
                                 icon: Icons.inventory_2_outlined,
-                                message: '暂无容器',
+                                message: 'containers_no_data'.tr,
                               )
                             : ListView.builder(
                                 padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../services/project_service.dart';
 import '../../models/project_model.dart';
@@ -84,8 +85,8 @@ class _ProjectsPageState extends State<ProjectsPage> with SingleTickerProviderSt
             children: [
               // 页面头部
               PageHeader(
-                title: '全部项目',
-                subtitle: '共 ${_projects.length} 个项目',
+                title: 'projects_title'.tr,
+                subtitle: 'projects_count'.trParams({'count': '${_projects.length}'}),
               ),
               const SizedBox(height: 20),
               // 项目网格
@@ -95,10 +96,10 @@ class _ProjectsPageState extends State<ProjectsPage> with SingleTickerProviderSt
                     : RefreshIndicator(
                         onRefresh: _loadProjects,
                         child: _projects.isEmpty
-                            ? const EmptyState(
+                            ? EmptyState(
                                 icon: Icons.folder_outlined,
-                                message: '暂无项目',
-                                description: '创建的项目将在这里显示',
+                                message: 'projects_no_data'.tr,
+                                description: 'projects_no_data_desc'.tr,
                               )
                             : GridView.builder(
                                 padding: const EdgeInsets.symmetric(horizontal: 16),

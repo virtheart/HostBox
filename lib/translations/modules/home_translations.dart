@@ -1,0 +1,61 @@
+/// 首页翻译
+class HomeTranslations {
+  static const Map<String, String> zhCN = {
+    // 首页
+    'home_title': '控制台',
+    'home_welcome': '欢迎回来',
+    'home_quick_entry': '快速入口',
+    'home_recent_deployments': '最近部署',
+    'home_active_projects': '活跃项目',
+    'home_projects': '项目',
+    'home_apps': '应用',
+    'home_containers': '容器',
+    'home_databases': '数据库',
+    'home_deployments': '部署',
+    'home_quick_actions': '快捷操作',
+    'home_create_project': '新建项目',
+    'home_create_app': '新建应用',
+    'home_new_project': '新建项目',
+    'home_new_app': '新建应用',
+    'home_view_containers': '查看容器',
+    'home_create_database': '新建数据库',
+    'home_view_logs': '查看日志',
+    'home_stats_projects': '项目',
+    'home_stats_apps': '应用',
+    'home_stats_containers': '容器',
+    'home_stats_certificates': '证书',
+    'home_no_deployments': '暂无部署记录',
+    'home_no_projects': '暂无项目',
+    'home_status_running': '运行中',
+  };
+  
+  static const Map<String, String> enUS = {
+    // Home
+    'home_title': 'Dashboard',
+    'home_welcome': 'Welcome back',
+    'home_quick_entry': 'Quick Entry',
+    'home_recent_deployments': 'Recent Deployments',
+    'home_active_projects': 'Active Projects',
+    'home_projects': 'Projects',
+    'home_apps': 'Apps',
+    'home_containers': 'Containers',
+    'home_databases': 'Databases',
+    'home_deployments': 'Deployments',
+    'home_quick_actions': 'Quick Actions',
+    'home_create_project': 'New Project',
+    'home_create_app': 'New App',
+    'home_new_project': 'New Project',
+    'home_new_app': 'New App',
+    'home_view_containers': 'Containers',
+    'home_create_database': 'New Database',
+    'home_view_logs': 'View Logs',
+    'home_stats_projects': 'Projects',
+    'home_stats_apps': 'Apps',
+    'home_stats_containers': 'Containers',
+    'home_stats_certificates': 'Certificates',
+    'home_no_deployments': 'No deployment records',
+    'home_no_projects': 'No projects',
+    'home_status_running': 'Running',
+  };
+}
+

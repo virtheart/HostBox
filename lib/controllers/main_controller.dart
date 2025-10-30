@@ -22,36 +22,36 @@ class MainController extends GetxController {
     const ProfilePage(),
   ];
 
-  // 导航栏项目
-  final List<NavBarItem> navBarItems = const [
+  // 导航栏项目（支持动态翻译）
+  List<NavBarItem> get navBarItems => [
     NavBarItem(
       icon: Icons.dashboard_outlined,
       activeIcon: Icons.dashboard,
-      label: '首页',
+      label: 'nav_home'.tr,
       color: AppColors.primary,
     ),
     NavBarItem(
       icon: Icons.apps_outlined,
       activeIcon: Icons.apps,
-      label: '应用',
+      label: 'nav_apps'.tr,
       color: AppColors.green,
     ),
     NavBarItem(
       icon: Icons.storage_outlined,
       activeIcon: Icons.storage,
-      label: '数据库',
+      label: 'nav_databases'.tr,
       color: AppColors.purple,
     ),
     NavBarItem(
       icon: Icons.analytics_outlined,
       activeIcon: Icons.analytics,
-      label: '监控',
+      label: 'nav_monitor'.tr,
       color: AppColors.cyan,
     ),
     NavBarItem(
       icon: Icons.person_outline,
       activeIcon: Icons.person,
-      label: '我的',
+      label: 'nav_profile'.tr,
       color: AppColors.orange,
     ),
   ];

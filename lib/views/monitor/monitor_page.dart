@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
-import '../../widgets/common/index.dart';
 import 'widgets/metric_card.dart';
 import 'widgets/server_overview_card.dart';
 
@@ -28,9 +28,9 @@ class MonitorPage extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               // 页面标题
-              const Text(
-                '监控',
-                style: TextStyle(
+              Text(
+                'monitor_title'.tr,
+                style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
@@ -43,8 +43,8 @@ class MonitorPage extends StatelessWidget {
               const SizedBox(height: 16),
               
               // CPU 使用率
-              const MetricCard(
-                title: 'CPU 使用率',
+              MetricCard(
+                title: 'monitor_cpu_usage'.tr,
                 value: '45%',
                 progress: 0.45,
                 color: AppColors.cyan,
@@ -53,8 +53,8 @@ class MonitorPage extends StatelessWidget {
               const SizedBox(height: 12),
               
               // 内存使用
-              const MetricCard(
-                title: '内存使用',
+              MetricCard(
+                title: 'monitor_memory_usage'.tr,
                 value: '6.2 GB / 16 GB',
                 progress: 0.39,
                 color: AppColors.purple,
@@ -63,8 +63,8 @@ class MonitorPage extends StatelessWidget {
               const SizedBox(height: 12),
               
               // 磁盘使用
-              const MetricCard(
-                title: '磁盘使用',
+              MetricCard(
+                title: 'monitor_disk_usage'.tr,
                 value: '128 GB / 500 GB',
                 progress: 0.26,
                 color: AppColors.orange,
@@ -73,8 +73,8 @@ class MonitorPage extends StatelessWidget {
               const SizedBox(height: 12),
               
               // 网络流量
-              const MetricCard(
-                title: '网络流量',
+              MetricCard(
+                title: 'monitor_network_traffic'.tr,
                 value: '↑ 12.5 MB/s · ↓ 8.2 MB/s',
                 progress: 0.0,
                 color: AppColors.green,
@@ -87,9 +87,9 @@ class MonitorPage extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    '容器统计',
-                    style: TextStyle(
+                  Text(
+                    'monitor_container_stats'.tr,
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
@@ -100,7 +100,7 @@ class MonitorPage extends StatelessWidget {
                       // TODO: 跳转到容器列表
                     },
                     icon: const Icon(Icons.arrow_forward, size: 16),
-                    label: const Text('查看全部'),
+                    label: Text('view_all'.tr),
                   ),
                 ],
               ),
@@ -137,21 +137,21 @@ class MonitorPage extends StatelessWidget {
           _buildStatItem(
             Icons.play_circle,
             '6',
-            '运行中',
+            'monitor_container_running'.tr,
             AppColors.green,
           ),
           _buildStatDivider(),
           _buildStatItem(
             Icons.stop_circle,
             '2',
-            '已停止',
+            'monitor_container_stopped'.tr,
             AppColors.red,
           ),
           _buildStatDivider(),
           _buildStatItem(
             Icons.pause_circle,
             '0',
-            '已暂停',
+            'monitor_container_paused'.tr,
             AppColors.orange,
           ),
         ],

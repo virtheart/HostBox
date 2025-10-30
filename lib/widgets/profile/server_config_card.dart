@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../models/user_model.dart';
 
@@ -46,10 +47,10 @@ class ServerConfigCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '服务器配置',
-                    style: TextStyle(
+                    'server_config_title'.tr,
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
@@ -70,14 +71,14 @@ class ServerConfigCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // 服务器信息
-                  _buildSectionTitle('服务器信息', AppColors.primary),
+                  _buildSectionTitle('server_config_info'.tr, AppColors.primary),
                   const SizedBox(height: 12),
                   
                   // IP 地址（全宽）
                   if (userDetail!.serverIp != null)
                     _buildFullWidthItem(
                       icon: Icons.computer_rounded,
-                      label: '服务器 IP',
+                      label: 'server_config_ip'.tr,
                       value: userDetail!.serverIp!,
                       color: AppColors.primary,
                     ),
@@ -86,7 +87,7 @@ class ServerConfigCard extends StatelessWidget {
                   if (userDetail!.host != null)
                     _buildFullWidthItem(
                       icon: Icons.language_rounded,
-                      label: '主机域名',
+                      label: 'server_config_host'.tr,
                       value: userDetail!.host!,
                       color: AppColors.cyan,
                     ),
@@ -96,15 +97,15 @@ class ServerConfigCard extends StatelessWidget {
                   _buildConfigGrid([
                     _ConfigItemData(
                       icon: Icons.lock_rounded,
-                      label: 'HTTPS',
-                      value: userDetail!.https == true ? '已启用' : '未启用',
+                      label: 'server_config_https'.tr,
+                      value: userDetail!.https == true ? 'server_config_https_enabled'.tr : 'server_config_https_disabled'.tr,
                       color: userDetail!.https == true ? AppColors.green : AppColors.orange,
                       valueColor: userDetail!.https == true ? AppColors.green : AppColors.orange,
                     ),
                     if (userDetail!.certificateType != null)
                       _ConfigItemData(
                         icon: Icons.verified_user_rounded,
-                        label: '证书类型',
+                        label: 'server_config_certificate'.tr,
                         value: _getCertificateTypeText(userDetail!.certificateType!),
                         color: AppColors.purple,
                       ),
@@ -115,7 +116,7 @@ class ServerConfigCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     _buildFullWidthItem(
                       icon: Icons.email_rounded,
-                      label: 'Let\'s Encrypt 邮箱',
+                      label: 'server_config_letsencrypt_email'.tr,
                       value: userDetail!.letsEncryptEmail!,
                       color: AppColors.magenta,
                     ),
@@ -124,43 +125,43 @@ class ServerConfigCard extends StatelessWidget {
                   const SizedBox(height: 20),
                   
                   // 系统设置
-                  _buildSectionTitle('清理设置', AppColors.orange),
+                  _buildSectionTitle('server_config_cleanup'.tr, AppColors.orange),
                   const SizedBox(height: 12),
                   
                   // 所有清理设置使用2列网格
                   _buildConfigGrid([
                     _ConfigItemData(
                       icon: Icons.cleaning_services_rounded,
-                      label: 'Docker 清理',
-                      value: userDetail!.enableDockerCleanup == true ? '已启用' : '未启用',
+                      label: 'server_config_docker_cleanup'.tr,
+                      value: userDetail!.enableDockerCleanup == true ? 'server_config_enabled'.tr : 'server_config_disabled'.tr,
                       color: AppColors.green,
                       valueColor: userDetail!.enableDockerCleanup == true ? AppColors.green : AppColors.textSecondary,
                     ),
                     if (userDetail!.logCleanupCron != null)
                       _ConfigItemData(
                         icon: Icons.schedule_rounded,
-                        label: '日志清理',
-                        value: '每日执行',
+                        label: 'server_config_log_cleanup'.tr,
+                        value: 'server_config_daily'.tr,
                         color: AppColors.cyan,
                       ),
                     _ConfigItemData(
                       icon: Icons.apps_rounded,
-                      label: '应用缓存',
-                      value: userDetail!.cleanupCacheApplications == true ? '已启用' : '未启用',
+                      label: 'server_config_app_cache'.tr,
+                      value: userDetail!.cleanupCacheApplications == true ? 'server_config_enabled'.tr : 'server_config_disabled'.tr,
                       color: AppColors.purple,
                       valueColor: userDetail!.cleanupCacheApplications == true ? AppColors.green : AppColors.textSecondary,
                     ),
                     _ConfigItemData(
                       icon: Icons.preview_rounded,
-                      label: '预览缓存',
-                      value: userDetail!.cleanupCacheOnPreviews == true ? '已启用' : '未启用',
+                      label: 'server_config_preview_cache'.tr,
+                      value: userDetail!.cleanupCacheOnPreviews == true ? 'server_config_enabled'.tr : 'server_config_disabled'.tr,
                       color: AppColors.magenta,
                       valueColor: userDetail!.cleanupCacheOnPreviews == true ? AppColors.green : AppColors.textSecondary,
                     ),
                     _ConfigItemData(
                       icon: Icons.layers_rounded,
-                      label: 'Compose 缓存',
-                      value: userDetail!.cleanupCacheOnCompose == true ? '已启用' : '未启用',
+                      label: 'server_config_compose_cache'.tr,
+                      value: userDetail!.cleanupCacheOnCompose == true ? 'server_config_enabled'.tr : 'server_config_disabled'.tr,
                       color: AppColors.geekblue,
                       valueColor: userDetail!.cleanupCacheOnCompose == true ? AppColors.green : AppColors.textSecondary,
                     ),
@@ -180,9 +181,9 @@ class ServerConfigCard extends StatelessWidget {
                       color: AppColors.textSecondary.withValues(alpha: 0.3),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      '暂无服务器配置信息',
-                      style: TextStyle(
+                    Text(
+                      'server_config_no_data'.tr,
+                      style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.textSecondary,
                       ),

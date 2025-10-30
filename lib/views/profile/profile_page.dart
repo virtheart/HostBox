@@ -91,7 +91,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                       // 用户信息卡片
                       _buildAnimated(
                         UserCard(
-                          name: _userModel?.user?.name ?? '用户',
+                          name: _userModel?.user?.name ?? 'profile_username'.tr,
                           email: _userModel?.user?.email ?? '',
                           onTap: () {
                             if (_userModel != null) {
@@ -147,20 +147,18 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
 
   /// 处理设置项点击事件
   void _handleSettingItemTap(BuildContext context, String title) {
-    switch (title) {
-      case '语言设置':
-        Get.to(() => const LanguageSettingsPage());
-        break;
-      case '退出登录':
-        _showLogoutDialog(context);
-        break;
-      default:
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('点击了 $title'),
-            duration: const Duration(seconds: 1),
-          ),
-        );
+    // 使用翻译键来判断
+    if (title == 'settings_language'.tr) {
+      Get.to(() => const LanguageSettingsPage());
+    } else if (title == 'settings_logout'.tr) {
+      _showLogoutDialog(context);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${'clicked'.tr} $title'),
+          duration: const Duration(seconds: 1),
+        ),
+      );
     }
   }
 
@@ -195,87 +193,87 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
     final settingsItems = [
       _SettingsGridItemData(
         icon: Icons.dns_rounded,
-        title: 'Web Server',
+        title: 'settings_web_server'.tr,
         color: AppColors.primary,
       ),
       _SettingsGridItemData(
         icon: Icons.person_rounded,
-        title: 'Profile',
+        title: 'settings_profile'.tr,
         color: AppColors.orange,
       ),
       _SettingsGridItemData(
         icon: Icons.storage_rounded,
-        title: 'Remote Servers',
+        title: 'settings_remote_servers'.tr,
         color: AppColors.purple,
       ),
       _SettingsGridItemData(
         icon: Icons.people_rounded,
-        title: 'Users',
+        title: 'settings_users'.tr,
         color: AppColors.cyan,
       ),
       _SettingsGridItemData(
         icon: Icons.key_rounded,
-        title: 'SSH Keys',
+        title: 'settings_ssh_keys'.tr,
         color: AppColors.green,
       ),
       _SettingsGridItemData(
         icon: Icons.smart_toy_rounded,
-        title: 'AI',
+        title: 'settings_ai'.tr,
         color: AppColors.magenta,
       ),
       _SettingsGridItemData(
         icon: Icons.code_rounded,
-        title: 'Git',
+        title: 'settings_git'.tr,
         color: AppColors.volcano,
       ),
       _SettingsGridItemData(
         icon: Icons.inventory_2_rounded,
-        title: 'Registry',
+        title: 'settings_registry'.tr,
         color: AppColors.geekblue,
       ),
       _SettingsGridItemData(
         icon: Icons.cloud_upload_rounded,
-        title: 'S3 Destinations',
+        title: 'settings_s3'.tr,
         color: AppColors.gold,
       ),
       _SettingsGridItemData(
         icon: Icons.verified_user_rounded,
-        title: 'Certificates',
+        title: 'settings_certificates'.tr,
         color: AppColors.lime,
       ),
       _SettingsGridItemData(
         icon: Icons.hub_rounded,
-        title: 'Cluster',
+        title: 'settings_cluster'.tr,
         color: AppColors.pink,
       ),
       _SettingsGridItemData(
         icon: Icons.notifications_rounded,
-        title: 'Notifications',
+        title: 'settings_notifications'.tr,
         color: AppColors.red,
       ),
       _SettingsGridItemData(
         icon: Icons.palette_rounded,
-        title: '主题设置',
+        title: 'settings_theme'.tr,
         color: AppColors.purple,
       ),
       _SettingsGridItemData(
         icon: Icons.language_rounded,
-        title: '语言设置',
+        title: 'settings_language'.tr,
         color: AppColors.cyan,
       ),
       _SettingsGridItemData(
         icon: Icons.help_outline_rounded,
-        title: '帮助中心',
+        title: 'settings_help'.tr,
         color: AppColors.green,
       ),
       _SettingsGridItemData(
         icon: Icons.info_outline_rounded,
-        title: '关于',
+        title: 'settings_about'.tr,
         color: AppColors.geekblue,
       ),
       _SettingsGridItemData(
         icon: Icons.logout_rounded,
-        title: '退出登录',
+        title: 'settings_logout'.tr,
         color: AppColors.red,
       ),
     ];
@@ -283,11 +281,11 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           child: Text(
-            '设置与管理',
-            style: TextStyle(
+            'profile_settings_management'.tr,
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.textPrimary,

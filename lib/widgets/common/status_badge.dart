@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import 'breathing_dot.dart';
 
@@ -36,13 +37,13 @@ class StatusBadge extends StatelessWidget {
   
   /// 工厂构造函数：运行中状态
   factory StatusBadge.running({
-    String text = '运行中',
+    String? text,
     double dotSize = 6,
     double fontSize = 13,
     bool showBackground = false,
   }) {
     return StatusBadge(
-      text: text,
+      text: text ?? 'status_running'.tr,
       color: AppColors.green,
       useBreathing: true,
       dotSize: dotSize,
@@ -53,13 +54,13 @@ class StatusBadge extends StatelessWidget {
   
   /// 工厂构造函数：已停止状态
   factory StatusBadge.stopped({
-    String text = '已停止',
+    String? text,
     double dotSize = 6,
     double fontSize = 13,
     bool showBackground = false,
   }) {
     return StatusBadge(
-      text: text,
+      text: text ?? 'status_stopped'.tr,
       color: AppColors.textSecondary,
       useBreathing: false,
       dotSize: dotSize,
@@ -70,13 +71,13 @@ class StatusBadge extends StatelessWidget {
   
   /// 工厂构造函数：已创建状态
   factory StatusBadge.created({
-    String text = '已创建',
+    String? text,
     double dotSize = 6,
     double fontSize = 13,
     bool showBackground = false,
   }) {
     return StatusBadge(
-      text: text,
+      text: text ?? 'status_created'.tr,
       color: AppColors.cyan,
       useBreathing: false,
       dotSize: dotSize,
@@ -87,13 +88,13 @@ class StatusBadge extends StatelessWidget {
   
   /// 工厂构造函数：已暂停状态
   factory StatusBadge.paused({
-    String text = '已暂停',
+    String? text,
     double dotSize = 6,
     double fontSize = 13,
     bool showBackground = false,
   }) {
     return StatusBadge(
-      text: text,
+      text: text ?? 'status_paused'.tr,
       color: AppColors.orange,
       useBreathing: false,
       dotSize: dotSize,

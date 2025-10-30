@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../../../models/server_model.dart';
 import '../../../widgets/common/index.dart';
@@ -25,7 +26,7 @@ class ContainerCard extends StatelessWidget {
         onTap: () {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('查看容器: ${container.name ?? "未知"}'),
+              content: Text('${'msg_view_container'.tr}: ${container.name ?? 'status_unknown'.tr}'),
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -77,7 +78,7 @@ class ContainerCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          container.name ?? '未知容器',
+                          container.name ?? 'msg_unknown_container'.tr,
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -169,7 +170,7 @@ class ContainerCard extends StatelessWidget {
 
   /// 格式化镜像名称
   String _formatImageName(String image) {
-    if (image.isEmpty) return '未知镜像';
+    if (image.isEmpty) return 'msg_unknown_image'.tr;
     // 如果镜像名称太长，只显示最后的部分（镜像名:标签）
     if (image.contains('/')) {
       final parts = image.split('/');
@@ -214,15 +215,15 @@ class ContainerCard extends StatelessWidget {
   String _getStateText(String? state) {
     switch (state?.toLowerCase()) {
       case 'running':
-        return '运行中';
+        return 'status_running'.tr;
       case 'paused':
-        return '已暂停';
+        return 'status_paused'.tr;
       case 'exited':
-        return '已停止';
+        return 'status_stopped'.tr;
       case 'created':
-        return '已创建';
+        return 'status_created'.tr;
       default:
-        return state ?? '未知';
+        return state ?? 'status_unknown'.tr;
     }
   }
 }

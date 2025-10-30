@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../../../widgets/common/index.dart';
 
@@ -23,7 +24,7 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isRunning = status.toLowerCase() == 'running';
     final statusColor = isRunning ? AppColors.green : AppColors.red;
-    final statusText = isRunning ? '运行中' : '已停止';
+    final statusText = isRunning ? 'status_running'.tr : 'status_stopped'.tr;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -44,7 +45,7 @@ class AppCard extends StatelessWidget {
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('打开应用: $name'),
+                content: Text('${'msg_open_app'.tr}: $name'),
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -121,43 +122,43 @@ class AppCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   itemBuilder: (context) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'start',
                       child: Row(
                         children: [
-                          Icon(Icons.play_arrow, size: 18),
-                          SizedBox(width: 8),
-                          Text('启动'),
+                          const Icon(Icons.play_arrow, size: 18),
+                          const SizedBox(width: 8),
+                          Text('action_start'.tr),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'stop',
                       child: Row(
                         children: [
-                          Icon(Icons.stop, size: 18),
-                          SizedBox(width: 8),
-                          Text('停止'),
+                          const Icon(Icons.stop, size: 18),
+                          const SizedBox(width: 8),
+                          Text('action_stop'.tr),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'restart',
                       child: Row(
                         children: [
-                          Icon(Icons.restart_alt, size: 18),
-                          SizedBox(width: 8),
-                          Text('重启'),
+                          const Icon(Icons.restart_alt, size: 18),
+                          const SizedBox(width: 8),
+                          Text('action_restart'.tr),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete',
                       child: Row(
                         children: [
-                          Icon(Icons.delete, size: 18, color: AppColors.red),
-                          SizedBox(width: 8),
-                          Text('删除', style: TextStyle(color: AppColors.red)),
+                          const Icon(Icons.delete, size: 18, color: AppColors.red),
+                          const SizedBox(width: 8),
+                          Text('action_delete'.tr, style: const TextStyle(color: AppColors.red)),
                         ],
                       ),
                     ),
@@ -166,7 +167,7 @@ class AppCard extends StatelessWidget {
                     // TODO: 处理操作
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('执行操作: $value'),
+                        content: Text('${'msg_execute_action'.tr}: $value'),
                         behavior: SnackBarBehavior.floating,
                       ),
                     );

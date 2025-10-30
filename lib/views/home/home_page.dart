@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../services/deployment_service.dart';
 import '../../services/project_service.dart';
@@ -219,12 +220,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     certificateCount: _certificateCount,
                     onNewApp: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('功能开发中...')),
+                        SnackBar(content: Text('feature_in_development'.tr)),
                       );
                     },
                     onNewProject: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('功能开发中...')),
+                        SnackBar(content: Text('feature_in_development'.tr)),
                       );
                     },
                     onViewContainers: () {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../models/project_model.dart';
 import 'project_grid_item.dart';
@@ -47,9 +48,9 @@ class ProjectGrid extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              '活跃项目',
-              style: TextStyle(
+            Text(
+              'home_active_projects'.tr,
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
@@ -57,9 +58,9 @@ class ProjectGrid extends StatelessWidget {
             ),
             TextButton(
               onPressed: onViewAll,
-              child: const Text(
-                '查看全部',
-                style: TextStyle(
+              child: Text(
+                'view_all'.tr,
+                style: const TextStyle(
                   fontSize: 13,
                   color: AppColors.primary,
                 ),
@@ -73,9 +74,9 @@ class ProjectGrid extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             alignment: Alignment.center,
-            child: const Text(
-              '暂无项目',
-              style: TextStyle(
+            child: Text(
+              'home_no_projects'.tr,
+              style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 14,
               ),

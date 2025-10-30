@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../widgets/common/index.dart';
 import 'widgets/database_card.dart';
@@ -94,9 +95,9 @@ class _DatabasesPageState extends State<DatabasesPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      '数据库',
-                      style: TextStyle(
+                    Text(
+                      'databases_title'.tr,
+                      style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary,
@@ -120,10 +121,10 @@ class _DatabasesPageState extends State<DatabasesPage> {
               // 数据库列表
               Expanded(
                 child: _filteredDatabases.isEmpty
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.storage_outlined,
-                        message: '暂无数据库',
-                        description: '该类型下没有数据库',
+                        message: 'databases_no_data'.tr,
+                        description: 'databases_type_empty'.tr,
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -159,7 +160,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
 
   Widget _buildTypeTabs() {
     final types = [
-      {'id': 'all', 'label': '全部'},
+      {'id': 'all', 'label': 'databases_all'.tr},
       {'id': 'mysql', 'label': 'MySQL'},
       {'id': 'postgresql', 'label': 'PostgreSQL'},
       {'id': 'redis', 'label': 'Redis'},

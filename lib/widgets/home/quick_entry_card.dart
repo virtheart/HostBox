@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../models/project_model.dart';
 import '../common/breathing_dot.dart';
@@ -64,13 +65,13 @@ class QuickEntryCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.dashboard_rounded, color: Colors.white, size: 22),
-                  SizedBox(width: 8),
+                  const Icon(Icons.dashboard_rounded, color: Colors.white, size: 22),
+                  const SizedBox(width: 8),
                   Text(
-                    '快速入口',
-                    style: TextStyle(
+                    'home_quick_entry'.tr,
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -87,16 +88,16 @@ class QuickEntryCard extends StatelessWidget {
                     color: AppColors.green.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    BreathingDot(
+                    const BreathingDot(
                       color: AppColors.green,
                       size: 5,
                     ),
-                    SizedBox(width: 5),
+                    const SizedBox(width: 5),
                     Text(
-                      '运行中',
-                      style: TextStyle(
+                      'home_status_running'.tr,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
@@ -114,7 +115,7 @@ class QuickEntryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _QuickActionButton(
-                  label: '新建应用',
+                  label: 'home_new_app'.tr,
                   icon: Icons.add_circle_outline,
                   onTap: onNewApp,
                 ),
@@ -122,7 +123,7 @@ class QuickEntryCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _QuickActionButton(
-                  label: '新建项目',
+                  label: 'home_new_project'.tr,
                   icon: Icons.folder_outlined,
                   onTap: onNewProject,
                 ),
@@ -130,7 +131,7 @@ class QuickEntryCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _QuickActionButton(
-                  label: '查看容器',
+                  label: 'home_view_containers'.tr,
                   icon: Icons.view_in_ar_outlined,
                   onTap: onViewContainers,
                 ),
@@ -153,7 +154,7 @@ class QuickEntryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _CompactStatItem(
-                  label: '项目',
+                  label: 'home_stats_projects'.tr,
                   value: '${projects.length}',
                   icon: Icons.folder_rounded,
                 ),
@@ -161,7 +162,7 @@ class QuickEntryCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _CompactStatItem(
-                  label: '应用',
+                  label: 'home_stats_apps'.tr,
                   value: '$applicationCount',
                   icon: Icons.apps_rounded,
                 ),
@@ -169,7 +170,7 @@ class QuickEntryCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _CompactStatItem(
-                  label: '容器',
+                  label: 'home_stats_containers'.tr,
                   value: '$containerCount',
                   icon: Icons.widgets_rounded,
                 ),
@@ -177,7 +178,7 @@ class QuickEntryCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _CompactStatItem(
-                  label: '证书',
+                  label: 'home_stats_certificates'.tr,
                   value: '$certificateCount',
                   icon: Icons.security_rounded,
                 ),
@@ -253,19 +254,20 @@ class _CompactStatItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Colors.white, size: 16),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // 第一排：图标和数字
+          Row(
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
+              Icon(icon, color: Colors.white, size: 16),
+              const SizedBox(width: 6),
               Text(
                 value,
                 style: const TextStyle(
@@ -274,14 +276,16 @@ class _CompactStatItem extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 9,
-                  color: Colors.white.withValues(alpha: 0.7),
-                ),
-              ),
             ],
+          ),
+          const SizedBox(height: 4),
+          // 第二排：名称
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9,
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
           ),
         ],
       ),

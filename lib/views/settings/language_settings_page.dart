@@ -254,9 +254,7 @@ class LanguageSettingsPage extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    controller.isZhCN
-                        ? '切换语言后将立即生效，无需重启应用。'
-                        : 'Language changes will take effect immediately without restarting the app.',
+                    'language_change_note'.tr,
                     style: TextStyle(
                       fontSize: 13,
                       color: AppColors.primary.withValues(alpha: 0.8),

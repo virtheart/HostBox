@@ -47,7 +47,24 @@ class DeploymentModel {
     };
   }
 
-  /// 获取状态显示文字
+  /// 获取状态翻译键
+  String get statusTextKey {
+    switch (status?.toLowerCase()) {
+      case 'success':
+        return 'deployment_success';
+      case 'running':
+        return 'deployment_running';
+      case 'error':
+        return 'deployment_error';
+      case 'cancelled':
+        return 'deployment_cancelled';
+      default:
+        return 'status_unknown';
+    }
+  }
+  
+  /// 获取状态显示文字(废弃，使用 statusTextKey.tr)
+  @Deprecated('Use statusTextKey.tr instead')
   String get statusText {
     switch (status?.toLowerCase()) {
       case 'success':
@@ -63,7 +80,47 @@ class DeploymentModel {
     }
   }
 
-  /// 获取相对时间
+  /// 获取相对时间翻译键和参数
+  String getRelativeTimeKey() {
+    if (createdAt == null) return '';
+    
+    final now = DateTime.now();
+    final difference = now.difference(createdAt!);
+
+    if (difference.inSeconds < 60) {
+      return 'time_just_now';
+    } else if (difference.inMinutes < 60) {
+      return 'time_minutes_ago';
+    } else if (difference.inHours < 24) {
+      return 'time_hours_ago';
+    } else if (difference.inDays < 7) {
+      return 'time_days_ago';
+    } else {
+      return 'time_weeks_ago';
+    }
+  }
+  
+  int getRelativeTimeCount() {
+    if (createdAt == null) return 0;
+    
+    final now = DateTime.now();
+    final difference = now.difference(createdAt!);
+
+    if (difference.inSeconds < 60) {
+      return 0;
+    } else if (difference.inMinutes < 60) {
+      return difference.inMinutes;
+    } else if (difference.inHours < 24) {
+      return difference.inHours;
+    } else if (difference.inDays < 7) {
+      return difference.inDays;
+    } else {
+      return (difference.inDays / 7).floor();
+    }
+  }
+  
+  /// 获取相对时间(废弃，使用 getRelativeTimeKey().tr)
+  @Deprecated('Use getRelativeTimeKey().trParams instead')
   String get relativeTime {
     if (createdAt == null) return '';
     

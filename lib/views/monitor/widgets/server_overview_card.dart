@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../../../widgets/common/index.dart';
 
@@ -35,13 +36,13 @@ class ServerOverviewCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.dns_rounded, color: Colors.white, size: 24),
-                  SizedBox(width: 12),
+                  const Icon(Icons.dns_rounded, color: Colors.white, size: 24),
+                  const SizedBox(width: 12),
                   Text(
-                    '服务器状态',
-                    style: TextStyle(
+                    'server_overview_title'.tr,
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -58,10 +59,10 @@ class ServerOverviewCard extends StatelessWidget {
                     color: AppColors.green.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     StatusBadge(
-                      text: '在线',
+                      text: 'server_overview_online'.tr,
                       color: Colors.white,
                       useBreathing: true,
                       dotSize: 5,
@@ -74,13 +75,13 @@ class ServerOverviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           // 服务器信息
-          _buildInfoRow(Icons.computer, '主机名', 'production-server-01'),
+          _buildInfoRow(Icons.computer, 'server_overview_hostname'.tr, 'production-server-01'),
           const SizedBox(height: 12),
-          _buildInfoRow(Icons.location_on, 'IP 地址', '192.168.1.100'),
+          _buildInfoRow(Icons.location_on, 'server_overview_ip'.tr, '192.168.1.100'),
           const SizedBox(height: 12),
-          _buildInfoRow(Icons.access_time, '运行时长', '15天 6小时 23分钟'),
+          _buildInfoRow(Icons.access_time, 'server_overview_uptime'.tr, '15天 6小时 23分钟'),
           const SizedBox(height: 12),
-          _buildInfoRow(Icons.system_update, '系统版本', 'Ubuntu 22.04 LTS'),
+          _buildInfoRow(Icons.system_update, 'server_overview_system'.tr, 'Ubuntu 22.04 LTS'),
         ],
       ),
     );

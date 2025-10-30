@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../../../models/deployment_model.dart';
 import '../../../widgets/common/index.dart';
@@ -42,7 +43,7 @@ class DeploymentCard extends StatelessWidget {
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('查看部署详情: ${deployment.title ?? "未知"}'),
+                content: Text('${'msg_view_deployment'.tr}: ${deployment.title ?? 'status_unknown'.tr}'),
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -74,7 +75,7 @@ class DeploymentCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        deployment.title ?? '未知',
+                        deployment.title ?? 'status_unknown'.tr,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -87,7 +88,7 @@ class DeploymentCard extends StatelessWidget {
                       Row(
                         children: [
                           StatusBadge(
-                            text: deployment.statusText,
+                            text: deployment.statusTextKey.tr,
                             color: color,
                             useBreathing: isRunning,
                             dotSize: 6,
@@ -97,7 +98,9 @@ class DeploymentCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        deployment.relativeTime,
+                        deployment.getRelativeTimeCount() > 0
+                            ? deployment.getRelativeTimeKey().trParams({'count': '${deployment.getRelativeTimeCount()}'})
+                            : deployment.getRelativeTimeKey().tr,
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.textSecondary,

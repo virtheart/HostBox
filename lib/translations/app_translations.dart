@@ -1,295 +1,71 @@
 import 'package:get/get.dart';
+import 'modules/common_translations.dart';
+import 'modules/navigation_translations.dart';
+import 'modules/home_translations.dart';
+import 'modules/monitor_translations.dart';
+import 'modules/profile_translations.dart';
+import 'modules/server_translations.dart';
+import 'modules/project_translations.dart';
+import 'modules/deployment_translations.dart';
+import 'modules/container_translations.dart';
+import 'modules/app_translations.dart' as apps;
+import 'modules/database_translations.dart';
+import 'modules/language_translations.dart';
 
-/// 应用翻译
+/// 应用翻译 - 主文件
+/// 
+/// 所有翻译已按模块拆分到 modules 目录下：
+/// - common_translations.dart - 通用翻译
+/// - navigation_translations.dart - 导航相关
+/// - home_translations.dart - 首页
+/// - monitor_translations.dart - 监控页面
+/// - profile_translations.dart - 个人中心
+/// - server_translations.dart - 服务器相关
+/// - project_translations.dart - 项目
+/// - deployment_translations.dart - 部署
+/// - container_translations.dart - 容器
+/// - app_translations.dart - 应用
+/// - database_translations.dart - 数据库
+/// - language_translations.dart - 语言设置
 class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
-    'zh_CN': {
-      // 通用
-      'app_name': 'Dokploy Mobile',
-      'loading': '加载中...',
-      'refresh': '刷新',
-      'cancel': '取消',
-      'confirm': '确认',
-      'save': '保存',
-      'delete': '删除',
-      'edit': '编辑',
-      'add': '添加',
-      'search': '搜索',
-      'back': '返回',
-      'settings': '设置',
-      'success': '成功',
-      'error': '错误',
-      'retry': '重试',
-      
-      // 底部导航
-      'nav_home': '首页',
-      'nav_monitor': '监控',
-      'nav_profile': '我的',
-      
-      // 首页
-      'home_title': '控制台',
-      'home_welcome': '欢迎回来',
-      'home_projects': '项目',
-      'home_apps': '应用',
-      'home_containers': '容器',
-      'home_databases': '数据库',
-      'home_deployments': '部署',
-      'home_quick_actions': '快捷操作',
-      'home_create_project': '新建项目',
-      'home_create_app': '新建应用',
-      'home_create_database': '新建数据库',
-      'home_view_logs': '查看日志',
-      
-      // 监控
-      'monitor_title': '系统监控',
-      'monitor_server': '服务器',
-      'monitor_cpu': 'CPU',
-      'monitor_memory': '内存',
-      'monitor_disk': '磁盘',
-      'monitor_network': '网络',
-      'monitor_uptime': '运行时间',
-      
-      // 个人中心
-      'profile_title': '个人中心',
-      'profile_edit': '编辑个人资料',
-      'profile_server_status': '服务器状态',
-      'profile_settings_management': '设置与管理',
-      'profile_basic_info': '基本信息',
-      'profile_username': '用户名',
-      'profile_email': '邮箱',
-      'profile_role': '角色',
-      'profile_email_verified': '邮箱验证',
-      'profile_verified': '已验证',
-      'profile_not_verified': '未验证',
-      'profile_two_factor': '双因素认证',
-      'profile_enabled': '已启用',
-      'profile_disabled': '未启用',
-      'profile_server_info': '服务器信息',
-      'profile_server_ip': '服务器 IP',
-      'profile_host': '主机',
-      'profile_https': 'HTTPS',
-      'profile_certificate_type': '证书类型',
-      'profile_certificate_email': '证书邮箱',
-      'profile_permissions': '权限管理',
-      'profile_system_settings': '系统设置',
-      'profile_docker_cleanup': 'Docker 清理',
-      'profile_log_cleanup': '日志清理计划',
-      'profile_paid_features': '付费功能',
-      
-      // 设置项
-      'settings_web_server': 'Web Server',
-      'settings_profile': 'Profile',
-      'settings_remote_servers': 'Remote Servers',
-      'settings_users': 'Users',
-      'settings_ssh_keys': 'SSH Keys',
-      'settings_ai': 'AI',
-      'settings_git': 'Git',
-      'settings_registry': 'Registry',
-      'settings_s3': 'S3 Destinations',
-      'settings_certificates': 'Certificates',
-      'settings_cluster': 'Cluster',
-      'settings_notifications': 'Notifications',
-      'settings_theme': '主题设置',
-      'settings_language': '语言设置',
-      'settings_help': '帮助中心',
-      'settings_about': '关于',
-      'settings_logout': '退出登录',
-      
-      // 服务器状态
-      'server_status_normal': '正常',
-      'server_status_medium': '中负载',
-      'server_status_high': '高负载',
-      'server_status_offline': '离线',
-      'server_cpu_usage': 'CPU 使用率',
-      'server_memory_usage': '内存使用率',
-      'server_disk_usage': '磁盘使用率',
-      'server_uptime': '运行时间',
-      'server_no_metrics': '暂无服务器指标数据',
-      
-      // 时间单位
-      'time_days': '天',
-      'time_hours': '小时',
-      'time_minutes': '分钟',
-      'time_seconds': '秒',
-      
-      // 角色
-      'role_owner': '所有者',
-      'role_admin': '管理员',
-      'role_user': '用户',
-      
-      // 语言设置
-      'language_title': '语言设置',
-      'language_select': '选择语言',
-      'language_zh_cn': '简体中文',
-      'language_en_us': 'English',
-      'language_current': '当前语言',
-      'language_change_success': '语言切换成功',
-      
-      // 权限
-      'permission_create_projects': '创建项目',
-      'permission_create_services': '创建服务',
-      'permission_delete_projects': '删除项目',
-      'permission_delete_services': '删除服务',
-      'permission_access_docker': '访问 Docker',
-      'permission_access_api': '访问 API',
-      'permission_access_ssh_keys': '访问 SSH Keys',
-      'permission_access_git_providers': '访问 Git 提供商',
-      'permission_access_traefik': '访问 Traefik 文件',
-      'permission_create_environments': '创建环境',
-      'permission_delete_environments': '删除环境',
-      
-      // API Keys
-      'api_keys': 'API Keys',
-      'api_key_name': 'API Key 名称',
-      'api_key_enabled': '启用',
-      'api_key_disabled': '禁用',
-      'api_key_requests': '请求次数',
-      'api_key_copied': 'API Key 已复制到剪贴板',
-    },
-    'en_US': {
-      // Common
-      'app_name': 'Dokploy Mobile',
-      'loading': 'Loading...',
-      'refresh': 'Refresh',
-      'cancel': 'Cancel',
-      'confirm': 'Confirm',
-      'save': 'Save',
-      'delete': 'Delete',
-      'edit': 'Edit',
-      'add': 'Add',
-      'search': 'Search',
-      'back': 'Back',
-      'settings': 'Settings',
-      'success': 'Success',
-      'error': 'Error',
-      'retry': 'Retry',
-      
-      // Bottom Navigation
-      'nav_home': 'Home',
-      'nav_monitor': 'Monitor',
-      'nav_profile': 'Profile',
-      
-      // Home
-      'home_title': 'Dashboard',
-      'home_welcome': 'Welcome back',
-      'home_projects': 'Projects',
-      'home_apps': 'Apps',
-      'home_containers': 'Containers',
-      'home_databases': 'Databases',
-      'home_deployments': 'Deployments',
-      'home_quick_actions': 'Quick Actions',
-      'home_create_project': 'New Project',
-      'home_create_app': 'New App',
-      'home_create_database': 'New Database',
-      'home_view_logs': 'View Logs',
-      
-      // Monitor
-      'monitor_title': 'System Monitor',
-      'monitor_server': 'Server',
-      'monitor_cpu': 'CPU',
-      'monitor_memory': 'Memory',
-      'monitor_disk': 'Disk',
-      'monitor_network': 'Network',
-      'monitor_uptime': 'Uptime',
-      
-      // Profile
-      'profile_title': 'Profile',
-      'profile_edit': 'Edit Profile',
-      'profile_server_status': 'Server Status',
-      'profile_settings_management': 'Settings & Management',
-      'profile_basic_info': 'Basic Information',
-      'profile_username': 'Username',
-      'profile_email': 'Email',
-      'profile_role': 'Role',
-      'profile_email_verified': 'Email Verified',
-      'profile_verified': 'Verified',
-      'profile_not_verified': 'Not Verified',
-      'profile_two_factor': 'Two-Factor Auth',
-      'profile_enabled': 'Enabled',
-      'profile_disabled': 'Disabled',
-      'profile_server_info': 'Server Information',
-      'profile_server_ip': 'Server IP',
-      'profile_host': 'Host',
-      'profile_https': 'HTTPS',
-      'profile_certificate_type': 'Certificate Type',
-      'profile_certificate_email': 'Certificate Email',
-      'profile_permissions': 'Permissions',
-      'profile_system_settings': 'System Settings',
-      'profile_docker_cleanup': 'Docker Cleanup',
-      'profile_log_cleanup': 'Log Cleanup Schedule',
-      'profile_paid_features': 'Paid Features',
-      
-      // Settings
-      'settings_web_server': 'Web Server',
-      'settings_profile': 'Profile',
-      'settings_remote_servers': 'Remote Servers',
-      'settings_users': 'Users',
-      'settings_ssh_keys': 'SSH Keys',
-      'settings_ai': 'AI',
-      'settings_git': 'Git',
-      'settings_registry': 'Registry',
-      'settings_s3': 'S3 Destinations',
-      'settings_certificates': 'Certificates',
-      'settings_cluster': 'Cluster',
-      'settings_notifications': 'Notifications',
-      'settings_theme': 'Theme',
-      'settings_language': 'Language',
-      'settings_help': 'Help',
-      'settings_about': 'About',
-      'settings_logout': 'Logout',
-      
-      // Server Status
-      'server_status_normal': 'Normal',
-      'server_status_medium': 'Medium Load',
-      'server_status_high': 'High Load',
-      'server_status_offline': 'Offline',
-      'server_cpu_usage': 'CPU Usage',
-      'server_memory_usage': 'Memory Usage',
-      'server_disk_usage': 'Disk Usage',
-      'server_uptime': 'Uptime',
-      'server_no_metrics': 'No server metrics available',
-      
-      // Time Units
-      'time_days': 'days',
-      'time_hours': 'hours',
-      'time_minutes': 'minutes',
-      'time_seconds': 'seconds',
-      
-      // Roles
-      'role_owner': 'Owner',
-      'role_admin': 'Admin',
-      'role_user': 'User',
-      
-      // Language Settings
-      'language_title': 'Language Settings',
-      'language_select': 'Select Language',
-      'language_zh_cn': '简体中文',
-      'language_en_us': 'English',
-      'language_current': 'Current Language',
-      'language_change_success': 'Language changed successfully',
-      
-      // Permissions
-      'permission_create_projects': 'Create Projects',
-      'permission_create_services': 'Create Services',
-      'permission_delete_projects': 'Delete Projects',
-      'permission_delete_services': 'Delete Services',
-      'permission_access_docker': 'Access Docker',
-      'permission_access_api': 'Access API',
-      'permission_access_ssh_keys': 'Access SSH Keys',
-      'permission_access_git_providers': 'Access Git Providers',
-      'permission_access_traefik': 'Access Traefik Files',
-      'permission_create_environments': 'Create Environments',
-      'permission_delete_environments': 'Delete Environments',
-      
-      // API Keys
-      'api_keys': 'API Keys',
-      'api_key_name': 'API Key Name',
-      'api_key_enabled': 'Enabled',
-      'api_key_disabled': 'Disabled',
-      'api_key_requests': 'Requests',
-      'api_key_copied': 'API Key copied to clipboard',
-    },
-  };
-}
+        'zh_CN': _mergeTranslations([
+          CommonTranslations.zhCN,
+          NavigationTranslations.zhCN,
+          HomeTranslations.zhCN,
+          MonitorTranslations.zhCN,
+          ProfileTranslations.zhCN,
+          ServerTranslations.zhCN,
+          ProjectTranslations.zhCN,
+          DeploymentTranslations.zhCN,
+          ContainerTranslations.zhCN,
+          apps.AppsTranslations.zhCN,
+          DatabaseTranslations.zhCN,
+          LanguageTranslations.zhCN,
+        ]),
+        'en_US': _mergeTranslations([
+          CommonTranslations.enUS,
+          NavigationTranslations.enUS,
+          HomeTranslations.enUS,
+          MonitorTranslations.enUS,
+          ProfileTranslations.enUS,
+          ServerTranslations.enUS,
+          ProjectTranslations.enUS,
+          DeploymentTranslations.enUS,
+          ContainerTranslations.enUS,
+          apps.AppsTranslations.enUS,
+          DatabaseTranslations.enUS,
+          LanguageTranslations.enUS,
+        ]),
+      };
 
+  /// 合并多个翻译 Map
+  Map<String, String> _mergeTranslations(List<Map<String, String>> translations) {
+    final result = <String, String>{};
+    for (final translation in translations) {
+      result.addAll(translation);
+    }
+    return result;
+  }
+}

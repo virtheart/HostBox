@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../models/project_model.dart';
 import '../common/breathing_dot.dart';
@@ -102,7 +103,7 @@ class ProjectGridItem extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            '$appCount 个应用',
+                            '$appCount ${'unit_apps'.tr}',
                             style: const TextStyle(
                               fontSize: 11,
                               color: AppColors.textSecondary,

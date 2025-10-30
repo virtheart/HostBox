@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../../../models/project_model.dart';
 import '../../../widgets/common/index.dart';
@@ -29,15 +30,15 @@ class ProjectGridItem extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('打开项目: ${project.name}'),
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            );
-          },
+        onTap: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('${'msg_open_project'.tr}: ${project.name}'),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          );
+        },
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -112,7 +113,7 @@ class ProjectGridItem extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${_getAppCount(project)} 个应用',
+                          '${_getAppCount(project)} ${'unit_apps'.tr}',
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,

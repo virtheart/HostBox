@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../models/user_model.dart';
 
@@ -19,7 +20,7 @@ class UserDetailPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('个人信息'),
+        title: Text('profile_basic_info'.tr),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -32,19 +33,19 @@ class UserDetailPage extends StatelessWidget {
 
           // 基本信息卡片
           _buildInfoCard(
-            title: '基本信息',
+            title: 'profile_basic_info'.tr,
             children: [
-              _buildInfoRow('用户名', user?.name ?? '-'),
-              _buildInfoRow('邮箱', user?.email ?? '-'),
-              _buildInfoRow('角色', _getRoleText(userModel.role)),
+              _buildInfoRow('profile_username'.tr, user?.name ?? '-'),
+              _buildInfoRow('profile_email'.tr, user?.email ?? '-'),
+              _buildInfoRow('profile_role'.tr, _getRoleText(userModel.role)),
               _buildInfoRow(
-                '邮箱验证',
-                user?.emailVerified == true ? '已验证' : '未验证',
+                'profile_email_verified'.tr,
+                user?.emailVerified == true ? 'profile_verified'.tr : 'profile_not_verified'.tr,
                 valueColor: user?.emailVerified == true ? AppColors.green : AppColors.orange,
               ),
               _buildInfoRow(
-                '双因素认证',
-                user?.twoFactorEnabled == true ? '已启用' : '未启用',
+                'profile_two_factor'.tr,
+                user?.twoFactorEnabled == true ? 'profile_enabled'.tr : 'profile_disabled'.tr,
                 valueColor: user?.twoFactorEnabled == true ? AppColors.green : AppColors.red,
               ),
             ],
@@ -53,33 +54,33 @@ class UserDetailPage extends StatelessWidget {
 
           // 服务器信息
           _buildInfoCard(
-            title: '服务器信息',
+            title: 'profile_server_info'.tr,
             children: [
-              _buildInfoRow('服务器 IP', user?.serverIp ?? '-'),
-              _buildInfoRow('主机', user?.host ?? '-'),
-              _buildInfoRow('HTTPS', user?.https == true ? '已启用' : '未启用'),
-              _buildInfoRow('证书类型', user?.certificateType ?? '-'),
+              _buildInfoRow('profile_server_ip'.tr, user?.serverIp ?? '-'),
+              _buildInfoRow('profile_host'.tr, user?.host ?? '-'),
+              _buildInfoRow('profile_https'.tr, user?.https == true ? 'profile_enabled'.tr : 'profile_disabled'.tr),
+              _buildInfoRow('profile_certificate_type'.tr, user?.certificateType ?? '-'),
               if (user?.letsEncryptEmail != null)
-                _buildInfoRow('证书邮箱', user!.letsEncryptEmail!),
+                _buildInfoRow('profile_certificate_email'.tr, user!.letsEncryptEmail!),
             ],
           ),
           const SizedBox(height: 16),
 
           // 权限信息
           _buildInfoCard(
-            title: '权限管理',
+            title: 'profile_permissions'.tr,
             children: [
-              _buildPermissionRow('创建项目', userModel.canCreateProjects),
-              _buildPermissionRow('创建服务', userModel.canCreateServices),
-              _buildPermissionRow('删除项目', userModel.canDeleteProjects),
-              _buildPermissionRow('删除服务', userModel.canDeleteServices),
-              _buildPermissionRow('访问 Docker', userModel.canAccessToDocker),
-              _buildPermissionRow('访问 API', userModel.canAccessToAPI),
-              _buildPermissionRow('访问 SSH Keys', userModel.canAccessToSSHKeys),
-              _buildPermissionRow('访问 Git 提供商', userModel.canAccessToGitProviders),
-              _buildPermissionRow('访问 Traefik 文件', userModel.canAccessToTraefikFiles),
-              _buildPermissionRow('创建环境', userModel.canCreateEnvironments),
-              _buildPermissionRow('删除环境', userModel.canDeleteEnvironments),
+              _buildPermissionRow('permission_create_projects'.tr, userModel.canCreateProjects),
+              _buildPermissionRow('permission_create_services'.tr, userModel.canCreateServices),
+              _buildPermissionRow('permission_delete_projects'.tr, userModel.canDeleteProjects),
+              _buildPermissionRow('permission_delete_services'.tr, userModel.canDeleteServices),
+              _buildPermissionRow('permission_access_docker'.tr, userModel.canAccessToDocker),
+              _buildPermissionRow('permission_access_api'.tr, userModel.canAccessToAPI),
+              _buildPermissionRow('permission_access_ssh_keys'.tr, userModel.canAccessToSSHKeys),
+              _buildPermissionRow('permission_access_git_providers'.tr, userModel.canAccessToGitProviders),
+              _buildPermissionRow('permission_access_traefik'.tr, userModel.canAccessToTraefikFiles),
+              _buildPermissionRow('permission_create_environments'.tr, userModel.canCreateEnvironments),
+              _buildPermissionRow('permission_delete_environments'.tr, userModel.canDeleteEnvironments),
             ],
           ),
           const SizedBox(height: 16),
@@ -87,7 +88,7 @@ class UserDetailPage extends StatelessWidget {
           // API Keys
           if (user?.apiKeys != null && user!.apiKeys!.isNotEmpty)
             _buildInfoCard(
-              title: 'API Keys',
+              title: 'api_keys'.tr,
               children: user.apiKeys!.map((apiKey) {
                 return _buildApiKeyItem(context, apiKey);
               }).toList(),
@@ -96,33 +97,33 @@ class UserDetailPage extends StatelessWidget {
 
           // 系统设置
           _buildInfoCard(
-            title: '系统设置',
+            title: 'profile_system_settings'.tr,
             children: [
               _buildInfoRow(
-                'Docker 清理',
-                user?.enableDockerCleanup == true ? '已启用' : '未启用',
+                'profile_docker_cleanup'.tr,
+                user?.enableDockerCleanup == true ? 'profile_enabled'.tr : 'profile_disabled'.tr,
                 valueColor: user?.enableDockerCleanup == true ? AppColors.green : AppColors.textSecondary,
               ),
               if (user?.logCleanupCron != null)
-                _buildInfoRow('日志清理计划', user!.logCleanupCron!),
+                _buildInfoRow('profile_log_cleanup'.tr, user!.logCleanupCron!),
               _buildInfoRow(
-                '应用缓存清理',
-                user?.cleanupCacheApplications == true ? '已启用' : '未启用',
+                'server_config_app_cache'.tr,
+                user?.cleanupCacheApplications == true ? 'profile_enabled'.tr : 'profile_disabled'.tr,
                 valueColor: user?.cleanupCacheApplications == true ? AppColors.green : AppColors.textSecondary,
               ),
               _buildInfoRow(
-                '预览环境缓存清理',
-                user?.cleanupCacheOnPreviews == true ? '已启用' : '未启用',
+                'server_config_preview_cache'.tr,
+                user?.cleanupCacheOnPreviews == true ? 'profile_enabled'.tr : 'profile_disabled'.tr,
                 valueColor: user?.cleanupCacheOnPreviews == true ? AppColors.green : AppColors.textSecondary,
               ),
               _buildInfoRow(
-                'Compose 缓存清理',
-                user?.cleanupCacheOnCompose == true ? '已启用' : '未启用',
+                'server_config_compose_cache'.tr,
+                user?.cleanupCacheOnCompose == true ? 'profile_enabled'.tr : 'profile_disabled'.tr,
                 valueColor: user?.cleanupCacheOnCompose == true ? AppColors.green : AppColors.textSecondary,
               ),
               _buildInfoRow(
-                '付费功能',
-                user?.enablePaidFeatures == true ? '已启用' : '未启用',
+                'profile_paid_features'.tr,
+                user?.enablePaidFeatures == true ? 'profile_enabled'.tr : 'profile_disabled'.tr,
                 valueColor: user?.enablePaidFeatures == true ? AppColors.green : AppColors.textSecondary,
               ),
             ],
@@ -330,7 +331,7 @@ class UserDetailPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  apiKey.enabled == true ? '启用' : '禁用',
+                  apiKey.enabled == true ? 'api_key_enabled'.tr : 'api_key_disabled'.tr,
                   style: const TextStyle(
                     fontSize: 12,
                     color: Colors.white,
@@ -360,7 +361,7 @@ class UserDetailPage extends StatelessWidget {
                     if (apiKey.key != null) {
                       Clipboard.setData(ClipboardData(text: apiKey.key!));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('API Key 已复制到剪贴板')),
+                        SnackBar(content: Text('api_key_copied'.tr)),
                       );
                     }
                   },
@@ -369,7 +370,7 @@ class UserDetailPage extends StatelessWidget {
             ),
           if (apiKey.requestCount != null)
             Text(
-              '请求次数: ${apiKey.requestCount}',
+              '${'api_key_requests'.tr}: ${apiKey.requestCount}',
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.textSecondary,
@@ -383,11 +384,11 @@ class UserDetailPage extends StatelessWidget {
   String _getRoleText(String? role) {
     switch (role) {
       case 'owner':
-        return '所有者';
+        return 'role_owner'.tr;
       case 'admin':
-        return '管理员';
+        return 'role_admin'.tr;
       case 'user':
-        return '用户';
+        return 'role_user'.tr;
       default:
         return role ?? '-';
     }

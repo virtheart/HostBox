@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 
 /// 监控指标卡片组件
@@ -110,7 +111,7 @@ class MetricCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${(progress * 100).toInt()}% 使用中',
+                  '${(progress * 100).toInt()}% ${'status_in_use'.tr}',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary.withValues(alpha: 0.7),
@@ -146,9 +147,9 @@ class MetricCard extends StatelessWidget {
   }
 
   String _getStatusText(double progress) {
-    if (progress < 0.5) return '正常';
-    if (progress < 0.8) return '警告';
-    return '危险';
+    if (progress < 0.5) return 'status_normal'.tr;
+    if (progress < 0.8) return 'status_warning'.tr;
+    return 'status_danger'.tr;
   }
 }
 

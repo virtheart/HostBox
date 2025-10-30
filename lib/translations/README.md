@@ -1,98 +1,156 @@
-# 国际化说明
+# 国际化翻译文件结构
 
-## 功能概述
+## 📁 目录结构
 
-Dokploy Mobile 应用支持多语言切换功能，目前支持：
-- 简体中文（zh_CN）- 默认语言
-- 英文（en_US）
-
-## 使用方式
-
-### 用户操作
-1. 进入"我的"页面
-2. 点击"语言设置"卡片
-3. 在语言设置页面选择想要的语言
-4. 语言会立即切换，无需重启应用
-
-### 语言配置保存
-- 用户选择的语言会通过 `SharedPreferences` 保存在本地
-- 下次启动应用时会自动加载上次选择的语言
-
-## 技术实现
-
-### 核心文件
-1. **lib/translations/app_translations.dart**
-   - 包含所有翻译文本的键值对
-   - 使用 GetX 的 Translations 系统
-
-2. **lib/controllers/language_controller.dart**
-   - 管理语言状态
-   - 处理语言切换逻辑
-   - 持久化语言设置
-
-3. **lib/views/settings/language_settings_page.dart**
-   - 语言设置界面
-   - 显示当前语言和可选语言列表
-
-### 添加新语言
-
-如果需要添加新语言，请按以下步骤操作：
-
-1. 在 `app_translations.dart` 中添加新语言的翻译：
-```dart
-@override
-Map<String, Map<String, String>> get keys => {
-  'zh_CN': { /* 简体中文翻译 */ },
-  'en_US': { /* 英文翻译 */ },
-  'ja_JP': { /* 日文翻译 - 新增 */ },
-};
+```
+lib/translations/
+├── app_translations.dart          # 主翻译文件（自动合并所有模块）
+└── modules/                       # 翻译模块目录
+    ├── common_translations.dart   # 通用翻译（按钮、状态等）
+    ├── navigation_translations.dart # 底部导航翻译
+    ├── home_translations.dart     # 首页翻译
+    ├── monitor_translations.dart  # 监控页面翻译
+    ├── profile_translations.dart  # 个人中心翻译
+    ├── server_translations.dart   # 服务器相关翻译
+    ├── project_translations.dart  # 项目翻译
+    ├── deployment_translations.dart # 部署翻译
+    ├── container_translations.dart # 容器翻译
+    ├── app_translations.dart      # 应用翻译
+    ├── database_translations.dart # 数据库翻译
+    └── language_translations.dart # 语言设置翻译
 ```
 
-2. 在 `language_controller.dart` 中添加新语言选项：
-```dart
-final List<LanguageOption> supportedLanguages = [
-  LanguageOption(
-    locale: const Locale('zh', 'CN'),
-    name: '简体中文',
-    englishName: 'Simplified Chinese',
-    flag: '🇨🇳',
-  ),
-  // 添加新语言
-  LanguageOption(
-    locale: const Locale('ja', 'JP'),
-    name: '日本語',
-    englishName: 'Japanese',
-    flag: '🇯🇵',
-  ),
-];
-```
+## 🎯 使用方法
 
-### 使用翻译
+### 1. 添加新的翻译
 
-在代码中使用翻译文本：
+在对应的模块文件中添加翻译键，例如在 `home_translations.dart` 中：
 
 ```dart
-// 获取翻译文本
-Text('app_name'.tr)
-
-// 带参数的翻译（如需要）
-Text('welcome_user'.trParams({'name': userName}))
+class HomeTranslations {
+  static const Map<String, String> zhCN = {
+    'home_new_feature': '新功能',
+    // ... 其他翻译
+  };
+  
+  static const Map<String, String> enUS = {
+    'home_new_feature': 'New Feature',
+    // ... 其他翻译
+  };
+}
 ```
 
-## 注意事项
+### 2. 创建新的翻译模块
 
-1. 所有需要显示给用户的文本都应该使用翻译键，不要硬编码中文或英文
-2. 翻译键应该使用小写字母和下划线命名，如 `home_title`
-3. 确保所有支持的语言都包含相同的翻译键
-4. 新增翻译键时，需要在所有语言中都添加对应的翻译
+如果需要为新功能创建独立的翻译模块：
 
-## 已翻译的界面
+1. 在 `modules/` 目录创建新文件，如 `feature_translations.dart`：
 
-- ✅ 底部导航栏
-- ✅ 个人中心页面
-- ✅ 语言设置页面
-- ✅ 服务器状态卡片
-- ⏳ 首页（待实现）
-- ⏳ 监控页面（待实现）
-- ⏳ 其他设置页面（待实现）
+```dart
+/// 新功能翻译
+class FeatureTranslations {
+  static const Map<String, String> zhCN = {
+    'feature_key': '中文翻译',
+  };
+  
+  static const Map<String, String> enUS = {
+    'feature_key': 'English translation',
+  };
+}
+```
 
+2. 在 `app_translations.dart` 中导入并添加到合并列表：
+
+```dart
+import 'modules/feature_translations.dart';
+
+// 在 _mergeTranslations 中添加
+'zh_CN': _mergeTranslations([
+  // ... 其他模块
+  FeatureTranslations.zhCN,
+]),
+'en_US': _mergeTranslations([
+  // ... 其他模块
+  FeatureTranslations.enUS,
+]),
+```
+
+### 3. 在代码中使用翻译
+
+```dart
+import 'package:get/get.dart';
+
+// 简单翻译
+Text('home_title'.tr)
+
+// 带参数的翻译
+Text('projects_count'.trParams({'count': '5'}))
+```
+
+## 📝 翻译键命名规范
+
+### 1. 前缀规范
+- `home_` - 首页相关
+- `profile_` - 个人中心相关
+- `monitor_` - 监控相关
+- `settings_` - 设置相关
+- `server_` - 服务器相关
+- `action_` - 操作相关
+- `msg_` - 消息提示相关
+- `status_` - 状态相关
+- `time_` - 时间相关
+
+### 2. 参数占位符
+
+GetX 使用 `@` 作为参数占位符：
+
+```dart
+// ✅ 正确
+'time_hours_ago': '@count小时前'
+
+// ❌ 错误
+'time_hours_ago': '{count}小时前'
+```
+
+使用示例：
+```dart
+'time_hours_ago'.trParams({'count': '5'})  // 输出：5小时前
+```
+
+## 🔍 模块说明
+
+| 模块文件 | 说明 | 翻译键数量 |
+|---------|------|-----------|
+| common_translations.dart | 通用词汇、按钮、状态等 | ~80 |
+| navigation_translations.dart | 底部导航栏 | ~5 |
+| home_translations.dart | 首页相关 | ~27 |
+| monitor_translations.dart | 监控页面 | ~15 |
+| profile_translations.dart | 个人中心、设置、权限 | ~70 |
+| server_translations.dart | 服务器配置和状态 | ~35 |
+| project_translations.dart | 项目相关 | ~4 |
+| deployment_translations.dart | 部署相关 | ~8 |
+| container_translations.dart | 容器相关 | ~3 |
+| app_translations.dart | 应用相关 | ~4 |
+| database_translations.dart | 数据库相关 | ~4 |
+| language_translations.dart | 语言设置 | ~6 |
+
+## 💡 最佳实践
+
+1. **保持模块专注**：每个模块只包含相关功能的翻译
+2. **及时更新**：添加新功能时立即添加翻译，不要遗留
+3. **统一命名**：使用统一的命名规范，便于查找
+4. **避免重复**：在添加新翻译键前先搜索是否已存在
+5. **完整翻译**：确保中英文翻译都完整添加
+6. **参数化**：对于包含动态内容的翻译使用参数占位符
+
+## 🌍 支持的语言
+
+- 🇨🇳 简体中文 (zh_CN) - 默认语言
+- 🇺🇸 English (en_US)
+
+## 📊 统计信息
+
+- **总翻译键数量**: 300+
+- **支持语言数**: 2
+- **模块数量**: 12
+- **代码行数**: 从 570 行优化到 ~50 行主文件 + 模块文件

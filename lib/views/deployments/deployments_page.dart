@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../services/deployment_service.dart';
 import '../../models/deployment_model.dart';
@@ -84,8 +85,8 @@ class _DeploymentsPageState extends State<DeploymentsPage> with SingleTickerProv
             children: [
               // 页面头部
               PageHeader(
-                title: '最新部署',
-                subtitle: '共 ${_deployments.length} 条记录',
+                title: 'deployments_title'.tr,
+                subtitle: 'deployments_count'.trParams({'count': '${_deployments.length}'}),
               ),
               const SizedBox(height: 20),
               // 部署列表
@@ -95,10 +96,10 @@ class _DeploymentsPageState extends State<DeploymentsPage> with SingleTickerProv
                     : RefreshIndicator(
                         onRefresh: _loadDeployments,
                         child: _deployments.isEmpty
-                            ? const EmptyState(
+                            ? EmptyState(
                                 icon: Icons.rocket_launch_outlined,
-                                message: '暂无部署记录',
-                                description: '部署记录将在这里显示',
+                                message: 'deployments_no_data'.tr,
+                                description: 'deployments_no_data_desc'.tr,
                               )
                             : ListView.builder(
                                 padding: const EdgeInsets.symmetric(horizontal: 16),
