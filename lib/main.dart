@@ -15,6 +15,7 @@ import 'views/deployments/deployment_detail_page.dart';
 import 'views/deployments/deployment_log_page.dart';
 import 'views/services/service_detail_page.dart';
 import 'views/services/service_detail_controller.dart';
+import 'views/services/preview_deployment_settings_page.dart';
 import 'views/settings/git_providers_page.dart';
 import 'views/settings/ssh_keys_page.dart';
 import 'services/application_service.dart';
@@ -100,6 +101,10 @@ class DokployMobileApp extends StatelessWidget {
           binding: BindingsBuilder(() {
             Get.lazyPut(() => ServiceDetailController());
           }),
+        ),
+        GetPage(
+          name: '/preview-deployment-settings',
+          page: () => const PreviewDeploymentSettingsPage(),
         ),
       ],
     );

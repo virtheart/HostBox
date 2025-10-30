@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../service_detail_controller.dart';
@@ -66,7 +67,10 @@ class BuildTypeSectionWidget extends GetView<ServiceDetailController> {
           ],
         ),
         ElevatedButton(
-          onPressed: () => controller.saveBuildTypeConfig(),
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            controller.saveBuildTypeConfig();
+          },
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
@@ -158,7 +162,10 @@ class BuildTypeSectionWidget extends GetView<ServiceDetailController> {
     final isSelected = controller.selectedBuildType.value == value;
     
     return GestureDetector(
-      onTap: () => controller.selectedBuildType.value = value,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        controller.selectedBuildType.value = value;
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(

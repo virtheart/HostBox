@@ -132,6 +132,82 @@ class ServiceDetailApi {
     }
   }
 
+  // ==================== Application 相关 ====================
+
+  /// 读取应用监控数据
+  /// GET /application.readAppMonitoring
+  Future<Map<String, dynamic>?> readAppMonitoring(String applicationId) async {
+    try {
+      final response = await _apiClient.get(
+        '/application.readAppMonitoring',
+        params: {'applicationId': applicationId},
+      );
+      
+      if (response.data is Map<String, dynamic>) {
+        return response.data as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// 保存环境变量
+  /// POST /application.saveEnvironment
+  Future<Map<String, dynamic>> saveEnvironment({
+    required String applicationId,
+    required String env,
+    String? buildArgs,
+    String? buildSecrets,
+  }) async {
+    try {
+      final response = await _apiClient.post(
+        '/application.saveEnvironment',
+        data: {
+          '0': {
+            'json': {
+              'env': env,
+              'buildArgs': buildArgs ?? '',
+              'buildSecrets': buildSecrets ?? '',
+              'applicationId': applicationId,
+            }
+          }
+        },
+      );
+      
+      if (response.data is Map<String, dynamic>) {
+        return response.data as Map<String, dynamic>;
+      }
+      return {};
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// 更新应用配置
+  /// POST /application.update
+  Future<Map<String, dynamic>> updateApplication(
+    String applicationId,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final response = await _apiClient.post(
+        '/application.update',
+        data: {
+          'applicationId': applicationId,
+          ...data,
+        },
+      );
+      
+      if (response.data is Map<String, dynamic>) {
+        return response.data as Map<String, dynamic>;
+      }
+      return {};
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   // ==================== Deployment 相关 ====================
 
   /// 获取应用的所有部署

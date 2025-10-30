@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Dokploy API 客户端
@@ -27,18 +26,18 @@ class ApiClient {
       ),
     );
 
-    // 添加拦截器用于日志（只记录响应和错误）
-    _dio.interceptors.add(
-      LogInterceptor(
-        request: false,           // 不记录请求
-        requestHeader: false,     // 不记录请求头
-        requestBody: false,       // 不记录请求体
-        responseBody: true,       // 记录响应体
-        responseHeader: false,    // 不记录响应头
-        error: true,              // 记录错误
-        logPrint: (obj) => debugPrint(obj.toString()), // 使用debugPrint输出
-      ),
-    );
+    // 添加拦截器用于日志（生产环境已关闭）
+    // _dio.interceptors.add(
+    //   LogInterceptor(
+    //     request: false,           // 不记录请求
+    //     requestHeader: false,     // 不记录请求头
+    //     requestBody: false,       // 不记录请求体
+    //     responseBody: false,      // 不记录响应体
+    //     responseHeader: false,    // 不记录响应头
+    //     error: false,             // 不记录错误
+    //     logPrint: (obj) => debugPrint(obj.toString()), // 使用debugPrint输出
+    //   ),
+    // );
   }
 
   Dio get dio => _dio;

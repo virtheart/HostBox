@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../service_detail_controller.dart';
@@ -62,7 +63,10 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
           ],
         ),
         ElevatedButton(
-          onPressed: () => controller.saveProviderConfig(),
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            controller.saveProviderConfig();
+          },
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
@@ -85,61 +89,79 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
   }
 
   Widget _buildProviderOptions() {
-    return Obx(() => Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        _buildProviderOption('github', 'service_provider_github'.tr, Icons.code),
-        _buildProviderOption('gitlab', 'service_provider_gitlab'.tr, Icons.code_outlined),
-        _buildProviderOption('bitbucket', 'service_provider_bitbucket'.tr, Icons.cloud_outlined),
-        _buildProviderOption('gitea', 'service_provider_gitea'.tr, Icons.cloud_circle_outlined),
-        _buildProviderOption('docker', 'service_provider_docker'.tr, Icons.widgets),
-        _buildProviderOption('git', 'service_provider_git'.tr, Icons.storage),
-        _buildProviderOption('drop', 'service_provider_drop'.tr, Icons.file_upload),
-      ],
-    ));
-  }
+    final providers = [
+      {'value': 'github', 'label': 'service_provider_github'.tr, 'icon': Icons.code},
+      {'value': 'gitlab', 'label': 'service_provider_gitlab'.tr, 'icon': Icons.code_outlined},
+      {'value': 'bitbucket', 'label': 'service_provider_bitbucket'.tr, 'icon': Icons.cloud_outlined},
+      {'value': 'gitea', 'label': 'service_provider_gitea'.tr, 'icon': Icons.cloud_circle_outlined},
+      {'value': 'docker', 'label': 'service_provider_docker'.tr, 'icon': Icons.widgets},
+      {'value': 'git', 'label': 'service_provider_git'.tr, 'icon': Icons.storage},
+      {'value': 'drop', 'label': 'service_provider_drop'.tr, 'icon': Icons.file_upload},
+    ];
 
-  Widget _buildProviderOption(String value, String label, IconData icon) {
-    final isSelected = controller.selectedProvider.value == value;
-    
-    return GestureDetector(
-      onTap: () => controller.selectedProvider.value = value,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.1)
-              : AppColors.textSecondary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primary
-                : AppColors.textSecondary.withValues(alpha: 0.1),
-            width: 1.5,
-          ),
-        ),
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
         child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? AppColors.primary : AppColors.textPrimary,
+          children: providers.asMap().entries.map((entry) {
+            final index = entry.key;
+            final provider = entry.value;
+            return Padding(
+              padding: EdgeInsets.only(right: index < providers.length - 1 ? 4 : 0),
+              child: _buildProviderOption(
+                provider['value'] as String,
+                provider['label'] as String,
+                provider['icon'] as IconData,
               ),
-            ),
-          ],
+            );
+          }).toList(),
         ),
       ),
     );
+  }
+
+  Widget _buildProviderOption(String value, String label, IconData icon) {
+    return Obx(() {
+      final isSelected = controller.selectedProvider.value == value;
+      
+      return GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          controller.selectedProvider.value = value;
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isSelected ? Colors.white : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   Widget _buildProviderFields() {
@@ -220,10 +242,11 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
         const SizedBox(height: 8),
         GestureDetector(
           onTap: () {
+            HapticFeedback.lightImpact();
             Get.snackbar(
               'common_info'.tr,
               'service_upload_coming_soon'.tr,
-              snackPosition: SnackPosition.BOTTOM,
+              snackPosition: SnackPosition.TOP,
             );
           },
           child: Container(
@@ -287,7 +310,10 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
               ),
             ),
             OutlinedButton.icon(
-              onPressed: () => Get.toNamed('/ssh-keys'),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                Get.toNamed('/ssh-keys');
+              },
               icon: const Icon(Icons.key, size: 14),
               label: Text(
                 'service_git_add_ssh_key'.tr,
@@ -455,7 +481,10 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: () => Get.toNamed('/git-providers'),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              Get.toNamed('/git-providers');
+            },
             icon: const Icon(Icons.settings, size: 16),
             label: Text('service_git_provider_settings_button'.tr),
             style: OutlinedButton.styleFrom(

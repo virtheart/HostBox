@@ -267,7 +267,7 @@ class DnsConfigDialog extends StatelessWidget {
               Get.snackbar(
                 'common_success'.tr,
                 'dns_config_copied'.tr,
-                snackPosition: SnackPosition.BOTTOM,
+                snackPosition: SnackPosition.TOP,
                 duration: const Duration(seconds: 2),
               );
             },

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import 'service_detail_controller.dart';
@@ -6,6 +7,9 @@ import 'widgets/service_header_widget.dart';
 import 'widgets/general_tab_widget.dart';
 import 'widgets/database_credentials_widget.dart';
 import 'widgets/domains_tab_widget.dart';
+import 'widgets/environment_tab_widget.dart';
+import 'widgets/preview_deployments_tab_widget.dart';
+import 'widgets/monitoring_tab_widget.dart';
 
 /// 服务详情页（支持应用、数据库等多种类型）
 class ServiceDetailPage extends GetView<ServiceDetailController> {
@@ -17,7 +21,7 @@ class ServiceDetailPage extends GetView<ServiceDetailController> {
     {'key': 'environment', 'title': 'Environment', 'icon': Icons.settings_suggest},
     {'key': 'domains', 'title': 'Domains', 'icon': Icons.language},
     {'key': 'deployments', 'title': 'Deployments', 'icon': Icons.rocket_launch},
-    {'key': 'preview', 'title': 'Preview', 'icon': Icons.visibility},
+    {'key': 'preview', 'title': 'Preview Deployments', 'icon': Icons.visibility},
     {'key': 'schedules', 'title': 'Schedules', 'icon': Icons.schedule},
     {'key': 'volume_backups', 'title': 'Volume Backups', 'icon': Icons.backup},
     {'key': 'logs', 'title': 'Logs', 'icon': Icons.terminal},
@@ -28,7 +32,7 @@ class ServiceDetailPage extends GetView<ServiceDetailController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
@@ -36,21 +40,24 @@ class ServiceDetailPage extends GetView<ServiceDetailController> {
             const ServiceHeaderWidget(),
             // 内容区域
             Expanded(
-              child: Obx(() {
-                if (controller.isLoading.value) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
+              child: Container(
+                color: AppColors.background,
+                child: Obx(() {
+                  if (controller.isLoading.value) {
+                    return const Center(
+                      child: CircularProgressIndicator(),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      _buildTabBar(),
+                      Expanded(
+                        child: _buildTabContent(),
+                      ),
+                    ],
                   );
-                }
-                return Column(
-                  children: [
-                    _buildTabBar(),
-                    Expanded(
-                      child: _buildTabContent(),
-                    ),
-                  ],
-                );
-              }),
+                }),
+              ),
             ),
           ],
         ),
@@ -81,7 +88,10 @@ class ServiceDetailPage extends GetView<ServiceDetailController> {
                   right: index < _tabs.length - 1 ? 4 : 0,
                 ),
                 child: GestureDetector(
-                  onTap: () => controller.onTabChanged(index),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    controller.onTabChanged(index);
+                  },
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
@@ -145,13 +155,13 @@ class ServiceDetailPage extends GetView<ServiceDetailController> {
         case 'general':
           return _buildGeneralTab();
         case 'environment':
-          return _buildPlaceholderTab('Environment Variables', Icons.settings_suggest);
+          return _buildEnvironmentTab();
         case 'domains':
           return _buildDomainsTab();
         case 'deployments':
           return _buildPlaceholderTab('Deployments', Icons.rocket_launch);
         case 'preview':
-          return _buildPlaceholderTab('Preview Deployments', Icons.visibility);
+          return _buildPreviewDeploymentsTab();
         case 'schedules':
           return _buildPlaceholderTab('Schedules', Icons.schedule);
         case 'volume_backups':
@@ -159,7 +169,7 @@ class ServiceDetailPage extends GetView<ServiceDetailController> {
         case 'logs':
           return _buildPlaceholderTab('Logs', Icons.terminal);
         case 'monitoring':
-          return _buildPlaceholderTab('Monitoring', Icons.show_chart);
+          return _buildMonitoringTab();
         case 'advanced':
           return _buildPlaceholderTab('Advanced', Icons.tune);
         default:
@@ -196,9 +206,24 @@ class ServiceDetailPage extends GetView<ServiceDetailController> {
     }
   }
 
+  /// Environment 标签页
+  Widget _buildEnvironmentTab() {
+    return const EnvironmentTabWidget();
+  }
+
   /// Domains 标签页
   Widget _buildDomainsTab() {
     return const DomainsTabWidget();
+  }
+
+  /// Preview Deployments 标签页
+  Widget _buildPreviewDeploymentsTab() {
+    return const PreviewDeploymentsTabWidget();
+  }
+
+  /// Monitoring 标签页
+  Widget _buildMonitoringTab() {
+    return const MonitoringTabWidget();
   }
 
   /// 占位符 Tab（未实现的功能）

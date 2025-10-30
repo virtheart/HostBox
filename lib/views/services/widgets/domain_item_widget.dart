@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../config/app_colors.dart';
 import '../../../widgets/common/dns_config_dialog.dart';
 import '../service_detail_controller.dart';
@@ -45,56 +47,61 @@ class DomainItemWidget extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 第一行：域名和帮助按钮
+            // 第一行：锁图标 + 域名 + 帮助按钮
             Row(
               children: [
-                // HTTPS 图标
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: https 
-                        ? AppColors.green.withValues(alpha: 0.1)
-                        : AppColors.textSecondary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(
-                    https ? Icons.lock : Icons.lock_open,
-                    size: 16,
-                    color: https ? AppColors.green : AppColors.textSecondary,
-                  ),
+                // HTTPS/HTTP 锁图标
+                Icon(
+                  https ? Icons.lock : Icons.lock_open,
+                  size: 18,
+                  color: https ? AppColors.green : AppColors.gold,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 
-                // 域名
+                // 域名（可点击）
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        host,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      _openDomain(host, https);
+                    },
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            host,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                              decoration: TextDecoration.underline,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        https ? 'HTTPS' : 'HTTP',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: https 
-                              ? AppColors.green 
-                              : AppColors.textSecondary.withValues(alpha: 0.7),
-                          fontWeight: FontWeight.w500,
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.open_in_new,
+                          size: 14,
+                          color: AppColors.primary.withValues(alpha: 0.6),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 
                 // 帮助按钮
                 IconButton(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    showDialog(
+                      context: context,
+                      builder: (context) => DnsConfigDialog(
+                        domain: host,
+                        serverIp: controller.serverIp.value,
+                      ),
+                    );
+                  },
                   icon: Container(
                     width: 24,
                     height: 24,
@@ -102,55 +109,60 @@ class DomainItemWidget extends StatelessWidget {
                       color: AppColors.geekblue.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.help_outline,
                       size: 16,
                       color: AppColors.geekblue,
                     ),
                   ),
-                  onPressed: () {
-                    DnsConfigDialog.show(
-                      context,
-                      host,
-                      controller.serverIp.value,
-                    );
-                  },
                   tooltip: 'dns_config_guide_title'.tr,
-                ),
-                
-                // 验证按钮
-                _buildValidationButton(
-                  domainId: domainId,
-                  domainHost: host,
-                  isValidating: isValidating,
-                  isValid: isValid,
                 ),
               ],
             ),
             
             const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
             
-            // 第二行：详细信息
+            // 第二行：Path 和 Port
             Row(
               children: [
-                _buildInfoChip(
-                  icon: Icons.route,
-                  label: 'Path',
-                  value: path,
+                Expanded(
+                  child: _buildInfoChip(
+                    icon: Icons.route,
+                    label: 'Path',
+                    value: path,
+                  ),
                 ),
-                const SizedBox(width: 16),
-                _buildInfoChip(
-                  icon: Icons.settings_ethernet,
-                  label: 'domains_port'.tr,
-                  value: port,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildInfoChip(
+                    icon: Icons.settings_ethernet,
+                    label: 'domains_port'.tr,
+                    value: port,
+                  ),
                 ),
-                const SizedBox(width: 16),
-                _buildInfoChip(
-                  icon: Icons.verified_user_outlined,
-                  label: 'Cert',
-                  value: certificateType,
+              ],
+            ),
+            
+            const SizedBox(height: 8),
+            
+            // 第三行：Cert 和 Validate DNS 按钮
+            Row(
+              children: [
+                Expanded(
+                  child: _buildInfoChip(
+                    icon: Icons.verified_user_outlined,
+                    label: 'Cert',
+                    value: certificateType,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildValidationButton(
+                    domainId: domainId,
+                    domainHost: host,
+                    isValidating: isValidating,
+                    isValid: isValid,
+                  ),
                 ),
               ],
             ),
@@ -160,53 +172,81 @@ class DomainItemWidget extends StatelessWidget {
     });
   }
 
+  /// 打开域名
+  Future<void> _openDomain(String host, bool https) async {
+    final protocol = https ? 'https' : 'http';
+    final url = Uri.parse('$protocol://$host');
+    
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else {
+        Get.snackbar(
+          'common_error'.tr,
+          'Unable to open $host',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: AppColors.red,
+          colorText: Colors.white,
+        );
+      }
+    } catch (_) {
+      Get.snackbar(
+        'common_error'.tr,
+        'Unable to open $host',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: AppColors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
   Widget _buildInfoChip({
     required IconData icon,
     required String label,
     required String value,
   }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppColors.textSecondary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: AppColors.textSecondary.withValues(alpha: 0.7),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: AppColors.textSecondary.withValues(alpha: 0.6),
-                      fontWeight: FontWeight.w500,
-                    ),
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.textSecondary.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 14,
+            color: AppColors.textSecondary.withValues(alpha: 0.7),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: AppColors.textSecondary.withValues(alpha: 0.6),
+                    fontWeight: FontWeight.w500,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -238,18 +278,19 @@ class DomainItemWidget extends StatelessWidget {
     return GestureDetector(
       onTap: isValidating
           ? null
-          : () => controller.validateDomainDNS(domainId, domainHost),
+          : () {
+              HapticFeedback.lightImpact();
+              controller.validateDomainDNS(domainId, domainHost);
+            },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: buttonColor.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: buttonColor.withValues(alpha: 0.3),
-          ),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (isValidating)
               SizedBox(
@@ -267,12 +308,15 @@ class DomainItemWidget extends StatelessWidget {
                 color: buttonColor,
               ),
             const SizedBox(width: 6),
-            Text(
-              buttonText,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: buttonColor,
+            Flexible(
+              child: Text(
+                buttonText,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: buttonColor,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

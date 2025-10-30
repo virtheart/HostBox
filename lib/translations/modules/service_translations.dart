@@ -112,6 +112,45 @@ class ServiceTranslations {
     'domains_validating': 'Validating...',
     'domains_valid': 'DNS Valid',
     
+    // Environment Tab
+    'environment_title': 'Environment Settings',
+    'environment_subtitle': 'You can add environment variables to your resource.',
+    'environment_hint': 'NODE_ENV=production\nPORT=3000',
+    'environment_save_success': '环境变量已保存',
+    
+    // Preview Deployments Tab
+    'preview_disabled_message': 'Preview deployments are disabled for this application, please enable it',
+    'preview_enabled_message': 'See all the preview deployments',
+    'preview_configure': 'Configure',
+    'preview_settings': 'Settings',
+    
+    // Preview Deployment Settings
+    'preview_settings_title': 'Preview Deployment Settings',
+    'preview_settings_subtitle': 'Adjust the settings for preview deployments of this application, including environment variables, build options, and deployment rules.',
+    'preview_wildcard_domain': 'Wildcard Domain',
+    'preview_path': 'Preview Path',
+    'preview_port': 'Port',
+    'preview_labels': 'Preview Labels',
+    'preview_labels_hint': 'No labels added yet',
+    'preview_labels_input_hint': 'Enter a label (e.g. enhancements, needs-review)',
+    'preview_limit': 'Preview Limit',
+    'preview_https_desc': 'Automatically provision SSL Certificate.',
+    'preview_enable_title': 'Enable preview deployments',
+    'preview_enable_desc': 'Enable or disable preview deployments for this application.',
+    'preview_collaborator_title': 'Require Collaborator Permissions',
+    'preview_collaborator_desc': 'Require collaborator permissions to preview deployments, valid roles are:',
+    'preview_collaborator_roles': 'Valid roles:',
+    'preview_environment_title': 'Environment Settings',
+    'preview_environment_desc': 'You can add environment variables to your resource.',
+    'preview_environment_hint': 'API_KEY=value\nDEBUG=true',
+    'preview_save_success': 'Preview 设置已保存',
+    
+    // Monitoring Tab
+    'monitoring_title': 'Monitoring',
+    'monitoring_subtitle': 'Watch the usage of your server in the current app',
+    'monitoring_no_data': '暂无监控数据',
+    'monitoring_no_data_points': '无数据',
+    
     // DNS Configuration Dialog
     'dns_config_guide_title': 'DNS 配置指南',
     'dns_config_guide_subtitle': '按照以下步骤为 {domain} 配置 DNS 记录',
@@ -239,6 +278,45 @@ class ServiceTranslations {
     'domains_validate': 'Validate DNS',
     'domains_validating': 'Validating...',
     'domains_valid': 'DNS Valid',
+    
+    // Environment Tab
+    'environment_title': 'Environment Settings',
+    'environment_subtitle': 'You can add environment variables to your resource.',
+    'environment_hint': 'NODE_ENV=production\nPORT=3000',
+    'environment_save_success': 'Environment variables saved successfully',
+    
+    // Preview Deployments Tab
+    'preview_disabled_message': 'Preview deployments are disabled for this application, please enable it',
+    'preview_enabled_message': 'See all the preview deployments',
+    'preview_configure': 'Configure',
+    'preview_settings': 'Settings',
+    
+    // Preview Deployment Settings
+    'preview_settings_title': 'Preview Deployment Settings',
+    'preview_settings_subtitle': 'Adjust the settings for preview deployments of this application, including environment variables, build options, and deployment rules.',
+    'preview_wildcard_domain': 'Wildcard Domain',
+    'preview_path': 'Preview Path',
+    'preview_port': 'Port',
+    'preview_labels': 'Preview Labels',
+    'preview_labels_hint': 'No labels added yet',
+    'preview_labels_input_hint': 'Enter a label (e.g. enhancements, needs-review)',
+    'preview_limit': 'Preview Limit',
+    'preview_https_desc': 'Automatically provision SSL Certificate.',
+    'preview_enable_title': 'Enable preview deployments',
+    'preview_enable_desc': 'Enable or disable preview deployments for this application.',
+    'preview_collaborator_title': 'Require Collaborator Permissions',
+    'preview_collaborator_desc': 'Require collaborator permissions to preview deployments, valid roles are:',
+    'preview_collaborator_roles': 'Valid roles:',
+    'preview_environment_title': 'Environment Settings',
+    'preview_environment_desc': 'You can add environment variables to your resource.',
+    'preview_environment_hint': 'API_KEY=value\nDEBUG=true',
+    'preview_save_success': 'Preview settings saved successfully',
+    
+    // Monitoring Tab
+    'monitoring_title': 'Monitoring',
+    'monitoring_subtitle': 'Watch the usage of your server in the current app',
+    'monitoring_no_data': 'No monitoring data available',
+    'monitoring_no_data_points': 'No data',
     
     // DNS Configuration Dialog
     'dns_config_guide_title': 'DNS Configuration Guide',

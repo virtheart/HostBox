@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../config/app_colors.dart';
@@ -80,6 +81,26 @@ class ServiceDetailController extends GetxController {
   final externalPortController = TextEditingController();
   final isInternalPasswordVisible = false.obs;
   final isInternalConnectionUrlVisible = false.obs;
+  
+  // Environment 表单数据
+  final environmentVariables = ''.obs;
+  
+  // Preview Deployment 表单数据
+  final previewWildcardController = TextEditingController();
+  final previewPathController = TextEditingController();
+  final previewPortController = TextEditingController();
+  final previewLimitController = TextEditingController();
+  final previewLabelInputController = TextEditingController();
+  final previewLabels = <String>[].obs;
+  final previewHttps = false.obs;
+  final isPreviewDeploymentsActive = false.obs;
+  final previewRequireCollaboratorPermissions = true.obs;
+  final previewEnv = ''.obs;
+  
+  // Monitoring 监控数据
+  final monitoringData = Rx<Map<String, dynamic>?>(null);
+  final isMonitoringLoading = false.obs;
+  Timer? _monitoringTimer;
 
   // Tab 列表（根据服务类型动态生成）
   List<String> get tabs {
@@ -194,6 +215,24 @@ class ServiceDetailController extends GetxController {
           dockerImageController.text = data['dockerImage'] ?? '';
           selectedBuildType.value = data['buildType'] ?? 'nixpacks';
           publishDirectoryController.text = data['publishDirectory'] ?? '';
+          // 初始化环境变量
+          environmentVariables.value = data['env'] as String? ?? '';
+          // 初始化 Preview Deployment 数据
+          previewWildcardController.text = data['previewWildcard'] ?? '';
+          previewPathController.text = data['previewPath'] ?? '/';
+          previewPortController.text = data['previewPort']?.toString() ?? '3000';
+          previewLimitController.text = data['previewLimit']?.toString() ?? '3';
+          previewHttps.value = data['previewHttps'] ?? false;
+          isPreviewDeploymentsActive.value = data['isPreviewDeploymentsActive'] ?? false;
+          previewRequireCollaboratorPermissions.value = data['previewRequireCollaboratorPermissions'] ?? true;
+          previewEnv.value = data['previewEnv'] as String? ?? '';
+          // 初始化 Preview Labels
+          if (data['previewLabels'] != null && data['previewLabels'] is String) {
+            final labelsStr = data['previewLabels'] as String;
+            if (labelsStr.isNotEmpty) {
+              previewLabels.value = labelsStr.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            }
+          }
         } else if (isDatabaseService) {
           externalPortController.text = data['externalPort']?.toString() ?? '';
         }
@@ -228,6 +267,13 @@ class ServiceDetailController extends GetxController {
     railpackVersionController.dispose();
     herokuVersionController.dispose();
     externalPortController.dispose();
+    previewWildcardController.dispose();
+    previewPathController.dispose();
+    previewPortController.dispose();
+    previewLimitController.dispose();
+    previewLabelInputController.dispose();
+    // 停止监控轮询
+    stopMonitoringPolling();
     super.onClose();
   }
 
@@ -701,9 +747,147 @@ class ServiceDetailController extends GetxController {
   }
 
   /// 获取环境变量
-  String get environmentVariables {
-    if (serviceData.value == null) return '';
-    return serviceData.value!['env'] as String? ?? '';
+  /// 更新环境变量
+  void updateEnvironmentVariables(String value) {
+    environmentVariables.value = value;
+  }
+  
+  /// 保存环境变量
+  Future<void> saveEnvironmentVariables() async {
+    try {
+      await _serviceDetailApi.saveEnvironment(
+        applicationId: serviceId,
+        env: environmentVariables.value,
+        buildArgs: serviceData.value?['buildArgs'] as String? ?? '',
+        buildSecrets: serviceData.value?['buildSecrets'] as String? ?? '',
+      );
+      
+      // 更新本地数据
+      if (serviceData.value != null) {
+        serviceData.value = {
+          ...serviceData.value!,
+          'env': environmentVariables.value,
+        };
+      }
+      
+      Get.snackbar(
+        'common_success'.tr,
+        'environment_save_success'.tr,
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: AppColors.green,
+        colorText: Colors.white,
+      );
+    } catch (e) {
+      Get.snackbar(
+        'common_error'.tr,
+        'service_save_error'.tr,
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: AppColors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  /// 导航到 Preview Deployment Settings 页面
+  void navigateToPreviewSettings() {
+    Get.toNamed('/preview-deployment-settings');
+  }
+
+  /// 添加 Preview Label
+  void addPreviewLabel() {
+    final label = previewLabelInputController.text.trim();
+    if (label.isNotEmpty && !previewLabels.contains(label)) {
+      previewLabels.add(label);
+      previewLabelInputController.clear();
+    }
+  }
+
+  /// 删除 Preview Label
+  void removePreviewLabel(int index) {
+    if (index >= 0 && index < previewLabels.length) {
+      previewLabels.removeAt(index);
+    }
+  }
+
+  /// 保存 Preview Deployment 设置
+  Future<void> savePreviewSettings() async {
+    try {
+      final data = {
+        'previewWildcard': previewWildcardController.text.trim(),
+        'previewPath': previewPathController.text.trim(),
+        'previewPort': int.tryParse(previewPortController.text) ?? 3000,
+        'previewLimit': int.tryParse(previewLimitController.text) ?? 3,
+        'previewLabels': previewLabels.join(','),
+        'previewHttps': previewHttps.value,
+        'isPreviewDeploymentsActive': isPreviewDeploymentsActive.value,
+        'previewRequireCollaboratorPermissions': previewRequireCollaboratorPermissions.value,
+        'previewEnv': previewEnv.value,
+      };
+      
+      await _serviceDetailApi.updateApplication(serviceId, data);
+      
+      // 更新本地数据
+      if (serviceData.value != null) {
+        serviceData.value = {
+          ...serviceData.value!,
+          ...data,
+        };
+      }
+      
+      Get.back(); // 返回到上一页
+      
+      Get.snackbar(
+        'common_success'.tr,
+        'preview_save_success'.tr,
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: AppColors.green,
+        colorText: Colors.white,
+      );
+    } catch (e) {
+      Get.snackbar(
+        'common_error'.tr,
+        'service_save_error'.tr,
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: AppColors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  /// 开始监控数据轮询（每3秒更新一次）
+  void startMonitoringPolling() {
+    // 如果已经在轮询，先停止
+    stopMonitoringPolling();
+    
+    // 立即加载一次
+    loadMonitoringData();
+    
+    // 设置定时器，每3秒更新一次
+    _monitoringTimer = Timer.periodic(
+      const Duration(seconds: 3),
+      (_) => loadMonitoringData(),
+    );
+  }
+
+  /// 停止监控数据轮询
+  void stopMonitoringPolling() {
+    _monitoringTimer?.cancel();
+    _monitoringTimer = null;
+  }
+
+  /// 加载监控数据
+  Future<void> loadMonitoringData() async {
+    if (serviceType != 'application') return;
+    
+    try {
+      isMonitoringLoading.value = true;
+      final data = await _serviceDetailApi.readAppMonitoring(serviceId);
+      monitoringData.value = data;
+    } catch (e) {
+      // 静默处理错误，避免频繁提示
+    } finally {
+      isMonitoringLoading.value = false;
+    }
   }
 
   /// 获取菜单操作列表

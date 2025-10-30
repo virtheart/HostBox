@@ -117,11 +117,12 @@ class DatabaseCredentialsWidget extends GetView<ServiceDetailController> {
               ),
               ElevatedButton(
                 onPressed: () {
+                  HapticFeedback.lightImpact();
                   // TODO: 实现保存外部端口功能
                   Get.snackbar(
                     'common_info'.tr,
                     'service_save_success'.tr,
-                    snackPosition: SnackPosition.BOTTOM,
+                    snackPosition: SnackPosition.TOP,
                   );
                 },
                 style: ElevatedButton.styleFrom(
@@ -238,7 +239,10 @@ class DatabaseCredentialsWidget extends GetView<ServiceDetailController> {
                     size: 18,
                     color: AppColors.textSecondary,
                   ),
-                  onPressed: onToggleVisibility,
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    onToggleVisibility();
+                  },
                   tooltip: isVisible ? 'service_hide'.tr : 'service_show'.tr,
                 ),
               ],
@@ -251,11 +255,12 @@ class DatabaseCredentialsWidget extends GetView<ServiceDetailController> {
                     color: AppColors.geekblue,
                   ),
                   onPressed: () {
+                    HapticFeedback.lightImpact();
                     Clipboard.setData(ClipboardData(text: value));
                     Get.snackbar(
                       'common_success'.tr,
                       'service_copy_success'.tr,
-                      snackPosition: SnackPosition.BOTTOM,
+                      snackPosition: SnackPosition.TOP,
                       duration: const Duration(seconds: 2),
                     );
                   },

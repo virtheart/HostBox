@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../../../widgets/common/breathing_dot.dart';
@@ -32,7 +33,10 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
               children: [
                 // 返回按钮
                 GestureDetector(
-                  onTap: () => Get.back(),
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Get.back();
+                  },
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
@@ -150,39 +154,55 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
                 ),
               ],
             ),
-            // 服务标识符
+            // 服务标识符（支持长按复制）
             if (appName.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.textSecondary.withValues(alpha: 0.1),
+              GestureDetector(
+                onLongPress: () {
+                  // 轻微震动反馈
+                  HapticFeedback.lightImpact();
+                  // 复制到剪贴板
+                  Clipboard.setData(ClipboardData(text: appName));
+                  Get.snackbar(
+                    'common_success'.tr,
+                    'service_copy_success'.tr,
+                    snackPosition: SnackPosition.TOP,
+                    duration: const Duration(seconds: 2),
+                    backgroundColor: AppColors.green,
+                    colorText: Colors.white,
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppColors.textSecondary.withValues(alpha: 0.1),
+                    ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.fingerprint,
-                      size: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        appName,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                          fontFamily: 'monospace',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.fingerprint,
+                        size: 14,
+                        color: AppColors.textSecondary,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          appName,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                            fontFamily: 'monospace',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

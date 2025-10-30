@@ -49,6 +49,12 @@ dependencies:
   
   # WebSocket 支持
   web_socket_channel: ^3.0.1
+  
+  # URL Launcher
+  url_launcher: ^6.3.1
+  
+  # Charts
+  fl_chart: ^0.69.2
 
 dev_dependencies:
   flutter_test:
