@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'config/app_theme.dart';
 import 'controllers/main_controller.dart';
+import 'controllers/language_controller.dart';
+import 'translations/app_translations.dart';
 import 'widgets/glass_bottom_nav_bar.dart';
 
 /// 应用入口
@@ -42,12 +44,21 @@ class DokployMobileApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 初始化语言控制器
+    Get.put(LanguageController());
+    
     return GetMaterialApp(
       title: 'Dokploy Mobile',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
+      
+      // 国际化配置
+      translations: AppTranslations(),
+      locale: const Locale('zh', 'CN'), // 默认简体中文
+      fallbackLocale: const Locale('zh', 'CN'),
+      
       home: const MainPage(),
       defaultTransition: Transition.fade,
       transitionDuration: const Duration(milliseconds: 300),

@@ -101,12 +101,29 @@ class UserDetailPage extends StatelessWidget {
               _buildInfoRow(
                 'Docker 清理',
                 user?.enableDockerCleanup == true ? '已启用' : '未启用',
+                valueColor: user?.enableDockerCleanup == true ? AppColors.green : AppColors.textSecondary,
               ),
               if (user?.logCleanupCron != null)
                 _buildInfoRow('日志清理计划', user!.logCleanupCron!),
               _buildInfoRow(
+                '应用缓存清理',
+                user?.cleanupCacheApplications == true ? '已启用' : '未启用',
+                valueColor: user?.cleanupCacheApplications == true ? AppColors.green : AppColors.textSecondary,
+              ),
+              _buildInfoRow(
+                '预览环境缓存清理',
+                user?.cleanupCacheOnPreviews == true ? '已启用' : '未启用',
+                valueColor: user?.cleanupCacheOnPreviews == true ? AppColors.green : AppColors.textSecondary,
+              ),
+              _buildInfoRow(
+                'Compose 缓存清理',
+                user?.cleanupCacheOnCompose == true ? '已启用' : '未启用',
+                valueColor: user?.cleanupCacheOnCompose == true ? AppColors.green : AppColors.textSecondary,
+              ),
+              _buildInfoRow(
                 '付费功能',
                 user?.enablePaidFeatures == true ? '已启用' : '未启用',
+                valueColor: user?.enablePaidFeatures == true ? AppColors.green : AppColors.textSecondary,
               ),
             ],
           ),

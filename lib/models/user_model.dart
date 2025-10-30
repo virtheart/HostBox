@@ -156,6 +156,9 @@ class UserDetailModel {
   final String? letsEncryptEmail;
   final bool? enableDockerCleanup;
   final String? logCleanupCron;
+  final bool? cleanupCacheApplications;
+  final bool? cleanupCacheOnPreviews;
+  final bool? cleanupCacheOnCompose;
   final String? role;
   final bool? enablePaidFeatures;
   final String? createdAt;
@@ -178,6 +181,9 @@ class UserDetailModel {
     this.letsEncryptEmail,
     this.enableDockerCleanup,
     this.logCleanupCron,
+    this.cleanupCacheApplications,
+    this.cleanupCacheOnPreviews,
+    this.cleanupCacheOnCompose,
     this.role,
     this.enablePaidFeatures,
     this.createdAt,
@@ -202,6 +208,9 @@ class UserDetailModel {
       letsEncryptEmail: json['letsEncryptEmail'] as String?,
       enableDockerCleanup: json['enableDockerCleanup'] as bool?,
       logCleanupCron: json['logCleanupCron'] as String?,
+      cleanupCacheApplications: json['cleanupCacheApplications'] as bool?,
+      cleanupCacheOnPreviews: json['cleanupCacheOnPreviews'] as bool?,
+      cleanupCacheOnCompose: json['cleanupCacheOnCompose'] as bool?,
       role: json['role'] as String?,
       enablePaidFeatures: json['enablePaidFeatures'] as bool?,
       createdAt: json['createdAt'] as String?,
@@ -231,6 +240,9 @@ class UserDetailModel {
       'letsEncryptEmail': letsEncryptEmail,
       'enableDockerCleanup': enableDockerCleanup,
       'logCleanupCron': logCleanupCron,
+      'cleanupCacheApplications': cleanupCacheApplications,
+      'cleanupCacheOnPreviews': cleanupCacheOnPreviews,
+      'cleanupCacheOnCompose': cleanupCacheOnCompose,
       'role': role,
       'enablePaidFeatures': enablePaidFeatures,
       'createdAt': createdAt,

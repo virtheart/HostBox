@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../config/app_colors.dart';
 import '../../widgets/profile/profile_header.dart';
 import '../../widgets/profile/user_card.dart';
 import '../../widgets/profile/settings_grid_item.dart';
-import '../../widgets/profile/server_metrics_card.dart';
+import '../../widgets/profile/server_config_card.dart';
 import '../../services/user_service.dart';
 import '../../models/user_model.dart';
-import '../../models/server_model.dart';
 import 'user_detail_page.dart';
+import '../settings/language_settings_page.dart';
 
 /// 个人中心页面
 class ProfilePage extends StatefulWidget {
@@ -21,7 +22,6 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
   late AnimationController _animationController;
   final UserService _userService = UserService();
   UserModel? _userModel;
-  ServerStatsModel? _serverMetrics;
   bool _isLoading = true;
 
   @override
@@ -35,19 +35,14 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
     _loadUserData();
   }
 
-  /// 加载用户数据和服务器指标
+  /// 加载用户数据
   Future<void> _loadUserData() async {
     try {
-      // 并行获取用户数据和服务器指标
-      final results = await Future.wait([
-        _userService.getCurrentUser(),
-        _userService.getServerMetrics(),
-      ]);
+      final user = await _userService.getCurrentUser();
       
       if (mounted) {
         setState(() {
-          _userModel = results[0] as UserModel?;
-          _serverMetrics = results[1] as ServerStatsModel?;
+          _userModel = user;
           _isLoading = false;
         });
       }
@@ -114,12 +109,10 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                         0.2,
                       ),
                       const SizedBox(height: 20),
-                      // 服务器指标卡片
+                      // 服务器配置卡片
                       _buildAnimated(
-                        ServerMetricsCard(
-                          metrics: _serverMetrics,
-                          serverIp: _userModel?.user?.serverIp,
-                          host: _userModel?.user?.host,
+                        ServerConfigCard(
+                          userDetail: _userModel?.user,
                         ),
                         0.3,
                       ),
@@ -148,6 +141,52 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
           curve: Interval(delay, 1.0, curve: Curves.easeOut),
         )),
         child: child,
+      ),
+    );
+  }
+
+  /// 处理设置项点击事件
+  void _handleSettingItemTap(BuildContext context, String title) {
+    switch (title) {
+      case '语言设置':
+        Get.to(() => const LanguageSettingsPage());
+        break;
+      case '退出登录':
+        _showLogoutDialog(context);
+        break;
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('点击了 $title'),
+            duration: const Duration(seconds: 1),
+          ),
+        );
+    }
+  }
+
+  /// 显示退出登录确认对话框
+  void _showLogoutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('退出登录'),
+        content: const Text('确定要退出登录吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              // TODO: 实现退出登录逻辑
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('已退出登录')),
+              );
+            },
+            child: const Text('确定'),
+          ),
+        ],
       ),
     );
   }
@@ -274,15 +313,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                 icon: item.icon,
                 title: item.title,
                 color: item.color,
-                onTap: () {
-                  // TODO: 处理点击事件
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('点击了 ${item.title}'),
-                      duration: const Duration(seconds: 1),
-                    ),
-                  );
-                },
+                onTap: () => _handleSettingItemTap(context, item.title),
               );
             },
           ),

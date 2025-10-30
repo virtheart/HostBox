@@ -43,6 +43,12 @@ dependencies:
   
   # 环境变量配置
   flutter_dotenv: ^6.0.0
+  
+  # 本地存储
+  shared_preferences: ^2.3.3
+  
+  # 国际化
+  intl: ^0.19.0
 
 dev_dependencies:
   flutter_test:
