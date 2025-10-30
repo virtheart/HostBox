@@ -19,6 +19,13 @@ class DeploymentService {
       
       if (response.statusCode == 200 && response.data != null) {
         final List<dynamic> data = response.data as List<dynamic>;
+        
+        // 调试：打印第一条部署数据
+        if (data.isNotEmpty) {
+          print('📦 部署接口返回数据示例:');
+          print(data.first);
+        }
+        
         return data.map((json) => DeploymentModel.fromJson(json)).toList();
       }
       return [];

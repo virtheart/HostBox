@@ -49,16 +49,25 @@ class DeploymentModel {
 
   /// 获取状态翻译键
   String get statusTextKey {
+    // 调试输出实际的状态值
+    if (status != null) {
+      print('🔍 部署状态调试 - 原始值: "$status", 小写值: "${status?.toLowerCase()}"');
+    }
+    
     switch (status?.toLowerCase()) {
       case 'success':
+      case 'done':  // 可能是 'done' 状态
         return 'deployment_success';
       case 'running':
         return 'deployment_running';
       case 'error':
+      case 'failed':  // 可能是 'failed' 状态
         return 'deployment_error';
       case 'cancelled':
+      case 'canceled':  // 美式拼写
         return 'deployment_cancelled';
       default:
+        print('⚠️ 未知的部署状态: "$status"');
         return 'status_unknown';
     }
   }
