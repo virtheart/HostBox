@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'app_colors.dart';
 
 /// 应用主题配置
@@ -18,7 +17,6 @@ class AppTheme {
         secondary: AppColors.geekblue,
         error: AppColors.red,
         surface: AppColors.surface,
-        background: AppColors.background,
       ),
       scaffoldBackgroundColor: AppColors.background,
       cardTheme: CardThemeData(
@@ -114,7 +112,6 @@ class AppTheme {
         secondary: AppColors.geekblue,
         error: AppColors.red,
         surface: AppColors.surfaceDark,
-        background: AppColors.backgroundDark,
       ),
       scaffoldBackgroundColor: AppColors.backgroundDark,
       cardTheme: CardThemeData(

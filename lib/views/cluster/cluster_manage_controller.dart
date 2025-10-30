@@ -23,11 +23,6 @@ class ClusterManageController extends GetxController {
   final RxBool isGenerating = false.obs;
 
   @override
-  void onInit() {
-    super.onInit();
-  }
-
-  @override
   void onReady() {
     super.onReady();
     // 页面渲染完成后才加载数据

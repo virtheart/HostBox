@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// 部署模型
 /// API: deployment.all
 class DeploymentModel {
@@ -51,7 +53,7 @@ class DeploymentModel {
   String get statusTextKey {
     // 调试输出实际的状态值
     if (status != null) {
-      print('🔍 部署状态调试 - 原始值: "$status", 小写值: "${status?.toLowerCase()}"');
+      debugPrint('🔍 部署状态调试 - 原始值: "$status", 小写值: "${status?.toLowerCase()}"');
     }
     
     switch (status?.toLowerCase()) {
@@ -67,7 +69,7 @@ class DeploymentModel {
       case 'canceled':  // 美式拼写
         return 'deployment_cancelled';
       default:
-        print('⚠️ 未知的部署状态: "$status"');
+        debugPrint('⚠️ 未知的部署状态: "$status"');
         return 'status_unknown';
     }
   }

@@ -70,7 +70,7 @@ class _SwarmApiTestPageState extends State<SwarmApiTestPage> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: _selectedApi,
+                  initialValue: _selectedApi,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),

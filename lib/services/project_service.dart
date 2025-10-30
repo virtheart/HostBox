@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../models/project_model.dart';
 import 'api_client.dart';
 
@@ -19,7 +20,7 @@ class ProjectService {
       }
       return [];
     } catch (e) {
-      print('获取项目列表失败: $e');
+      debugPrint('获取项目列表失败: $e');
       return [];
     }
   }
@@ -39,7 +40,7 @@ class ProjectService {
       }
       return null;
     } catch (e) {
-      print('获取项目详情失败: $e');
+      debugPrint('获取项目详情失败: $e');
       return null;
     }
   }
@@ -63,7 +64,7 @@ class ProjectService {
       
       return allApps;
     } catch (e) {
-      print('获取应用列表失败: $e');
+      debugPrint('获取应用列表失败: $e');
       return [];
     }
   }

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Dokploy API 客户端
@@ -35,7 +36,7 @@ class ApiClient {
         responseBody: true,       // 记录响应体
         responseHeader: false,    // 不记录响应头
         error: true,              // 记录错误
-        logPrint: (obj) => print(obj), // 使用print输出
+        logPrint: (obj) => debugPrint(obj.toString()), // 使用debugPrint输出
       ),
     );
   }

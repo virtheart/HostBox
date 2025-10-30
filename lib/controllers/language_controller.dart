@@ -26,11 +26,6 @@ class LanguageController extends GetxController {
   ];
 
   @override
-  void onInit() {
-    super.onInit();
-  }
-
-  @override
   void onReady() {
     super.onReady();
     // 应用渲染完成后加载保存的语言设置
@@ -51,7 +46,7 @@ class LanguageController extends GetxController {
         }
       }
     } catch (e) {
-      print('加载语言设置失败: $e');
+      debugPrint('加载语言设置失败: $e');
     }
   }
 
@@ -74,7 +69,7 @@ class LanguageController extends GetxController {
         margin: const EdgeInsets.all(16),
       );
     } catch (e) {
-      print('切换语言失败: $e');
+      debugPrint('切换语言失败: $e');
     }
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 
 /// 环境管理服务
@@ -24,7 +25,7 @@ class EnvironmentService {
       }
       return null;
     } catch (e) {
-      print('创建环境失败: $e');
+      debugPrint('创建环境失败: $e');
       return null;
     }
   }
@@ -48,7 +49,7 @@ class EnvironmentService {
       }
       return null;
     } catch (e) {
-      print('更新环境失败: $e');
+      debugPrint('更新环境失败: $e');
       return null;
     }
   }
@@ -63,7 +64,7 @@ class EnvironmentService {
       
       return response.statusCode == 200;
     } catch (e) {
-      print('删除环境失败: $e');
+      debugPrint('删除环境失败: $e');
       return false;
     }
   }

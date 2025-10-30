@@ -89,7 +89,9 @@ class ProjectDetailController extends GetxController with GetSingleTickerProvide
   int get totalApps {
     if (project.value == null || 
         project.value!.environments == null || 
-        project.value!.environments!.isEmpty) return 0;
+        project.value!.environments!.isEmpty) {
+      return 0;
+    }
     
     int count = 0;
     for (var env in project.value!.environments!) {
@@ -102,7 +104,9 @@ class ProjectDetailController extends GetxController with GetSingleTickerProvide
   int get runningApps {
     if (project.value == null || 
         project.value!.environments == null || 
-        project.value!.environments!.isEmpty) return 0;
+        project.value!.environments!.isEmpty) {
+      return 0;
+    }
     
     int count = 0;
     for (var env in project.value!.environments!) {
@@ -121,7 +125,9 @@ class ProjectDetailController extends GetxController with GetSingleTickerProvide
   int get stoppedApps {
     if (project.value == null || 
         project.value!.environments == null || 
-        project.value!.environments!.isEmpty) return 0;
+        project.value!.environments!.isEmpty) {
+      return 0;
+    }
     
     int count = 0;
     for (var env in project.value!.environments!) {
@@ -140,7 +146,9 @@ class ProjectDetailController extends GetxController with GetSingleTickerProvide
   int get errorApps {
     if (project.value == null || 
         project.value!.environments == null || 
-        project.value!.environments!.isEmpty) return 0;
+        project.value!.environments!.isEmpty) {
+      return 0;
+    }
     
     int count = 0;
     for (var env in project.value!.environments!) {
