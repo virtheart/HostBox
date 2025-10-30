@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
+import '../../../config/app_colors.dart';
 
 /// 个人中心页面头部
 class ProfileHeader extends StatelessWidget {

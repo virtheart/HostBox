@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../widgets/glass_bottom_nav_bar.dart';
 import '../views/home/home_page.dart';
-import '../views/apps/apps_page.dart';
+import '../views/projects/projects_page.dart';
 import '../views/databases/databases_page.dart';
 import '../views/monitor/monitor_page.dart';
 import '../views/profile/profile_page.dart';
@@ -16,7 +16,7 @@ class MainController extends GetxController {
   // 页面列表
   final List<Widget> pages = [
     const HomePage(),
-    const AppsPage(),
+    const ProjectsPage(),
     const DatabasesPage(),
     const MonitorPage(),
     const ProfilePage(),
@@ -31,9 +31,9 @@ class MainController extends GetxController {
       color: AppColors.primary,
     ),
     NavBarItem(
-      icon: Icons.apps_outlined,
-      activeIcon: Icons.apps,
-      label: 'nav_apps'.tr,
+      icon: Icons.folder_outlined,
+      activeIcon: Icons.folder,
+      label: 'nav_projects'.tr,
       color: AppColors.green,
     ),
     NavBarItem(

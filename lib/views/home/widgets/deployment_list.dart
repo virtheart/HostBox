@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
-import '../../models/deployment_model.dart';
+import '../../../config/app_colors.dart';
+import '../../../models/deployment_model.dart';
 import 'deployment_item.dart';
 
 /// 部署列表组件

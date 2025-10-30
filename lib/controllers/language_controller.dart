@@ -63,7 +63,7 @@ class LanguageController extends GetxController {
       Get.snackbar(
         'language_change_success'.tr,
         '',
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         duration: const Duration(seconds: 2),
         margin: const EdgeInsets.all(16),
       );

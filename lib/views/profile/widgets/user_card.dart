@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
+import '../../../config/app_colors.dart';
 
 /// 用户信息卡片
 class UserCard extends StatelessWidget {

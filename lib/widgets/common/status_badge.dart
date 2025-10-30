@@ -102,6 +102,23 @@ class StatusBadge extends StatelessWidget {
       showBackground: showBackground,
     );
   }
+  
+  /// 工厂构造函数：空闲状态
+  factory StatusBadge.idle({
+    String? text,
+    double dotSize = 6,
+    double fontSize = 13,
+    bool showBackground = false,
+  }) {
+    return StatusBadge(
+      text: text ?? 'status_unknown'.tr,
+      color: AppColors.textDisabled,
+      useBreathing: false,
+      dotSize: dotSize,
+      fontSize: fontSize,
+      showBackground: showBackground,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
-import '../../models/project_model.dart';
-import '../common/breathing_dot.dart';
+import '../../../config/app_colors.dart';
+import '../../../models/project_model.dart';
+import '../../../widgets/common/breathing_dot.dart';
 
 /// 项目宫格项组件
 class ProjectGridItem extends StatelessWidget {

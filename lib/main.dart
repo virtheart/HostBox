@@ -7,6 +7,10 @@ import 'controllers/main_controller.dart';
 import 'controllers/language_controller.dart';
 import 'translations/app_translations.dart';
 import 'widgets/glass_bottom_nav_bar.dart';
+import 'views/user_detail/user_detail_page.dart';
+import 'views/language_settings/language_settings_page.dart';
+import 'views/cluster/cluster_manage_page.dart';
+import 'views/projects/project_detail_page.dart';
 
 /// 应用入口
 Future<void> main() async {
@@ -62,6 +66,17 @@ class DokployMobileApp extends StatelessWidget {
       home: const MainPage(),
       defaultTransition: Transition.fade,
       transitionDuration: const Duration(milliseconds: 300),
+      
+      // 路由配置
+      getPages: [
+        GetPage(
+          name: '/user-detail',
+          page: () => UserDetailPage(userModel: Get.arguments),
+        ),
+        GetPage(name: '/language-settings', page: () => const LanguageSettingsPage()),
+        GetPage(name: '/cluster-manage', page: () => const ClusterManagePage()),
+        GetPage(name: '/project-detail', page: () => const ProjectDetailPage()),
+      ],
     );
   }
 }

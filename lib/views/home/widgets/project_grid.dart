@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
-import '../../models/project_model.dart';
+import '../../../config/app_colors.dart';
+import '../../../models/project_model.dart';
 import 'project_grid_item.dart';
 
 /// 项目宫格组件
@@ -45,28 +45,14 @@ class ProjectGrid extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'home_active_projects'.tr,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            TextButton(
-              onPressed: onViewAll,
-              child: Text(
-                'view_all'.tr,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ],
+        // 标题
+        Text(
+          'home_active_projects'.tr,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
         ),
         const SizedBox(height: 12),
         // 显示真实的项目数据
@@ -83,7 +69,7 @@ class ProjectGrid extends StatelessWidget {
             ),
           )
         else
-          // 宫格布局，最多显示 9 个项目
+          // 宫格布局，最多显示 6 个项目 (3列2行)
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -93,7 +79,7 @@ class ProjectGrid extends StatelessWidget {
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
             ),
-            itemCount: projects.length > 9 ? 9 : projects.length,
+            itemCount: projects.length > 6 ? 6 : projects.length,
             itemBuilder: (context, index) {
               final project = projects[index];
               final color = projectColors[index % projectColors.length];
@@ -104,7 +90,8 @@ class ProjectGrid extends StatelessWidget {
                 appCount: appCount,
                 color: color,
                 onTap: () {
-                  // TODO: 跳转到项目详情
+                  // 跳转到项目详情页面
+                  Get.toNamed('/project-detail', arguments: project);
                 },
               );
             },

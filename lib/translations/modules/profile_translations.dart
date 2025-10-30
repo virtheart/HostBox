@@ -74,8 +74,10 @@ class ProfileTranslations {
     'role_user': '用户',
     
     // 退出
-    'logout_confirm_message': '确定要退出登录吗？',
+    'logout_title': '退出登录',
+    'logout_confirm': '确定要退出登录吗？',
     'logout_success': '已退出登录',
+    'clicked': '点击了',
   };
   
   static const Map<String, String> enUS = {
@@ -152,8 +154,10 @@ class ProfileTranslations {
     'role_user': 'User',
     
     // Logout
-    'logout_confirm_message': 'Are you sure you want to log out?',
+    'logout_title': 'Logout',
+    'logout_confirm': 'Are you sure you want to log out?',
     'logout_success': 'Logged out successfully',
+    'clicked': 'Clicked',
   };
 }
 

@@ -16,6 +16,8 @@ class CommonTranslations {
     'settings': '设置',
     'success': '成功',
     'error': '错误',
+    'common_success': '成功',
+    'common_error': '错误',
     'retry': '重试',
     
     // 通用操作
@@ -88,6 +90,8 @@ class CommonTranslations {
     'settings': 'Settings',
     'success': 'Success',
     'error': 'Error',
+    'common_success': 'Success',
+    'common_error': 'Error',
     'retry': 'Retry',
     
     // Common Actions

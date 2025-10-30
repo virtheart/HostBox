@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
+import '../../../config/app_colors.dart';
 
 /// 首页头部组件
 class HomeHeader extends StatelessWidget {

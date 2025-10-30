@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
-import '../../models/user_model.dart';
+import '../../../config/app_colors.dart';
+import '../../../models/user_model.dart';
 
 /// 服务器配置卡片
 class ServerConfigCard extends StatelessWidget {

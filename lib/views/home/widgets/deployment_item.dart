@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
-import '../../models/deployment_model.dart';
-import '../common/breathing_dot.dart';
+import '../../../config/app_colors.dart';
+import '../../../models/deployment_model.dart';
+import '../../../widgets/common/breathing_dot.dart';
 
 /// 部署项组件
 class DeploymentItem extends StatelessWidget {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../config/app_colors.dart';
-import '../../models/project_model.dart';
-import '../common/breathing_dot.dart';
+import '../../../config/app_colors.dart';
+import '../../../models/project_model.dart';
+import '../../../widgets/common/breathing_dot.dart';
 
 /// 快速入口卡片（整合快速统计和快捷操作）
 class QuickEntryCard extends StatelessWidget {

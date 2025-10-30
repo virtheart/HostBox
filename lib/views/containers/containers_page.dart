@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../config/app_colors.dart';
-import '../../services/server_service.dart';
-import '../../models/server_model.dart';
+import 'containers_controller.dart';
 import '../../widgets/common/index.dart';
 import 'widgets/container_card.dart';
 
 /// 容器列表页面
-class ContainersPage extends StatefulWidget {
+class ContainersPage extends GetView<ContainersController> {
   final Color? gradientColor;
   
   const ContainersPage({
@@ -16,57 +15,10 @@ class ContainersPage extends StatefulWidget {
   });
 
   @override
-  State<ContainersPage> createState() => _ContainersPageState();
-}
-
-class _ContainersPageState extends State<ContainersPage> with SingleTickerProviderStateMixin {
-  final ServerService _serverService = ServerService();
-  List<DockerContainerModel> _containers = [];
-  bool _isLoading = false;
-  late AnimationController _animationController;
-
-  @override
-  void initState() {
-    super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
-    _loadContainers();
-  }
-
-  @override
-  void dispose() {
-    _animationController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadContainers() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final containers = await _serverService.getDockerContainers();
-      if (mounted) {
-        setState(() {
-          _containers = containers;
-        });
-        _animationController.forward(from: 0);
-      }
-    } catch (e) {
-      debugPrint('加载容器列表失败: $e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
+    // 初始化控制器
+    Get.put(ContainersController());
+    
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -74,7 +26,7 @@ class _ContainersPageState extends State<ContainersPage> with SingleTickerProvid
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              (widget.gradientColor ?? AppColors.cyan).withValues(alpha: 0.1),
+              (gradientColor ?? AppColors.cyan).withValues(alpha: 0.1),
               Colors.white,
             ],
             stops: const [0.0, 1],
@@ -84,35 +36,36 @@ class _ContainersPageState extends State<ContainersPage> with SingleTickerProvid
           child: Column(
             children: [
               // 页面头部
-              PageHeader(
+              Obx(() => PageHeader(
                 title: 'containers_title'.tr,
-                subtitle: 'containers_count'.trParams({'count': '${_containers.length}'}),
-              ),
+                subtitle: 'containers_count'.trParams({'count': '${controller.containers.length}'}),
+              )),
+              const SizedBox(height: 20),
               // 容器列表
               Expanded(
-                child: _isLoading
+                child: Obx(() => controller.isLoading.value
                     ? const Center(child: CircularProgressIndicator())
                     : RefreshIndicator(
-                        onRefresh: _loadContainers,
-                        child: _containers.isEmpty
+                        onRefresh: controller.loadContainers,
+                        child: controller.containers.isEmpty
                             ? EmptyState(
                                 icon: Icons.inventory_2_outlined,
                                 message: 'containers_no_data'.tr,
                               )
                             : ListView.builder(
                                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                                itemCount: _containers.length,
+                                itemCount: controller.containers.length,
                                 itemBuilder: (context, index) {
                                   return AnimatedListItem(
                                     index: index,
-                                    animation: _animationController,
+                                    animation: controller.animationController,
                                     child: ContainerCard(
-                                      container: _containers[index],
+                                      container: controller.containers[index],
                                     ),
                                   );
                                 },
                               ),
-                      ),
+                      )),
               ),
             ],
           ),
