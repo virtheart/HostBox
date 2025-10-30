@@ -24,7 +24,7 @@ class DeploymentService {
         // 调试：打印第一条部署数据
         if (data.isNotEmpty) {
           debugPrint('📦 部署接口返回数据示例:');
-          debugPrint(data.first);
+          debugPrint(data.first.toString());
         }
         
         return data.map((json) => DeploymentModel.fromJson(json)).toList();

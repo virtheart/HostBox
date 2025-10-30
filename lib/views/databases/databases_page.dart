@@ -103,11 +103,61 @@ class _DatabasesPageState extends State<DatabasesPage> {
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline),
-                      onPressed: () {
-                        // TODO: 添加数据库
-                      },
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.purple.withValues(alpha: 0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            // TODO: 显示创建数据库对话框
+                            Get.snackbar(
+                              '提示',
+                              '创建数据库功能即将推出',
+                              snackPosition: SnackPosition.TOP,
+                              backgroundColor: AppColors.purple.withValues(alpha: 0.1),
+                              colorText: AppColors.purple,
+                              borderRadius: 12,
+                              margin: const EdgeInsets.all(16),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.add_circle_outline,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  '新建',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -127,7 +177,11 @@ class _DatabasesPageState extends State<DatabasesPage> {
                         description: 'databases_type_empty'.tr,
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 100, // 为底部导航栏留出空间
+                        ),
                         itemCount: _filteredDatabases.length,
                         itemBuilder: (context, index) {
                           final db = _filteredDatabases[index];
@@ -146,14 +200,6 @@ class _DatabasesPageState extends State<DatabasesPage> {
             ],
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'databases_fab',
-        onPressed: () {
-          // TODO: 创建数据库
-        },
-        backgroundColor: AppColors.purple,
-        child: const Icon(Icons.add),
       ),
     );
   }

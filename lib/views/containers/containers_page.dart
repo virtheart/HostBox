@@ -55,7 +55,11 @@ class ContainersPage extends GetView<ContainersController> {
                                 message: 'containers_no_data'.tr,
                               )
                             : ListView.builder(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                padding: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 100, // 为底部导航栏留出空间
+                                ),
                                 itemCount: controller.containers.length,
                                 itemBuilder: (context, index) {
                                   return AnimatedListItem(

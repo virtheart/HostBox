@@ -18,6 +18,8 @@ class CommonTranslations {
     'error': '错误',
     'common_success': '成功',
     'common_error': '错误',
+    'common_info': '提示',
+    'common_create': '创建',
     'retry': '重试',
     
     // 通用操作
@@ -92,6 +94,8 @@ class CommonTranslations {
     'error': 'Error',
     'common_success': 'Success',
     'common_error': 'Error',
+    'common_info': 'Info',
+    'common_create': 'Create',
     'retry': 'Retry',
     
     // Common Actions

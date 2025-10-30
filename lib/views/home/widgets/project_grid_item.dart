@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import '../../../config/app_colors.dart';
 import '../../../models/project_model.dart';
 import '../../../widgets/common/breathing_dot.dart';
@@ -7,14 +6,14 @@ import '../../../widgets/common/breathing_dot.dart';
 /// 项目宫格项组件
 class ProjectGridItem extends StatelessWidget {
   final ProjectModel project;
-  final int appCount;
+  final int serviceCount;
   final Color color;
   final VoidCallback? onTap;
 
   const ProjectGridItem({
     super.key,
     required this.project,
-    required this.appCount,
+    required this.serviceCount,
     required this.color,
     this.onTap,
   });
@@ -96,14 +95,14 @@ class ProjectGridItem extends StatelessWidget {
                     Row(
                       children: [
                         const Icon(
-                          Icons.apps,
+                          Icons.dns,
                           size: 12,
                           color: AppColors.textSecondary,
                         ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            '$appCount ${'unit_apps'.tr}',
+                            '$serviceCount 服务',
                             style: const TextStyle(
                               fontSize: 11,
                               color: AppColors.textSecondary,

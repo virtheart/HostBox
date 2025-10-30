@@ -56,7 +56,11 @@ class DeploymentsPage extends GetView<DeploymentsController> {
                                 description: 'deployments_no_data_desc'.tr,
                               )
                             : ListView.builder(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                padding: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 100, // 为底部导航栏留出空间
+                                ),
                                 itemCount: controller.deployments.length,
                                 itemBuilder: (context, index) {
                                   return AnimatedListItem(

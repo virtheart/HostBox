@@ -12,6 +12,20 @@ class DeploymentTranslations {
     'deployment_running': '部署中...',
     'deployment_error': '部署失败',
     'deployment_cancelled': '已取消',
+    
+    // 部署详情页
+    'deployment_details': '部署详情',
+    'time_information': '时间信息',
+    'other_information': '其他信息',
+    'created_at': '创建时间',
+    'finished_at': '完成时间',
+    'duration': '耗时',
+    'deployment_id': '部署ID',
+    'application_id': '应用ID',
+    'log_path': '日志路径',
+    'seconds': '秒',
+    'minutes': '分钟',
+    'hours': '小时',
   };
   
   static const Map<String, String> enUS = {
@@ -26,6 +40,20 @@ class DeploymentTranslations {
     'deployment_running': 'Deploying...',
     'deployment_error': 'Deployment failed',
     'deployment_cancelled': 'Cancelled',
+    
+    // Deployment Details Page
+    'deployment_details': 'Deployment Details',
+    'time_information': 'Time Information',
+    'other_information': 'Other Information',
+    'created_at': 'Created At',
+    'finished_at': 'Finished At',
+    'duration': 'Duration',
+    'deployment_id': 'Deployment ID',
+    'application_id': 'Application ID',
+    'log_path': 'Log Path',
+    'seconds': 'seconds',
+    'minutes': 'minutes',
+    'hours': 'hours',
   };
 }
 

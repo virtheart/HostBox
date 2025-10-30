@@ -44,7 +44,12 @@ class HomePage extends GetView<HomeController> {
           child: RefreshIndicator(
             onRefresh: controller.refreshData,
             child: ListView(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.only(
+                left: 12,
+                right: 12,
+                top: 12,
+                bottom: 100, // 为底部导航栏留出空间
+              ),
               children: [
                 // 页面标题和用户信息
                 _buildAnimatedWidget(const HomeHeader(), 0),

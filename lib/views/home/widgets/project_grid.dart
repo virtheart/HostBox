@@ -29,12 +29,20 @@ class ProjectGrid extends StatelessWidget {
     AppColors.volcano,
   ];
 
-  /// 统计项目下的应用数量
-  int _getAppCount(ProjectModel project) {
+  /// 统计项目下的所有服务数量（应用+数据库）
+  int _getTotalServiceCount(ProjectModel project) {
     int count = 0;
     if (project.environments != null) {
       for (var env in project.environments!) {
+        // 应用和Compose
         count += env.applications?.length ?? 0;
+        count += env.compose?.length ?? 0;
+        // 数据库
+        count += env.mysql?.length ?? 0;
+        count += env.postgres?.length ?? 0;
+        count += env.redis?.length ?? 0;
+        count += env.mongo?.length ?? 0;
+        count += env.mariadb?.length ?? 0;
       }
     }
     return count;
@@ -83,11 +91,11 @@ class ProjectGrid extends StatelessWidget {
             itemBuilder: (context, index) {
               final project = projects[index];
               final color = projectColors[index % projectColors.length];
-              final appCount = _getAppCount(project);
+              final serviceCount = _getTotalServiceCount(project);
               
               return ProjectGridItem(
                 project: project,
-                appCount: appCount,
+                serviceCount: serviceCount,
                 color: color,
                 onTap: () {
                   // 跳转到项目详情页面

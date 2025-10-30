@@ -192,6 +192,10 @@ class ProfileController extends GetxController with GetSingleTickerProviderState
   void handleSettingItemTap(BuildContext context, String title) {
     if (title == 'settings_language'.tr) {
       // 导航到语言设置页面（在 View 中处理）
+    } else if (title == 'settings_git'.tr) {
+      Get.toNamed('/git-providers');
+    } else if (title == 'settings_ssh_keys'.tr) {
+      Get.toNamed('/ssh-keys');
     } else if (title == 'settings_logout'.tr) {
       showLogoutDialog(context);
     } else {

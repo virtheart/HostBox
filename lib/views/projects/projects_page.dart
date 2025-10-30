@@ -49,7 +49,11 @@ class ProjectsPage extends GetView<ProjectsController> {
                                 description: 'projects_no_data_desc'.tr,
                               )
                             : GridView.builder(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                padding: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 100, // 为底部导航栏留出空间
+                                ),
                                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: 2, // 一排两个
                                   crossAxisSpacing: 12,
@@ -167,20 +171,31 @@ class ProjectsPage extends GetView<ProjectsController> {
   
   /// 构建项目卡片
   Widget _buildProjectCard(ProjectModel project, int index) {
-    // 计算应用总数
+    // 计算服务总数（包括应用、Compose和数据库）
+    int runningServices = 0;
+    int totalDatabases = 0;
     int totalApps = 0;
-    int runningApps = 0;
     
     if (project.environments != null) {
       for (var env in project.environments!) {
+        // 应用和Compose
         final apps = env.applications ?? [];
         final composes = env.compose ?? [];
         totalApps += apps.length + composes.length;
         
-        runningApps += apps.where((app) => 
+        // 数据库
+        final mysqlCount = env.mysql?.length ?? 0;
+        final postgresCount = env.postgres?.length ?? 0;
+        final redisCount = env.redis?.length ?? 0;
+        final mongoCount = env.mongo?.length ?? 0;
+        final mariadbCount = env.mariadb?.length ?? 0;
+        totalDatabases += mysqlCount + postgresCount + redisCount + mongoCount + mariadbCount;
+        
+        // 运行中的服务
+        runningServices += apps.where((app) => 
           app.applicationStatus == 'running' || app.applicationStatus == 'done'
         ).length;
-        runningApps += composes.where((comp) => 
+        runningServices += composes.where((comp) => 
           comp.composeStatus == 'running' || comp.composeStatus == 'done'
         ).length;
       }
@@ -253,7 +268,7 @@ class ProjectsPage extends GetView<ProjectsController> {
                       ),
                     ),
                     // 运行状态指示器
-                    if (runningApps > 0)
+                    if (runningServices > 0)
                       Container(
                         width: 8,
                         height: 8,
@@ -311,23 +326,31 @@ class ProjectsPage extends GetView<ProjectsController> {
                       ),
                       
                       // 统计信息
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
-                          _buildStatChip(
-                            Icons.apps,
-                            '$totalApps',
-                            color.withValues(alpha: 0.1),
-                            color,
-                          ),
-                          if (runningApps > 0) ...[
-                            const SizedBox(width: 8),
+                          if (totalApps > 0)
+                            _buildStatChip(
+                              Icons.apps,
+                              '$totalApps',
+                              color.withValues(alpha: 0.1),
+                              color,
+                            ),
+                          if (totalDatabases > 0)
+                            _buildStatChip(
+                              Icons.storage,
+                              '$totalDatabases',
+                              AppColors.purple.withValues(alpha: 0.1),
+                              AppColors.purple,
+                            ),
+                          if (runningServices > 0)
                             _buildStatChip(
                               Icons.play_circle,
-                              '$runningApps',
+                              '$runningServices',
                               AppColors.green.withValues(alpha: 0.1),
                               AppColors.green,
                             ),
-                          ],
                         ],
                       ),
                     ],

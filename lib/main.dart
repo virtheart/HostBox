@@ -11,6 +11,15 @@ import 'views/user_detail/user_detail_page.dart';
 import 'views/language_settings/language_settings_page.dart';
 import 'views/cluster/cluster_manage_page.dart';
 import 'views/projects/project_detail_page.dart';
+import 'views/deployments/deployment_detail_page.dart';
+import 'views/deployments/deployment_log_page.dart';
+import 'views/services/service_detail_page.dart';
+import 'views/services/service_detail_controller.dart';
+import 'views/settings/git_providers_page.dart';
+import 'views/settings/ssh_keys_page.dart';
+import 'services/application_service.dart';
+import 'services/database_service.dart';
+import 'services/api_client.dart';
 
 /// 应用入口
 Future<void> main() async {
@@ -51,6 +60,11 @@ class DokployMobileApp extends StatelessWidget {
     // 初始化语言控制器
     Get.put(LanguageController());
     
+    // 初始化服务
+    final apiClient = Get.put(ApiClient());
+    Get.put(ApplicationService(apiClient));
+    Get.put(DatabaseService(apiClient));
+    
     return GetMaterialApp(
       title: 'Dokploy Mobile',
       debugShowCheckedModeBanner: false,
@@ -74,8 +88,19 @@ class DokployMobileApp extends StatelessWidget {
           page: () => UserDetailPage(userModel: Get.arguments),
         ),
         GetPage(name: '/language-settings', page: () => const LanguageSettingsPage()),
+        GetPage(name: '/git-providers', page: () => const GitProvidersPage()),
+        GetPage(name: '/ssh-keys', page: () => const SSHKeysPage()),
         GetPage(name: '/cluster-manage', page: () => const ClusterManagePage()),
         GetPage(name: '/project-detail', page: () => const ProjectDetailPage()),
+        GetPage(name: '/deployment-detail', page: () => const DeploymentDetailPage()),
+        GetPage(name: '/deployment-log', page: () => const DeploymentLogPage()),
+        GetPage(
+          name: '/service-detail',
+          page: () => const ServiceDetailPage(),
+          binding: BindingsBuilder(() {
+            Get.lazyPut(() => ServiceDetailController());
+          }),
+        ),
       ],
     );
   }

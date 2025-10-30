@@ -12,6 +12,7 @@ import 'modules/app_translations.dart' as apps;
 import 'modules/database_translations.dart';
 import 'modules/language_translations.dart';
 import 'modules/swarm_translations.dart';
+import 'modules/service_translations.dart';
 
 /// 应用翻译 - 主文件
 /// 
@@ -29,6 +30,7 @@ import 'modules/swarm_translations.dart';
 /// - database_translations.dart - 数据库
 /// - language_translations.dart - 语言设置
 /// - swarm_translations.dart - Swarm 集群
+/// - service_translations.dart - 服务详情
 class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
@@ -46,6 +48,7 @@ class AppTranslations extends Translations {
           DatabaseTranslations.zhCN,
           LanguageTranslations.zhCN,
           SwarmTranslations.translations['zh_CN']!,
+          ServiceTranslations.zhCN,
         ]),
         'en_US': _mergeTranslations([
           CommonTranslations.enUS,
@@ -61,6 +64,7 @@ class AppTranslations extends Translations {
           DatabaseTranslations.enUS,
           LanguageTranslations.enUS,
           SwarmTranslations.translations['en_US']!,
+          ServiceTranslations.enUS,
         ]),
       };
 
