@@ -1,0 +1,186 @@
+# HostBox 专有软件许可协议
+# HostBox Proprietary Software License Agreement
+
+版本 1.0 | Version 1.0  
+生效日期 | Effective Date: 2025-10-31
+
+---
+
+## 中文版本 (Chinese Version)
+
+### 版权声明
+
+版权所有 © 2025 HostBox。保留所有权利。
+
+### 许可授予
+
+根据本许可协议的条款和条件，版权持有人授予被许可方有限的、不可转让的、非独占的许可，以使用本软件及其源代码（以下简称"软件"）。
+
+### 许可范围
+
+被许可方被授权：
+
+1. **内部使用**：在被许可方公司或组织内部使用本软件。
+2. **源代码访问**：访问、查看和修改源代码，仅限于被许可方内部使用目的。
+3. **定制开发**：为满足被许可方内部需求而修改和定制软件。
+4. **私有部署**：在被许可方自有或控制的服务器和设备上部署软件。
+
+### 使用限制
+
+被许可方**不得**：
+
+1. **禁止分发**：不得以任何形式向第三方分发、出售、出租、出借或转让本软件的全部或部分，包括但不限于：
+   - 源代码
+   - 编译后的二进制文件
+   - 修改后的版本
+   - 衍生作品
+
+2. **禁止商业利用**：不得将本软件用于任何商业目的，包括但不限于：
+   - 向第三方提供基于本软件的商业服务
+   - 将本软件作为商业产品的一部分
+   - 通过本软件直接或间接获取商业利益（被许可方自身内部使用除外）
+
+3. **禁止再许可**：不得对本软件进行再许可或授权第三方使用。
+
+4. **禁止公开发布**：不得在任何公共代码仓库、开源平台或其他公共渠道发布本软件或其源代码。
+
+5. **禁止移除版权**：不得移除或修改软件中的任何版权声明、商标或其他权利声明。
+
+### 二次开发与商业授权
+
+如被许可方有以下需求，必须事先获得版权持有人的书面授权：
+
+1. 向第三方分发或销售本软件（包括修改版本）
+2. 将本软件集成到商业产品中并对外销售
+3. 基于本软件提供商业服务给第三方
+4. 授权第三方使用本软件
+5. 其他任何形式的商业化利用
+
+如需获得上述授权，请联系：
+
+- **邮箱**：chenchun@virtheart.com
+- **微信**：LucskyNew
+- **网站**：hostbox.virtheart.com
+
+### 所有权
+
+本软件的所有知识产权，包括但不限于版权、商标权、专利权、商业秘密和其他专有权利，均归版权持有人所有。本许可协议不转让任何知识产权。
+
+### 保证免责声明
+
+本软件按"原样"提供，不提供任何明示或暗示的保证，包括但不限于适销性、特定用途适用性和非侵权性的保证。版权持有人不保证软件的功能满足被许可方的要求，也不保证软件的运行不会中断或没有错误。
+
+### 责任限制
+
+在任何情况下，版权持有人均不对任何直接、间接、偶然、特殊、惩罚性或后果性损害承担责任，包括但不限于利润损失、数据丢失、业务中断等，即使版权持有人已被告知可能发生此类损害。
+
+### 终止条款
+
+1. 如被许可方违反本许可协议的任何条款，本许可将自动终止。
+2. 终止后，被许可方必须立即停止使用本软件，并销毁所有软件副本及相关材料。
+3. 本许可协议的终止不影响版权持有人追究被许可方违约责任的权利。
+
+### 适用法律
+
+本许可协议受中华人民共和国法律管辖，并根据中华人民共和国法律进行解释。因本协议引起的或与本协议有关的任何争议，应通过友好协商解决；协商不成的，应提交版权持有人所在地有管辖权的人民法院诉讼解决。
+
+---
+
+## English Version
+
+### Copyright Notice
+
+Copyright © 2025 HostBox. All rights reserved.
+
+### License Grant
+
+Subject to the terms and conditions of this License Agreement, the copyright holder grants the Licensee a limited, non-transferable, non-exclusive license to use the software and its source code (hereinafter referred to as the "Software").
+
+### Scope of License
+
+The Licensee is authorized to:
+
+1. **Internal Use**: Use the Software within the Licensee's company or organization for internal purposes only.
+2. **Source Code Access**: Access, view, and modify the source code solely for the Licensee's internal use.
+3. **Customization**: Modify and customize the Software to meet the Licensee's internal requirements.
+4. **Private Deployment**: Deploy the Software on servers and devices owned or controlled by the Licensee.
+
+### Restrictions
+
+The Licensee shall **NOT**:
+
+1. **No Distribution**: Distribute, sell, rent, lend, or transfer the Software or any portion thereof to any third party in any form, including but not limited to:
+   - Source code
+   - Compiled binary files
+   - Modified versions
+   - Derivative works
+
+2. **No Commercial Exploitation**: Use the Software for any commercial purposes, including but not limited to:
+   - Providing commercial services to third parties based on the Software
+   - Including the Software as part of a commercial product
+   - Directly or indirectly obtaining commercial benefits through the Software (except for the Licensee's own internal use)
+
+3. **No Sublicensing**: Sublicense or authorize third parties to use the Software.
+
+4. **No Public Release**: Publish the Software or its source code on any public code repositories, open-source platforms, or other public channels.
+
+5. **No Removal of Copyright**: Remove or modify any copyright notices, trademarks, or other proprietary rights statements in the Software.
+
+### Secondary Development and Commercial Authorization
+
+If the Licensee requires any of the following, prior written authorization from the copyright holder must be obtained:
+
+1. Distribute or sell the Software (including modified versions) to third parties
+2. Integrate the Software into a commercial product for external sale
+3. Provide commercial services to third parties based on the Software
+4. Authorize third parties to use the Software
+5. Any other form of commercial exploitation
+
+For authorization inquiries, please contact:
+
+- **Email**: chenchun@virtheart.com
+- **WeChat**: LucskyNew
+- **Website**: hostbox.virtheart.com
+
+### Ownership
+
+All intellectual property rights in the Software, including but not limited to copyrights, trademarks, patents, trade secrets, and other proprietary rights, are owned by the copyright holder. This License Agreement does not transfer any intellectual property rights.
+
+### Disclaimer of Warranties
+
+The Software is provided "AS IS" without warranty of any kind, either express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, and non-infringement. The copyright holder does not warrant that the Software will meet the Licensee's requirements or that its operation will be uninterrupted or error-free.
+
+### Limitation of Liability
+
+In no event shall the copyright holder be liable for any direct, indirect, incidental, special, punitive, or consequential damages, including but not limited to loss of profits, loss of data, or business interruption, even if the copyright holder has been advised of the possibility of such damages.
+
+### Termination
+
+1. This License shall automatically terminate if the Licensee breaches any terms of this License Agreement.
+2. Upon termination, the Licensee must immediately cease using the Software and destroy all copies of the Software and related materials.
+3. Termination of this License Agreement does not affect the copyright holder's right to pursue the Licensee's liability for breach.
+
+### Governing Law
+
+This License Agreement shall be governed by and construed in accordance with the laws of the People's Republic of China. Any disputes arising out of or in connection with this Agreement shall be resolved through amicable negotiation; if negotiation fails, the dispute shall be submitted to the people's court with jurisdiction over the location of the copyright holder.
+
+---
+
+## 联系方式 | Contact Information
+
+如有任何疑问或需要授权，请联系：  
+For any questions or authorization requests, please contact:
+
+**HostBox 授权中心 | HostBox Licensing Center**
+
+- 📧 Email: chenchun@virtheart.com
+- 💬 WeChat | 微信: LucskyNew
+- 🌐 Website | 网站: hostbox.virtheart.com
+
+---
+
+**重要提示 | IMPORTANT NOTICE**
+
+使用本软件即表示您已阅读、理解并同意遵守本许可协议的所有条款和条件。  
+By using this Software, you acknowledge that you have read, understood, and agree to be bound by all terms and conditions of this License Agreement.
+
