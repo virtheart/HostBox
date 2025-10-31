@@ -12,10 +12,10 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       padding: const EdgeInsets.all(20),
@@ -23,7 +23,7 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 标题和保存按钮
-          _buildHeader(),
+          _buildHeader(context),
           const SizedBox(height: 20),
           
           // Provider 选项
@@ -37,7 +37,7 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -46,10 +46,10 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
           children: [
             Text(
               'service_provider_title'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: AppColors.getTextPrimary(context),
               ),
             ),
             const SizedBox(height: 4),
@@ -57,7 +57,7 @@ class ProviderSectionWidget extends GetView<ServiceDetailController> {
               'service_provider_subtitle'.tr,
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary.withValues(alpha: 0.7),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
               ),
             ),
           ],

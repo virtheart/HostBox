@@ -23,15 +23,7 @@ class ProfilePage extends GetView<ProfileController> {
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.1),
-              Colors.white,
-            ],
-            stops: const [0.0, 1],
-          ),
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: Obx(() => controller.isLoading.value
@@ -108,13 +100,15 @@ class ProfilePage extends GetView<ProfileController> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          child: Text(
-            'profile_settings_management'.tr,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-              letterSpacing: -0.3,
+          child: Builder(
+            builder: (context) => Text(
+              'profile_settings_management'.tr,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.getTextPrimary(context),
+                letterSpacing: -0.3,
+              ),
             ),
           ),
         ),

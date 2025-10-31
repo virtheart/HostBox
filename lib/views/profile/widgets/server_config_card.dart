@@ -16,7 +16,7 @@ class ServerConfigCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -50,10 +50,10 @@ class ServerConfigCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'server_config_title'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: AppColors.getTextPrimary(context),
                     ),
                   ),
                 ),
@@ -71,12 +71,13 @@ class ServerConfigCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // 服务器信息
-                  _buildSectionTitle('server_config_info'.tr, AppColors.primary),
+                  _buildSectionTitle(context, 'server_config_info'.tr, AppColors.primary),
                   const SizedBox(height: 12),
                   
                   // IP 地址（全宽）
                   if (userDetail!.serverIp != null)
                     _buildFullWidthItem(
+                      context: context,
                       icon: Icons.computer_rounded,
                       label: 'server_config_ip'.tr,
                       value: userDetail!.serverIp!,
@@ -86,6 +87,7 @@ class ServerConfigCard extends StatelessWidget {
                   // 域名（全宽）
                   if (userDetail!.host != null)
                     _buildFullWidthItem(
+                      context: context,
                       icon: Icons.language_rounded,
                       label: 'server_config_host'.tr,
                       value: userDetail!.host!,
@@ -94,7 +96,7 @@ class ServerConfigCard extends StatelessWidget {
                   
                   // HTTPS 和证书类型（2列网格）
                   const SizedBox(height: 4),
-                  _buildConfigGrid([
+                  _buildConfigGrid(context, [
                     _ConfigItemData(
                       icon: Icons.lock_rounded,
                       label: 'server_config_https'.tr,
@@ -115,6 +117,7 @@ class ServerConfigCard extends StatelessWidget {
                   if (userDetail!.letsEncryptEmail != null) ...[
                     const SizedBox(height: 4),
                     _buildFullWidthItem(
+                      context: context,
                       icon: Icons.email_rounded,
                       label: 'server_config_letsencrypt_email'.tr,
                       value: userDetail!.letsEncryptEmail!,
@@ -125,11 +128,11 @@ class ServerConfigCard extends StatelessWidget {
                   const SizedBox(height: 20),
                   
                   // 系统设置
-                  _buildSectionTitle('server_config_cleanup'.tr, AppColors.orange),
+                  _buildSectionTitle(context, 'server_config_cleanup'.tr, AppColors.orange),
                   const SizedBox(height: 12),
                   
                   // 所有清理设置使用2列网格
-                  _buildConfigGrid([
+                  _buildConfigGrid(context, [
                     _ConfigItemData(
                       icon: Icons.cleaning_services_rounded,
                       label: 'server_config_docker_cleanup'.tr,
@@ -178,14 +181,14 @@ class ServerConfigCard extends StatelessWidget {
                     Icon(
                       Icons.cloud_off_rounded,
                       size: 48,
-                      color: AppColors.textSecondary.withValues(alpha: 0.3),
+                      color: AppColors.getTextSecondary(context).withValues(alpha: 0.3),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'server_config_no_data'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.textSecondary,
+                        color: AppColors.getTextSecondary(context),
                       ),
                     ),
                   ],
@@ -197,7 +200,7 @@ class ServerConfigCard extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title, Color color) {
+  Widget _buildSectionTitle(BuildContext context, String title, Color color) {
     return Row(
       children: [
         Container(
@@ -211,10 +214,10 @@ class ServerConfigCard extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: AppColors.getTextPrimary(context),
           ),
         ),
       ],
@@ -222,6 +225,7 @@ class ServerConfigCard extends StatelessWidget {
   }
 
   Widget _buildFullWidthItem({
+    required BuildContext context,
     required IconData icon,
     required String label,
     required String value,
@@ -231,7 +235,7 @@ class ServerConfigCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: AppColors.getBackground(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: color.withValues(alpha: 0.15),
@@ -260,18 +264,18 @@ class ServerConfigCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: AppColors.getTextSecondary(context),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: AppColors.getTextPrimary(context),
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -284,25 +288,25 @@ class ServerConfigCard extends StatelessWidget {
     );
   }
 
-  Widget _buildConfigGrid(List<_ConfigItemData> items) {
+  Widget _buildConfigGrid(BuildContext context, List<_ConfigItemData> items) {
     return LayoutBuilder(
-      builder: (context, constraints) {
+      builder: (builderContext, constraints) {
         final itemWidth = (constraints.maxWidth - 8) / 2;
         return Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: items.map((item) => _buildCompactConfigItem(item, itemWidth)).toList(),
+          children: items.map((item) => _buildCompactConfigItem(context, item, itemWidth)).toList(),
         );
       },
     );
   }
 
-  Widget _buildCompactConfigItem(_ConfigItemData data, double width) {
+  Widget _buildCompactConfigItem(BuildContext context, _ConfigItemData data, double width) {
     return Container(
       width: width,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: AppColors.getBackground(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: data.color.withValues(alpha: 0.15),
@@ -331,9 +335,9 @@ class ServerConfigCard extends StatelessWidget {
               children: [
                 Text(
                   data.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: AppColors.getTextSecondary(context),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -344,7 +348,7 @@ class ServerConfigCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: data.valueColor ?? AppColors.textPrimary,
+                    color: data.valueColor ?? AppColors.getTextPrimary(context),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

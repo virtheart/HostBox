@@ -1,0 +1,5 @@
+storePassword=你的密钥库密码
+keyPassword=你的密钥密码
+keyAlias=upload
+storeFile=你的密钥库文件路径（例如：E:/upload-keystore.jks 或 /Users/yourname/upload-keystore.jks）
+

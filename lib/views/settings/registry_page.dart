@@ -12,19 +12,26 @@ class RegistryPage extends StatelessWidget {
     final controller = Get.put(RegistryController());
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('settings_registry'.tr),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => controller.showAddRegistryDialog(context),
-            tooltip: 'registry_add'.tr,
-          ),
-        ],
-      ),
-      body: Obx(() {
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
+        ),
+        child: Column(
+          children: [
+            AppBar(
+              title: Text('settings_registry'.tr),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () => controller.showAddRegistryDialog(context),
+                  tooltip: 'registry_add'.tr,
+                ),
+              ],
+            ),
+            Expanded(
+              child: Obx(() {
         if (controller.isLoading.value) {
           return const Center(
             child: CircularProgressIndicator(),
@@ -44,12 +51,16 @@ class RegistryPage extends StatelessWidget {
               final registry = controller.registries[index];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: _buildRegistryCard(registry, controller),
+                child: _buildRegistryCard(context, registry, controller),
               );
             },
           ),
         );
       }),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -64,22 +75,22 @@ class RegistryPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.05),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.05),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.inventory_2,
                 size: 64,
-                color: AppColors.textSecondary.withValues(alpha: 0.5),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.5),
               ),
             ),
             const SizedBox(height: 24),
             Text(
               'registry_empty_title'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: AppColors.getTextPrimary(context),
               ),
             ),
             const SizedBox(height: 12),
@@ -88,7 +99,7 @@ class RegistryPage extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary.withValues(alpha: 0.7),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
                 height: 1.5,
               ),
             ),
@@ -121,6 +132,7 @@ class RegistryPage extends StatelessWidget {
 
   /// 构建镜像仓库卡片
   Widget _buildRegistryCard(
+    BuildContext context,
     Map<String, dynamic> registry,
     RegistryController controller,
   ) {
@@ -132,10 +144,10 @@ class RegistryPage extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Padding(
@@ -164,10 +176,10 @@ class RegistryPage extends StatelessWidget {
                     children: [
                       Text(
                         registryName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: AppColors.getTextPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -210,12 +222,14 @@ class RegistryPage extends StatelessWidget {
             const Divider(),
             const SizedBox(height: 8),
             _buildInfoRow(
+              context: context,
               icon: Icons.link,
               label: 'registry_url'.tr,
               value: registryUrl,
             ),
             const SizedBox(height: 8),
             _buildInfoRow(
+              context: context,
               icon: Icons.person,
               label: 'registry_username'.tr,
               value: username,
@@ -223,6 +237,7 @@ class RegistryPage extends StatelessWidget {
             if (imagePrefix != null && imagePrefix.isNotEmpty) ...[
               const SizedBox(height: 8),
               _buildInfoRow(
+                context: context,
                 icon: Icons.image,
                 label: 'registry_image_prefix'.tr,
                 value: imagePrefix,
@@ -236,6 +251,7 @@ class RegistryPage extends StatelessWidget {
 
   /// 构建信息行
   Widget _buildInfoRow({
+    required BuildContext context,
     required IconData icon,
     required String label,
     required String value,
@@ -246,7 +262,7 @@ class RegistryPage extends StatelessWidget {
         Icon(
           icon,
           size: 16,
-          color: AppColors.textSecondary,
+          color: AppColors.getTextSecondary(context),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -257,14 +273,14 @@ class RegistryPage extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.textSecondary.withValues(alpha: 0.7),
+                  color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
                 ),
               ),
               Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textPrimary,
+                  color: AppColors.getTextPrimary(context),
                   fontWeight: FontWeight.w500,
                 ),
               ),

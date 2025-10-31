@@ -76,15 +76,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.1),
-              Colors.white,
-            ],
-            stops: const [0.0, 1],
-          ),
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: Column(
@@ -97,10 +89,10 @@ class _DatabasesPageState extends State<DatabasesPage> {
                   children: [
                     Text(
                       'databases_title'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: AppColors.getTextPrimary(context),
                       ),
                     ),
                     Container(

@@ -19,21 +19,13 @@ class ProjectsPage extends GetView<ProjectsController> {
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.1),
-              Colors.white,
-            ],
-            stops: const [0.0, 1],
-          ),
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: Column(
             children: [
               // 页面头部
-              _buildHeader(),
+              _buildHeader(context),
               const SizedBox(height: 20),
               
               // 项目宫格
@@ -63,10 +55,10 @@ class ProjectsPage extends GetView<ProjectsController> {
                                 itemCount: controller.projects.length,
                                 itemBuilder: (context, index) {
                                   return AnimatedListItem(
-                                    index: index,
-                                    animation: controller.animationController,
-                                    maxAnimatedItems: 6,
-                                    child: _buildProjectCard(controller.projects[index], index),
+                                  index: index,
+                                  animation: controller.animationController,
+                                  maxAnimatedItems: 6,
+                                  child: _buildProjectCard(context, controller.projects[index], index),
                                   );
                                 },
                               ),
@@ -80,7 +72,7 @@ class ProjectsPage extends GetView<ProjectsController> {
   }
   
   /// 构建页面头部
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(
@@ -96,19 +88,19 @@ class ProjectsPage extends GetView<ProjectsController> {
                 children: [
                   Text(
                     'projects_title'.tr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: AppColors.getTextPrimary(context),
                       letterSpacing: -0.5,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Obx(() => Text(
                     'projects_count'.trParams({'count': '${controller.projects.length}'}),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textSecondary,
+                      color: AppColors.getTextSecondary(context),
                     ),
                   )),
                 ],
@@ -170,7 +162,7 @@ class ProjectsPage extends GetView<ProjectsController> {
   }
   
   /// 构建项目卡片
-  Widget _buildProjectCard(ProjectModel project, int index) {
+  Widget _buildProjectCard(BuildContext context, ProjectModel project, int index) {
     // 计算服务总数（包括应用、Compose和数据库）
     int runningServices = 0;
     int totalDatabases = 0;
@@ -216,7 +208,7 @@ class ProjectsPage extends GetView<ProjectsController> {
     
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -301,10 +293,10 @@ class ProjectsPage extends GetView<ProjectsController> {
                         children: [
                           Text(
                             project.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: AppColors.getTextPrimary(context),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -315,7 +307,7 @@ class ProjectsPage extends GetView<ProjectsController> {
                               project.description!,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.textSecondary.withValues(alpha: 0.8),
+                                color: AppColors.getTextSecondary(context).withValues(alpha: 0.8),
                                 height: 1.3,
                               ),
                               maxLines: 2,

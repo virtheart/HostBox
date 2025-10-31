@@ -22,7 +22,7 @@ class SwarmNodeCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -70,10 +70,10 @@ class SwarmNodeCard extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   node.hostname,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
+                                    color: AppColors.getTextPrimary(context),
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),

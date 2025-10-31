@@ -9,115 +9,125 @@ class GitProvidersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          onPressed: () => Get.back(),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
         ),
-        title: Text(
-          'settings_git'.tr,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 提示信息
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.geekblue.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.geekblue.withValues(alpha: 0.3),
+            AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+                onPressed: () => Get.back(),
+              ),
+              title: Text(
+                'settings_git'.tr,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.getTextPrimary(context),
                 ),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: AppColors.geekblue,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'git_providers_description'.tr,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textPrimary.withValues(alpha: 0.85),
-                        height: 1.5,
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 提示信息
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.geekblue.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.geekblue.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: AppColors.geekblue,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'git_providers_description'.tr,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.getTextPrimary(context).withValues(alpha: 0.85),
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            
-            // Git Providers 列表
-            _buildProviderSection(
-              icon: Icons.code,
-              title: 'GitHub',
-              description: 'git_provider_github_desc'.tr,
-              color: AppColors.textPrimary,
-              onAdd: () {
-                Get.snackbar(
-                  'common_info'.tr,
-                  'git_provider_coming_soon'.tr,
-                  snackPosition: SnackPosition.TOP,
-                  backgroundColor: AppColors.geekblue.withValues(alpha: 0.1),
-                  colorText: AppColors.geekblue,
-                );
-              },
-            ),
+                    const SizedBox(height: 24),
+                    
+                    // Git Providers 列表
+                    _buildProviderSection(
+                      context: context,
+                      icon: Icons.code,
+                      title: 'GitHub',
+                      description: 'git_provider_github_desc'.tr,
+                      color: AppColors.textPrimary,
+                      onAdd: () {
+                        Get.snackbar(
+                          'common_info'.tr,
+                          'git_provider_coming_soon'.tr,
+                          snackPosition: SnackPosition.TOP,
+                          backgroundColor: AppColors.geekblue.withValues(alpha: 0.1),
+                          colorText: AppColors.geekblue,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    _buildProviderSection(
+                      context: context,
+                      icon: Icons.code_outlined,
+                      title: 'GitLab',
+                      description: 'git_provider_gitlab_desc'.tr,
+                      color: AppColors.volcano,
+                      onAdd: () {
+                        Get.snackbar(
+                          'common_info'.tr,
+                          'git_provider_coming_soon'.tr,
+                          snackPosition: SnackPosition.TOP,
+                          backgroundColor: AppColors.geekblue.withValues(alpha: 0.1),
+                          colorText: AppColors.geekblue,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    _buildProviderSection(
+                      context: context,
+                      icon: Icons.cloud_outlined,
+                      title: 'Bitbucket',
+                      description: 'git_provider_bitbucket_desc'.tr,
+                      color: AppColors.geekblue,
+                      onAdd: () {
+                        Get.snackbar(
+                          'common_info'.tr,
+                          'git_provider_coming_soon'.tr,
+                          snackPosition: SnackPosition.TOP,
+                          backgroundColor: AppColors.geekblue.withValues(alpha: 0.1),
+                          colorText: AppColors.geekblue,
+                        );
+                      },
+                    ),
             const SizedBox(height: 16),
             
             _buildProviderSection(
-              icon: Icons.code_outlined,
-              title: 'GitLab',
-              description: 'git_provider_gitlab_desc'.tr,
-              color: AppColors.volcano,
-              onAdd: () {
-                Get.snackbar(
-                  'common_info'.tr,
-                  'git_provider_coming_soon'.tr,
-                  snackPosition: SnackPosition.TOP,
-                  backgroundColor: AppColors.geekblue.withValues(alpha: 0.1),
-                  colorText: AppColors.geekblue,
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            
-            _buildProviderSection(
-              icon: Icons.cloud_outlined,
-              title: 'Bitbucket',
-              description: 'git_provider_bitbucket_desc'.tr,
-              color: AppColors.geekblue,
-              onAdd: () {
-                Get.snackbar(
-                  'common_info'.tr,
-                  'git_provider_coming_soon'.tr,
-                  snackPosition: SnackPosition.TOP,
-                  backgroundColor: AppColors.geekblue.withValues(alpha: 0.1),
-                  colorText: AppColors.geekblue,
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            
-            _buildProviderSection(
+              context: context,
               icon: Icons.cloud_circle_outlined,
               title: 'Gitea',
               description: 'git_provider_gitea_desc'.tr,
@@ -134,12 +144,17 @@ class GitProvidersPage extends StatelessWidget {
             ),
           ],
         ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   /// 构建 Provider 配置区域
   Widget _buildProviderSection({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String description,
@@ -148,7 +163,7 @@ class GitProvidersPage extends StatelessWidget {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -186,10 +201,10 @@ class GitProvidersPage extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: AppColors.getTextPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -197,7 +212,7 @@ class GitProvidersPage extends StatelessWidget {
                         description,
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary.withValues(alpha: 0.7),
+                          color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
                         ),
                       ),
                     ],
@@ -206,7 +221,7 @@ class GitProvidersPage extends StatelessWidget {
                 Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: AppColors.textSecondary.withValues(alpha: 0.5),
+                  color: AppColors.getTextSecondary(context).withValues(alpha: 0.5),
                 ),
               ],
             ),

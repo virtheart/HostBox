@@ -1,4 +1,4 @@
-package com.virtheart.dokploy
+package com.virtheart.hostbox
 
 import io.flutter.embedding.android.FlutterActivity
 

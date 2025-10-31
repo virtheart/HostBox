@@ -33,7 +33,7 @@ class DatabaseCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -98,10 +98,10 @@ class DatabaseCard extends StatelessWidget {
                         children: [
                           Text(
                             name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: AppColors.getTextPrimary(context),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -109,7 +109,7 @@ class DatabaseCard extends StatelessWidget {
                             instance,
                             style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textSecondary.withValues(alpha: 0.8),
+                              color: AppColors.getTextSecondary(context).withValues(alpha: 0.8),
                             ),
                           ),
                         ],
@@ -189,10 +189,12 @@ class DatabaseCard extends StatelessWidget {
             color: AppColors.textSecondary.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(
-            icon,
-            size: 18,
-            color: AppColors.textSecondary,
+          child: Builder(
+            builder: (context) => Icon(
+              icon,
+              size: 18,
+              color: AppColors.getTextSecondary(context),
+            ),
           ),
         ),
       ),

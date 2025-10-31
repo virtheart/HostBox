@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_colors.dart';
+import '../../widgets/common/settings_page_header.dart';
 import 'about_controller.dart';
 
 /// 关于页面
@@ -13,57 +14,52 @@ class AboutPage extends StatelessWidget {
     final controller = Get.put(AboutController());
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('settings_about'.tr),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-      ),
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.05),
-              Colors.white,
-            ],
-          ),
+          gradient: AppColors.getBackgroundGradient(context),
         ),
-        child: Obx(() {
-          if (controller.isLoading.value) {
-            return const Center(child: CircularProgressIndicator());
-          }
+        child: Column(
+          children: [
+            SettingsPageHeader(title: 'settings_about'.tr),
+            Expanded(
+              child: Obx(() {
+                if (controller.isLoading.value) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // Logo 和版本信息
-              _buildLogoSection(controller),
-              const SizedBox(height: 32),
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // Logo 和版本信息
+                    _buildLogoSection(context, controller),
+                    const SizedBox(height: 32),
 
-              // 版本信息卡片
-              _buildVersionCard(controller),
-              const SizedBox(height: 16),
+                    // 版本信息卡片
+                    _buildVersionCard(context, controller),
+                    const SizedBox(height: 16),
 
-              // 项目信息
-              _buildProjectInfoCard(),
-              const SizedBox(height: 16),
+                    // 项目信息
+                    _buildProjectInfoCard(context),
+                    const SizedBox(height: 16),
 
-              // 链接
-              _buildLinksCard(),
-              const SizedBox(height: 16),
+                    // 链接
+                    _buildLinksCard(context),
+                    const SizedBox(height: 16),
 
-              // 许可证
-              _buildLicenseCard(),
-            ],
-          );
-        }),
+                    // 许可证
+                    _buildLicenseCard(context),
+                  ],
+                );
+              }),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   /// 构建 Logo 部分
-  Widget _buildLogoSection(AboutController controller) {
+  Widget _buildLogoSection(BuildContext context, AboutController controller) {
     return Column(
       children: [
         Container(
@@ -87,12 +83,12 @@ class AboutPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        const Text(
-          'Dokploy',
+        Text(
+          'HostBox',
           style: TextStyle(
             fontSize: 32,
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: AppColors.getTextPrimary(context),
             letterSpacing: -0.5,
           ),
         ),
@@ -105,7 +101,7 @@ class AboutPage extends StatelessWidget {
           }),
           style: TextStyle(
             fontSize: 16,
-            color: AppColors.textSecondary.withValues(alpha: 0.8),
+            color: AppColors.getTextSecondary(context).withValues(alpha: 0.8),
           ),
         )),
       ],
@@ -113,14 +109,14 @@ class AboutPage extends StatelessWidget {
   }
 
   /// 构建版本信息卡片
-  Widget _buildVersionCard(AboutController controller) {
+  Widget _buildVersionCard(BuildContext context, AboutController controller) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Column(
@@ -194,14 +190,14 @@ class AboutPage extends StatelessWidget {
   }
 
   /// 构建项目信息卡片
-  Widget _buildProjectInfoCard() {
+  Widget _buildProjectInfoCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Column(
@@ -209,10 +205,10 @@ class AboutPage extends StatelessWidget {
         children: [
           Text(
             'about_project_info'.tr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: AppColors.getTextPrimary(context),
             ),
           ),
           const SizedBox(height: 16),
@@ -220,7 +216,7 @@ class AboutPage extends StatelessWidget {
             'about_project_desc'.tr,
             style: TextStyle(
               fontSize: 14,
-              color: AppColors.textSecondary.withValues(alpha: 0.9),
+              color: AppColors.getTextSecondary(context).withValues(alpha: 0.9),
               height: 1.6,
             ),
           ),
@@ -230,14 +226,14 @@ class AboutPage extends StatelessWidget {
   }
 
   /// 构建链接卡片
-  Widget _buildLinksCard() {
+  Widget _buildLinksCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Column(
@@ -245,10 +241,10 @@ class AboutPage extends StatelessWidget {
         children: [
           Text(
             'about_links'.tr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: AppColors.getTextPrimary(context),
             ),
           ),
           const SizedBox(height: 16),
@@ -281,14 +277,14 @@ class AboutPage extends StatelessWidget {
   }
 
   /// 构建许可证卡片
-  Widget _buildLicenseCard() {
+  Widget _buildLicenseCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Column(
@@ -296,10 +292,10 @@ class AboutPage extends StatelessWidget {
         children: [
           Text(
             'about_license'.tr,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: AppColors.getTextPrimary(context),
             ),
           ),
           const SizedBox(height: 12),
@@ -307,7 +303,7 @@ class AboutPage extends StatelessWidget {
             'about_license_desc'.tr,
             style: TextStyle(
               fontSize: 14,
-              color: AppColors.textSecondary.withValues(alpha: 0.9),
+              color: AppColors.getTextSecondary(context).withValues(alpha: 0.9),
               height: 1.6,
             ),
           ),
@@ -345,20 +341,24 @@ class AboutPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary.withValues(alpha: 0.8),
+              Builder(
+                builder: (context) => Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.getTextSecondary(context).withValues(alpha: 0.8),
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+              Builder(
+                builder: (context) => Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.getTextPrimary(context),
+                  ),
                 ),
               ),
             ],
@@ -389,18 +389,22 @@ class AboutPage extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: AppColors.textPrimary,
+              child: Builder(
+                builder: (context) => Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: AppColors.getTextPrimary(context),
+                  ),
                 ),
               ),
             ),
-            Icon(
-              Icons.open_in_new,
-              size: 16,
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
+            Builder(
+              builder: (context) => Icon(
+                Icons.open_in_new,
+                size: 16,
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.5),
+              ),
             ),
           ],
         ),

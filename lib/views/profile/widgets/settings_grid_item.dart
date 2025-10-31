@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../config/app_colors.dart';
 
 /// 宫格设置项卡片
 class SettingsGridItem extends StatelessWidget {
@@ -24,14 +25,14 @@ class SettingsGridItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.getSurface(context),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 2),
-              ),
+                ),
             ],
           ),
           child: Column(
@@ -60,10 +61,10 @@ class SettingsGridItem extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF262626),
+                    color: AppColors.getTextPrimary(context),
                     height: 1.3,
                   ),
                 ),

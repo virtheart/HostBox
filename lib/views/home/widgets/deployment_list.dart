@@ -27,10 +27,10 @@ class DeploymentList extends StatelessWidget {
           children: [
             Text(
               'home_recent_deployments'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: AppColors.getTextPrimary(context),
               ),
             ),
             TextButton(
@@ -77,23 +77,23 @@ class _EmptyState extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Center(
         child: Column(
           children: [
-            const Icon(
+            Icon(
               Icons.inbox_outlined,
               size: 48,
-              color: AppColors.textSecondary,
+              color: AppColors.getTextSecondary(context),
             ),
             const SizedBox(height: 12),
             Text(
               'home_no_deployments'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                color: AppColors.getTextSecondary(context),
               ),
             ),
           ],

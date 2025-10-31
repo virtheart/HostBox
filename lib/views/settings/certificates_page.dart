@@ -12,19 +12,26 @@ class CertificatesPage extends StatelessWidget {
     final controller = Get.put(CertificatesController());
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('settings_certificates'.tr),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => controller.showAddCertificateDialog(context),
-            tooltip: 'certificate_add'.tr,
-          ),
-        ],
-      ),
-      body: Obx(() {
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
+        ),
+        child: Column(
+          children: [
+            AppBar(
+              title: Text('settings_certificates'.tr),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () => controller.showAddCertificateDialog(context),
+                  tooltip: 'certificate_add'.tr,
+                ),
+              ],
+            ),
+            Expanded(
+              child: Obx(() {
         if (controller.isLoading.value) {
           return const Center(
             child: CircularProgressIndicator(),
@@ -44,12 +51,16 @@ class CertificatesPage extends StatelessWidget {
               final certificate = controller.certificates[index];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: _buildCertificateCard(certificate, controller),
+                child: _buildCertificateCard(context, certificate, controller),
               );
             },
           ),
         );
       }),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -64,22 +75,22 @@ class CertificatesPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.05),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.05),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.verified_user,
                 size: 64,
-                color: AppColors.textSecondary.withValues(alpha: 0.5),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.5),
               ),
             ),
             const SizedBox(height: 24),
             Text(
               'certificate_empty_title'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: AppColors.getTextPrimary(context),
               ),
             ),
             const SizedBox(height: 12),
@@ -88,7 +99,7 @@ class CertificatesPage extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary.withValues(alpha: 0.7),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
                 height: 1.5,
               ),
             ),
@@ -121,6 +132,7 @@ class CertificatesPage extends StatelessWidget {
 
   /// 构建证书卡片
   Widget _buildCertificateCard(
+    BuildContext context,
     dynamic certificate,
     CertificatesController controller,
   ) {
@@ -130,10 +142,10 @@ class CertificatesPage extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Padding(
@@ -162,10 +174,10 @@ class CertificatesPage extends StatelessWidget {
                     children: [
                       Text(
                         name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: AppColors.getTextPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -196,7 +208,7 @@ class CertificatesPage extends StatelessWidget {
                               'certificate_server'.trParams({'id': serverId.substring(0, 8)}),
                               style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondary.withValues(alpha: 0.7),
+                                color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
                               ),
                             ),
                           ],

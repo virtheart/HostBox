@@ -1,10 +1,10 @@
-# Dokploy Mobile
+# HostBox Mobile
 
-一款基于 Flutter 开发的 Dokploy 移动端管理应用，让您随时随地管理和监控您的 Dokploy 部署。
+一款基于 Flutter 开发的服务器管理移动端应用，让您随时随地管理和监控您的服务器、建站和域名。
 
 ## 📱 产品简介
 
-Dokploy Mobile 是 Dokploy 平台的官方移动客户端，为您提供便捷的移动端部署管理体验。通过移动设备，您可以轻松管理应用程序、数据库、容器、域名等资源，实时监控部署状态，执行部署操作，随时随地掌控您的云基础设施。
+HostBox 是一款基于 Docker 容器的移动端服务器管理平台，为您提供便捷的建站和部署管理体验。通过移动设备，您可以轻松管理应用程序、数据库、容器、域名等资源，实时监控部署状态，执行部署操作，随时随地掌控您的云基础设施。
 
 ## ✨ 主要功能
 
@@ -46,10 +46,10 @@ flutter pub get
 cp .env.example .env
 ```
 
-2. 编辑 `.env` 文件，填入您的 Dokploy API 配置：
+2. 编辑 `.env` 文件，填入您的 HostBox API 配置：
 ```env
-DOKPLOY_API_URL=https://panel.virtheart.com/api
-DOKPLOY_API_KEY=your_api_key_here
+API_URL=https://your-server.com/api
+API_KEY=your_api_key_here
 ```
 
 > ⚠️ **重要提示**：请确保您的 `.env` 文件已添加到 `.gitignore` 中，避免泄露 API 密钥。
@@ -83,13 +83,11 @@ flutter build ios --release
 
 ## 📖 API 文档
 
-本项目基于 Dokploy API，完整的 API 文档可参考：
-- [Dokploy API 文档](https://dokploy.apifox.cn/)
-- [Dokploy 官方文档](https://docs.dokploy.com/docs/api)
+本项目基于 Dokploy API 开发，支持完整的服务器管理和容器部署功能。
 
 ## 🔑 API 密钥获取
 
-1. 登录您的 Dokploy 控制面板
+1. 登录您的服务器控制面板
 2. 前往设置页面
 3. 生成或复制您的 API 密钥
 4. 将 API 密钥配置到 `.env` 文件中
@@ -130,5 +128,5 @@ lib/
 
 ---
 
-**Dokploy Mobile** - 让部署管理更简单 📱✨
+**HostBox** - 让服务器管理和建站更简单 📱✨
 

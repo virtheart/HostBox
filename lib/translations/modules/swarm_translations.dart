@@ -77,7 +77,7 @@ class SwarmTranslations {
       'cluster_command_generated': '命令已生成',
       'cluster_command_generate_failed': '命令生成失败',
       'cluster_command_copied': '命令已复制到剪贴板',
-      'cluster_api_not_available': '该功能暂不可用，请检查 Dokploy 版本或 Swarm 配置',
+      'cluster_api_not_available': '该功能暂不可用，请检查服务器版本或 Swarm 配置',
       
       // 添加节点对话框
       'swarm_add_node_title': '添加集群节点',
@@ -197,7 +197,7 @@ class SwarmTranslations {
       'cluster_command_generated': 'Command generated successfully',
       'cluster_command_generate_failed': 'Failed to generate command',
       'cluster_command_copied': 'Command copied to clipboard',
-      'cluster_api_not_available': 'This feature is not available. Please check Dokploy version or Swarm configuration',
+      'cluster_api_not_available': 'This feature is not available. Please check server version or Swarm configuration',
       
       // Add node dialog
       'swarm_add_node_title': 'Add Cluster Node',

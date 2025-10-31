@@ -19,15 +19,7 @@ class MonitorPage extends GetView<MonitorController> {
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.1),
-              Colors.white,
-            ],
-            stops: const [0.0, 1],
-          ),
+          gradient: AppColors.getBackgroundGradient(context),
         ),
         child: SafeArea(
           child: Column(
@@ -40,10 +32,10 @@ class MonitorPage extends GetView<MonitorController> {
                     Expanded(
                       child: Text(
                         'monitor_title'.tr,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: AppColors.getTextPrimary(context),
                         ),
                       ),
                     ),
@@ -54,7 +46,7 @@ class MonitorPage extends GetView<MonitorController> {
               // Tab 栏 - 现代化设计
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                child: Obx(() => _buildModernTabBar()),
+                child: _buildModernTabBar(),
               ),
               
               // Tab 内容 - 带动画
@@ -98,114 +90,121 @@ class MonitorPage extends GetView<MonitorController> {
 
   /// 构建现代化的 Tab 栏
   Widget _buildModernTabBar() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.textSecondary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildTabItem(
-              index: 0,
-              icon: Icons.monitor_outlined,
-              activeIcon: Icons.monitor,
-              label: 'swarm_tab_server'.tr,
+    return Builder(
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.getTextSecondary(context).withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _buildTabItem(
+                context: context,
+                index: 0,
+                icon: Icons.monitor_outlined,
+                activeIcon: Icons.monitor,
+                label: 'swarm_tab_server'.tr,
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _buildTabItem(
-              index: 1,
-              icon: Icons.cloud_outlined,
-              activeIcon: Icons.cloud,
-              label: 'swarm_tab_cluster'.tr,
+            const SizedBox(width: 4),
+            Expanded(
+              child: _buildTabItem(
+                context: context,
+                index: 1,
+                icon: Icons.cloud_outlined,
+                activeIcon: Icons.cloud,
+                label: 'swarm_tab_cluster'.tr,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   /// 构建单个 Tab 项
   Widget _buildTabItem({
+    required BuildContext context,
     required int index,
     required IconData icon,
     required IconData activeIcon,
     required String label,
   }) {
-    final isActive = controller.currentTabIndex.value == index;
-    
-    return GestureDetector(
-      onTap: () => controller.changePage(index),
-      child: TweenAnimationBuilder<double>(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeInOut,
-        tween: Tween(begin: 1.0, end: isActive ? 1.0 : 0.95),
-        builder: (context, scale, child) {
-          return Transform.scale(
-            scale: scale,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-              decoration: BoxDecoration(
-                color: isActive ? Colors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: isActive
-                    ? [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.15),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    transitionBuilder: (child, animation) {
-                      return ScaleTransition(
-                        scale: animation,
-                        child: FadeTransition(
-                          opacity: animation,
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Icon(
-                      isActive ? activeIcon : icon,
-                      key: ValueKey(isActive),
-                      size: 20,
-                      color: isActive ? AppColors.primary : AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: AnimatedDefaultTextStyle(
+    return Obx(() {
+      final isActive = controller.currentTabIndex.value == index;
+      
+      return GestureDetector(
+        onTap: () => controller.changePage(index),
+        child: TweenAnimationBuilder<double>(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          tween: Tween(begin: 1.0, end: isActive ? 1.0 : 0.95),
+          builder: (builderContext, scale, child) {
+            return Transform.scale(
+              scale: scale,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: isActive ? AppColors.getSurface(context) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: isActive
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.15),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeInOut,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                        color: isActive ? AppColors.primary : AppColors.textSecondary,
-                      ),
-                      child: Text(
-                        label,
-                        overflow: TextOverflow.ellipsis,
+                      transitionBuilder: (child, animation) {
+                        return ScaleTransition(
+                          scale: animation,
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Icon(
+                        isActive ? activeIcon : icon,
+                        key: ValueKey(isActive),
+                        size: 20,
+                        color: isActive ? AppColors.primary : AppColors.getTextSecondary(context),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeInOut,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                          color: isActive ? AppColors.primary : AppColors.getTextSecondary(context),
+                        ),
+                        child: Text(
+                          label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
-      ),
-    );
+            );
+          },
+        ),
+      );
+    });
   }
 }

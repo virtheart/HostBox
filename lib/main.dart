@@ -55,12 +55,12 @@ Future<void> main() async {
     SystemUiMode.edgeToEdge,
   );
 
-  runApp(const DokployMobileApp());
+  runApp(const HostBoxApp());
 }
 
-/// Dokploy Mobile 应用
-class DokployMobileApp extends StatelessWidget {
-  const DokployMobileApp({super.key});
+/// HostBox 应用
+class HostBoxApp extends StatelessWidget {
+  const HostBoxApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +76,7 @@ class DokployMobileApp extends StatelessWidget {
     Get.lazyPut(() => RegistryService());
     
     return GetMaterialApp(
-      title: 'Dokploy Mobile',
+      title: 'HostBox',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

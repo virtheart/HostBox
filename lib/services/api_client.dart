@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-/// Dokploy API 客户端
+/// HostBox API 客户端
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   late final Dio _dio;

@@ -22,7 +22,7 @@ class SettingsService extends GetxService {
     }
   }
 
-  /// 获取 Dokploy 版本
+  /// 获取服务器版本
   Future<String> getDokployVersion() async {
     try {
       final response = await _apiClient.get('/settings.getDokployVersion');

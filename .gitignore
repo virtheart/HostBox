@@ -36,6 +36,11 @@ migrate_working_dir/
 # Environment variables
 .env
 
+# Signing keys (DO NOT COMMIT!)
+/android/key.properties
+*.jks
+*.keystore
+
 # Symbolication related
 app.*.symbols
 

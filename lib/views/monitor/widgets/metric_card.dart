@@ -26,7 +26,7 @@ class MetricCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -73,9 +73,9 @@ class MetricCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.textSecondary,
+                        color: AppColors.getTextSecondary(context),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -114,7 +114,7 @@ class MetricCard extends StatelessWidget {
                   '${(progress * 100).toInt()}% ${'status_in_use'.tr}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary.withValues(alpha: 0.7),
+                    color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
                   ),
                 ),
                 Container(

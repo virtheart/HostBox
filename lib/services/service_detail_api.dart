@@ -419,7 +419,7 @@ class ServiceDetailApi {
     }
   }
 
-  /// 获取 Dokploy 版本
+  /// 获取服务器版本
   /// GET /settings.getDokployVersion
   Future<String?> getDokployVersion() async {
     try {

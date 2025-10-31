@@ -2,7 +2,7 @@
 class CommonTranslations {
   static const Map<String, String> zhCN = {
     // 通用
-    'app_name': 'Dokploy Mobile',
+    'app_name': 'HostBox',
     'loading': '加载中...',
     'refresh': '刷新',
     'cancel': '取消',
@@ -78,7 +78,7 @@ class CommonTranslations {
   
   static const Map<String, String> enUS = {
     // Common
-    'app_name': 'Dokploy Mobile',
+    'app_name': 'HostBox',
     'loading': 'Loading...',
     'refresh': 'Refresh',
     'cancel': 'Cancel',

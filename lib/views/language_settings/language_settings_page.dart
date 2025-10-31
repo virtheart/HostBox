@@ -12,14 +12,30 @@ class LanguageSettingsPage extends StatelessWidget {
     final LanguageController controller = Get.find<LanguageController>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text('language_title'.tr),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
+        ),
+        child: Column(
+          children: [
+            AppBar(
+              title: Text('language_title'.tr),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+            ),
+            Expanded(
+              child: _buildBody(controller),
+            ),
+          ],
+        ),
       ),
-      body: ListView(
+    );
+  }
+
+  Widget _buildBody(LanguageController controller) {
+    return Builder(
+      builder: (context) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // 当前语言显示
@@ -107,10 +123,10 @@ class LanguageSettingsPage extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             child: Text(
               'language_select'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: AppColors.getTextPrimary(context),
               ),
             ),
           ),
@@ -119,7 +135,7 @@ class LanguageSettingsPage extends StatelessWidget {
           // 语言选项列表
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.getSurface(context),
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
@@ -189,7 +205,7 @@ class LanguageSettingsPage extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                      color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                                      color: isSelected ? AppColors.primary : AppColors.getTextPrimary(context),
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -199,7 +215,7 @@ class LanguageSettingsPage extends StatelessWidget {
                                       fontSize: 13,
                                       color: isSelected
                                           ? AppColors.primary.withValues(alpha: 0.7)
-                                          : AppColors.textSecondary,
+                                          : AppColors.getTextSecondary(context),
                                     ),
                                   ),
                                 ],

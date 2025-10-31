@@ -21,21 +21,19 @@ class AppColors {
   static const Color gold = Color(0xFFFAAD14);
   static const Color lime = Color(0xFFA0D911);
 
-  // 中性色
+  // 中性色 - 亮色主题
   static const Color background = Color(0xFFF5F5F5);
-  static const Color backgroundDark = Color(0xFF1A1A1A);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceDark = Color(0xFF2A2A2A);
-
-  // 文本颜色
   static const Color textPrimary = Color(0xFF262626);
   static const Color textSecondary = Color(0xFF8C8C8C);
   static const Color textDisabled = Color(0xFFBFBFBF);
+  static const Color border = Color(0xFFD9D9D9);
+
+  // 中性色 - 暗色主题
+  static const Color backgroundDark = Color(0xFF1A1A1A);
+  static const Color surfaceDark = Color(0xFF2A2A2A);
   static const Color textPrimaryDark = Color(0xFFFFFFFF);
   static const Color textSecondaryDark = Color(0xFFB3B3B3);
-
-  // 边框颜色
-  static const Color border = Color(0xFFD9D9D9);
   static const Color borderDark = Color(0xFF434343);
 
   // 导航栏颜色（支持透明度）
@@ -57,5 +55,60 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  // ========== 主题适配方法 ==========
+  
+  /// 根据当前主题获取背景色
+  static Color getBackground(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark 
+        ? backgroundDark 
+        : background;
+  }
+
+  /// 根据当前主题获取表面色
+  static Color getSurface(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark 
+        ? surfaceDark 
+        : surface;
+  }
+
+  /// 根据当前主题获取主要文本颜色
+  static Color getTextPrimary(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark 
+        ? textPrimaryDark 
+        : textPrimary;
+  }
+
+  /// 根据当前主题获取次要文本颜色
+  static Color getTextSecondary(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark 
+        ? textSecondaryDark 
+        : textSecondary;
+  }
+
+  /// 根据当前主题获取边框颜色
+  static Color getBorder(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark 
+        ? borderDark 
+        : border;
+  }
+
+  /// 根据当前主题获取渐变背景
+  static LinearGradient getBackgroundGradient(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: isDark 
+          ? [
+              primary.withValues(alpha: 0.1),
+              backgroundDark,
+            ]
+          : [
+              primary.withValues(alpha: 0.05),
+              surface,
+            ],
+    );
+  }
 }
 

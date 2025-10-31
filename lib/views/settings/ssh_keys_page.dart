@@ -13,19 +13,26 @@ class SSHKeysPage extends StatelessWidget {
     final controller = Get.put(SSHKeysController());
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('settings_ssh_keys'.tr),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => controller.showAddSSHKeyDialog(context),
-            tooltip: 'ssh_add_key'.tr,
-          ),
-        ],
-      ),
-      body: Obx(() {
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: AppColors.getBackgroundGradient(context),
+        ),
+        child: Column(
+          children: [
+            AppBar(
+              title: Text('settings_ssh_keys'.tr),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () => controller.showAddSSHKeyDialog(context),
+                  tooltip: 'ssh_add_key'.tr,
+                ),
+              ],
+            ),
+            Expanded(
+              child: Obx(() {
         if (controller.isLoading.value) {
           return const Center(
             child: CircularProgressIndicator(),
@@ -41,10 +48,14 @@ class SSHKeysPage extends StatelessWidget {
           itemCount: controller.sshKeys.length,
           itemBuilder: (context, index) {
             final sshKey = controller.sshKeys[index];
-            return _buildSSHKeyItem(sshKey, controller);
+            return _buildSSHKeyItem(context, sshKey, controller);
           },
         );
       }),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -59,22 +70,22 @@ class SSHKeysPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.05),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.05),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.key,
                 size: 64,
-                color: AppColors.textSecondary.withValues(alpha: 0.5),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.5),
               ),
             ),
             const SizedBox(height: 24),
             Text(
               'ssh_empty_title'.tr,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: AppColors.getTextPrimary(context),
               ),
             ),
             const SizedBox(height: 12),
@@ -83,7 +94,7 @@ class SSHKeysPage extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary.withValues(alpha: 0.7),
+                color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
                 height: 1.5,
               ),
             ),
@@ -91,7 +102,7 @@ class SSHKeysPage extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: () => controller.showAddSSHKeyDialog(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                 shape: RoundedRectangleBorder(
@@ -115,7 +126,7 @@ class SSHKeysPage extends StatelessWidget {
   }
 
   /// 构建 SSH Key 项
-  Widget _buildSSHKeyItem(Map<String, dynamic> sshKey, SSHKeysController controller) {
+  Widget _buildSSHKeyItem(BuildContext context, Map<String, dynamic> sshKey, SSHKeysController controller) {
     final name = sshKey['name'] ?? 'Unnamed Key';
     final description = sshKey['description'] ?? '';
     final publicKey = sshKey['publicKey'] ?? '';
@@ -124,10 +135,10 @@ class SSHKeysPage extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Padding(
@@ -156,10 +167,10 @@ class SSHKeysPage extends StatelessWidget {
                     children: [
                       Text(
                         name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: AppColors.getTextPrimary(context),
                         ),
                       ),
                       if (description.isNotEmpty)
@@ -167,7 +178,7 @@ class SSHKeysPage extends StatelessWidget {
                           description,
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary.withValues(alpha: 0.7),
+                            color: AppColors.getTextSecondary(context).withValues(alpha: 0.7),
                           ),
                         ),
                     ],
@@ -192,10 +203,10 @@ class SSHKeysPage extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.textSecondary.withValues(alpha: 0.05),
+                    color: AppColors.getTextSecondary(context).withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: AppColors.textSecondary.withValues(alpha: 0.1),
+                      color: AppColors.getBorder(context),
                     ),
                   ),
                   child: Row(
@@ -203,10 +214,10 @@ class SSHKeysPage extends StatelessWidget {
                       Expanded(
                         child: Text(
                           publicKey,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontFamily: 'monospace',
-                            color: AppColors.textPrimary,
+                            color: AppColors.getTextPrimary(context),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -216,7 +227,7 @@ class SSHKeysPage extends StatelessWidget {
                       Icon(
                         Icons.copy,
                         size: 16,
-                        color: AppColors.textSecondary,
+                        color: AppColors.getTextSecondary(context),
                       ),
                     ],
                   ),
@@ -229,7 +240,7 @@ class SSHKeysPage extends StatelessWidget {
                 '${'ssh_created_at'.tr}: $createdAt',
                 style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.textSecondary.withValues(alpha: 0.6),
+                  color: AppColors.getTextSecondary(context).withValues(alpha: 0.6),
                 ),
               ),
             ],

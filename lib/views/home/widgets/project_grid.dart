@@ -56,10 +56,10 @@ class ProjectGrid extends StatelessWidget {
         // 标题
         Text(
           'home_active_projects'.tr,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: AppColors.getTextPrimary(context),
           ),
         ),
         const SizedBox(height: 12),
@@ -70,8 +70,8 @@ class ProjectGrid extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               'home_no_projects'.tr,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: AppColors.getTextSecondary(context),
                 fontSize: 14,
               ),
             ),

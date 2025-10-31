@@ -22,8 +22,8 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Colors.white,
-              AppColors.background,
+              AppColors.getSurface(context),
+              AppColors.getBackground(context),
             ],
           ),
         ),
@@ -39,15 +39,15 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
                   },
                   child: Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.textSecondary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 18,
-                      color: AppColors.textSecondary,
-                    ),
+                  decoration: BoxDecoration(
+                    color: AppColors.getTextSecondary(context).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new,
+                    size: 18,
+                    color: AppColors.getTextSecondary(context),
+                  ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -69,7 +69,7 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
                   ),
                   child: Icon(
                     controller.serviceIcon,
-                    color: Colors.white,
+                    color: Colors.white, // 在渐变背景上保持白色图标
                     size: 22,
                   ),
                 ),
@@ -82,10 +82,10 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
                     children: [
                       Text(
                         serviceName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: AppColors.getTextPrimary(context),
                           letterSpacing: -0.5,
                         ),
                         maxLines: 1,
@@ -96,9 +96,9 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
                         children: [
                           Text(
                             controller.serviceTypeDisplay,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.textSecondary,
+                              color: AppColors.getTextSecondary(context),
                             ),
                           ),
                           if (controller.status.isNotEmpty) ...[
@@ -141,7 +141,7 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
                     ),
                     child: const Icon(
                       Icons.more_vert,
-                      color: Colors.white,
+                      color: Colors.white, // 在渐变背景上保持白色图标
                       size: 18,
                     ),
                   ),
@@ -167,26 +167,26 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
+                    color: AppColors.getSurface(context),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: AppColors.textSecondary.withValues(alpha: 0.1),
+                      color: AppColors.getBorder(context),
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.fingerprint,
                         size: 14,
-                        color: AppColors.textSecondary,
+                        color: AppColors.getTextSecondary(context),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           appName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: AppColors.getTextSecondary(context),
                             fontFamily: 'monospace',
                           ),
                           maxLines: 1,

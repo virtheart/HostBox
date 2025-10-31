@@ -64,7 +64,7 @@ class DeploymentItem extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.getSurface(context),
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
@@ -75,67 +75,67 @@ class DeploymentItem extends StatelessWidget {
             ],
           ),
           child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(statusIcon, color: statusColor, size: 18),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  deployment.title ?? 'Unknown',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(height: 3),
-                Row(
+                child: Icon(statusIcon, color: statusColor, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 状态呼吸灯 - 只在running或done状态显示
-                    if (showBreathingDot)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: BreathingDot(
-                          color: statusColor,
-                          size: 6,
-                        ),
-                      ),
                     Text(
-                      deployment.statusTextKey.tr,
+                      deployment.title ?? 'Unknown',
                       style: TextStyle(
-                        fontSize: 12,
-                        color: statusColor,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.getTextPrimary(context),
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        // 状态呼吸灯 - 只在running或done状态显示
+                        if (showBreathingDot)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: BreathingDot(
+                              color: statusColor,
+                              size: 6,
+                            ),
+                          ),
+                        Text(
+                          deployment.statusTextKey.tr,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: statusColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              Text(
+                deployment.getRelativeTimeCount() > 0
+                    ? deployment.getRelativeTimeKey().trParams({'count': '${deployment.getRelativeTimeCount()}'})
+                    : deployment.getRelativeTimeKey().tr,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppColors.getTextSecondary(context),
+                ),
+              ),
+            ],
           ),
-          Text(
-            deployment.getRelativeTimeCount() > 0
-                ? deployment.getRelativeTimeKey().trParams({'count': '${deployment.getRelativeTimeCount()}'})
-                : deployment.getRelativeTimeKey().tr,
-            style: const TextStyle(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
         ),
       ),
     );

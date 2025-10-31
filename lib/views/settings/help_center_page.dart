@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_colors.dart';
+import '../../widgets/common/settings_page_header.dart';
 
 /// 帮助中心页面
 class HelpCenterPage extends StatelessWidget {
@@ -10,87 +11,90 @@ class HelpCenterPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('settings_help'.tr),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-      ),
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.05),
-              Colors.white,
-            ],
-          ),
+          gradient: AppColors.getBackgroundGradient(context),
         ),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
-            // 快速链接部分
-            _buildSectionTitle('help_quick_links'.tr),
-            const SizedBox(height: 12),
-            _buildQuickLinkCard(
-              icon: Icons.menu_book,
-              title: 'help_documentation'.tr,
-              description: 'help_documentation_desc'.tr,
-              onTap: () => _launchURL('https://docs.dokploy.com'),
+            SettingsPageHeader(title: 'settings_help'.tr),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // 快速链接部分
+                  _buildSectionTitle(context, 'help_quick_links'.tr),
+                  const SizedBox(height: 12),
+                  _buildQuickLinkCard(
+                    context,
+                    icon: Icons.menu_book,
+                    title: 'help_documentation'.tr,
+                    description: 'help_documentation_desc'.tr,
+                    onTap: () => _launchURL('https://docs.dokploy.com'),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildQuickLinkCard(
+                    context,
+                    icon: Icons.computer,
+                    title: 'help_api_reference'.tr,
+                    description: 'help_api_reference_desc'.tr,
+                    onTap: () => _launchURL('https://docs.dokploy.com/api'),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildQuickLinkCard(
+                    context,
+                    icon: Icons.support_agent,
+                    title: 'help_community'.tr,
+                    description: 'help_community_desc'.tr,
+                    onTap: () => _launchURL('https://discord.gg/2tBnJ3jDJc'),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildQuickLinkCard(
+                    context,
+                    icon: Icons.bug_report,
+                    title: 'help_report_issue'.tr,
+                    description: 'help_report_issue_desc'.tr,
+                    onTap: () => _launchURL('https://github.com/Dokploy/dokploy/issues'),
+                  ),
+                  
+                  const SizedBox(height: 32),
+                  
+                  // 常见问题部分
+                  _buildSectionTitle(context, 'help_faq'.tr),
+                  const SizedBox(height: 12),
+                  _buildFAQItem(
+                    context,
+                    question: 'help_faq_1_q'.tr,
+                    answer: 'help_faq_1_a'.tr,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildFAQItem(
+                    context,
+                    question: 'help_faq_2_q'.tr,
+                    answer: 'help_faq_2_a'.tr,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildFAQItem(
+                    context,
+                    question: 'help_faq_3_q'.tr,
+                    answer: 'help_faq_3_a'.tr,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildFAQItem(
+                    context,
+                    question: 'help_faq_4_q'.tr,
+                    answer: 'help_faq_4_a'.tr,
+                  ),
+                  
+                  const SizedBox(height: 32),
+                  
+                  // 联系方式部分
+                  _buildSectionTitle(context, 'help_contact'.tr),
+                  const SizedBox(height: 12),
+                  _buildContactCard(context),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            _buildQuickLinkCard(
-              icon: Icons.computer,
-              title: 'help_api_reference'.tr,
-              description: 'help_api_reference_desc'.tr,
-              onTap: () => _launchURL('https://docs.dokploy.com/api'),
-            ),
-            const SizedBox(height: 12),
-            _buildQuickLinkCard(
-              icon: Icons.support_agent,
-              title: 'help_community'.tr,
-              description: 'help_community_desc'.tr,
-              onTap: () => _launchURL('https://discord.gg/2tBnJ3jDJc'),
-            ),
-            const SizedBox(height: 12),
-            _buildQuickLinkCard(
-              icon: Icons.bug_report,
-              title: 'help_report_issue'.tr,
-              description: 'help_report_issue_desc'.tr,
-              onTap: () => _launchURL('https://github.com/Dokploy/dokploy/issues'),
-            ),
-            
-            const SizedBox(height: 32),
-            
-            // 常见问题部分
-            _buildSectionTitle('help_faq'.tr),
-            const SizedBox(height: 12),
-            _buildFAQItem(
-              question: 'help_faq_1_q'.tr,
-              answer: 'help_faq_1_a'.tr,
-            ),
-            const SizedBox(height: 12),
-            _buildFAQItem(
-              question: 'help_faq_2_q'.tr,
-              answer: 'help_faq_2_a'.tr,
-            ),
-            const SizedBox(height: 12),
-            _buildFAQItem(
-              question: 'help_faq_3_q'.tr,
-              answer: 'help_faq_3_a'.tr,
-            ),
-            const SizedBox(height: 12),
-            _buildFAQItem(
-              question: 'help_faq_4_q'.tr,
-              answer: 'help_faq_4_a'.tr,
-            ),
-            
-            const SizedBox(height: 32),
-            
-            // 联系方式部分
-            _buildSectionTitle('help_contact'.tr),
-            const SizedBox(height: 12),
-            _buildContactCard(),
           ],
         ),
       ),
@@ -98,15 +102,15 @@ class HelpCenterPage extends StatelessWidget {
   }
 
   /// 构建章节标题
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
-          color: AppColors.textPrimary,
+          color: AppColors.getTextPrimary(context),
           letterSpacing: -0.3,
         ),
       ),
@@ -114,7 +118,8 @@ class HelpCenterPage extends StatelessWidget {
   }
 
   /// 构建快速链接卡片
-  Widget _buildQuickLinkCard({
+  Widget _buildQuickLinkCard(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String description,
@@ -122,10 +127,10 @@ class HelpCenterPage extends StatelessWidget {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Material(
@@ -156,10 +161,10 @@ class HelpCenterPage extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: AppColors.getTextPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -167,7 +172,7 @@ class HelpCenterPage extends StatelessWidget {
                         description,
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary.withValues(alpha: 0.8),
+                          color: AppColors.getTextSecondary(context).withValues(alpha: 0.8),
                         ),
                       ),
                     ],
@@ -176,7 +181,7 @@ class HelpCenterPage extends StatelessWidget {
                 Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: AppColors.textSecondary.withValues(alpha: 0.5),
+                  color: AppColors.getTextSecondary(context).withValues(alpha: 0.5),
                 ),
               ],
             ),
@@ -187,16 +192,17 @@ class HelpCenterPage extends StatelessWidget {
   }
 
   /// 构建常见问题项
-  Widget _buildFAQItem({
+  Widget _buildFAQItem(
+    BuildContext context, {
     required String question,
     required String answer,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.getSurface(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.1),
+          color: AppColors.getBorder(context),
         ),
       ),
       child: Theme(
@@ -206,10 +212,10 @@ class HelpCenterPage extends StatelessWidget {
         child: ExpansionTile(
           title: Text(
             question,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: AppColors.getTextPrimary(context),
             ),
           ),
           children: [
@@ -219,7 +225,7 @@ class HelpCenterPage extends StatelessWidget {
                 answer,
                 style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.textSecondary.withValues(alpha: 0.9),
+                  color: AppColors.getTextSecondary(context).withValues(alpha: 0.9),
                   height: 1.5,
                 ),
               ),
@@ -231,7 +237,7 @@ class HelpCenterPage extends StatelessWidget {
   }
 
   /// 构建联系卡片
-  Widget _buildContactCard() {
+  Widget _buildContactCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(

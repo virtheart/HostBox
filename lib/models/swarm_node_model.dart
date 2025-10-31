@@ -1,6 +1,6 @@
 /// Swarm 节点模型
 /// 
-/// 基于 Dokploy API 实际响应格式：
+/// 基于后端 API 实际响应格式：
 /// {
 ///   "Availability": "Active",
 ///   "EngineVersion": "28.5.1",
@@ -35,8 +35,8 @@ class SwarmNodeModel {
   /// 从 JSON 创建 SwarmNodeModel
   /// 
   /// 支持三种格式：
-  /// 1. Dokploy swarm.getNodes（扁平 PascalCase）
-  /// 2. Dokploy API（扁平 camelCase）
+  /// 1. swarm.getNodes（扁平 PascalCase）
+  /// 2. API（扁平 camelCase）
   /// 3. Docker 原生 cluster.getNodes（嵌套格式）
   factory SwarmNodeModel.fromJson(Map<String, dynamic> json) {
     // 检测是否为 Docker 原生嵌套格式
@@ -71,7 +71,7 @@ class SwarmNodeModel {
         tlsStatus: null,
       );
     } else {
-      // Dokploy 扁平格式（支持 PascalCase 和 camelCase）
+      // 扁平格式（支持 PascalCase 和 camelCase）
       return SwarmNodeModel(
         id: json['ID'] ?? json['id'] ?? '',
         hostname: json['Hostname'] ?? json['hostname'] ?? 'Unknown',
