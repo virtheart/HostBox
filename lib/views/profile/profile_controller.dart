@@ -195,15 +195,22 @@ class ProfileController extends GetxController with GetSingleTickerProviderState
       Get.toNamed('/git-providers');
     } else if (title == 'settings_ssh_keys'.tr) {
       Get.toNamed('/ssh-keys');
+    } else if (title == 'settings_cluster'.tr) {
+      Get.toNamed('/cluster-manage');
+    } else if (title == 'settings_theme'.tr) {
+      Get.toNamed('/theme-settings');
+    } else if (title == 'settings_help'.tr) {
+      Get.toNamed('/help-center');
+    } else if (title == 'settings_about'.tr) {
+      Get.toNamed('/about');
+    } else if (title == 'settings_certificates'.tr) {
+      Get.toNamed('/certificates');
+    } else if (title == 'settings_registry'.tr) {
+      Get.toNamed('/registry');
     } else if (title == 'settings_logout'.tr) {
       showLogoutDialog(context);
     } else {
-      Get.snackbar(
-        'clicked'.tr,
-        title,
-        snackPosition: SnackPosition.TOP,
-        duration: const Duration(seconds: 1),
-      );
+      // 未实现的功能，暂不提示
     }
   }
 }

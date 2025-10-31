@@ -163,14 +163,6 @@ class ServiceHeaderWidget extends GetView<ServiceDetailController> {
                   HapticFeedback.lightImpact();
                   // 复制到剪贴板
                   Clipboard.setData(ClipboardData(text: appName));
-                  Get.snackbar(
-                    'common_success'.tr,
-                    'service_copy_success'.tr,
-                    snackPosition: SnackPosition.TOP,
-                    duration: const Duration(seconds: 2),
-                    backgroundColor: AppColors.green,
-                    colorText: Colors.white,
-                  );
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

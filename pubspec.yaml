@@ -53,6 +53,9 @@ dependencies:
   # URL Launcher
   url_launcher: ^6.3.1
   
+  # Package Info
+  package_info_plus: ^8.1.2
+  
   # Charts
   fl_chart: ^0.69.2
 

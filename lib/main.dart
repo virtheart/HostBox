@@ -18,10 +18,17 @@ import 'views/services/service_detail_controller.dart';
 import 'views/services/preview_deployment_settings_page.dart';
 import 'views/settings/git_providers_page.dart';
 import 'views/settings/ssh_keys_page.dart';
+import 'views/settings/theme_settings_page.dart';
+import 'views/settings/help_center_page.dart';
+import 'views/settings/about_page.dart';
+import 'views/settings/certificates_page.dart';
+import 'views/settings/registry_page.dart';
 import 'services/application_service.dart';
 import 'services/database_service.dart';
 import 'services/api_client.dart';
 import 'services/settings_service.dart';
+import 'services/certificate_service.dart';
+import 'services/registry_service.dart';
 
 /// 应用入口
 Future<void> main() async {
@@ -65,6 +72,8 @@ class DokployMobileApp extends StatelessWidget {
     Get.put(ApplicationService(apiClient));
     Get.put(DatabaseService(apiClient));
     Get.put(SettingsService());
+    Get.lazyPut(() => CertificateService());
+    Get.lazyPut(() => RegistryService());
     
     return GetMaterialApp(
       title: 'Dokploy Mobile',
@@ -92,6 +101,11 @@ class DokployMobileApp extends StatelessWidget {
         GetPage(name: '/git-providers', page: () => const GitProvidersPage()),
         GetPage(name: '/ssh-keys', page: () => const SSHKeysPage()),
         GetPage(name: '/cluster-manage', page: () => const ClusterManagePage()),
+        GetPage(name: '/theme-settings', page: () => const ThemeSettingsPage()),
+        GetPage(name: '/help-center', page: () => const HelpCenterPage()),
+        GetPage(name: '/about', page: () => const AboutPage()),
+        GetPage(name: '/certificates', page: () => const CertificatesPage()),
+        GetPage(name: '/registry', page: () => const RegistryPage()),
         GetPage(name: '/project-detail', page: () => const ProjectDetailPage()),
         GetPage(name: '/deployment-detail', page: () => const DeploymentDetailPage()),
         GetPage(name: '/deployment-log', page: () => const DeploymentLogPage()),

@@ -188,12 +188,6 @@ class SSHKeysPage extends StatelessWidget {
               GestureDetector(
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: publicKey));
-                  Get.snackbar(
-                    'common_success'.tr,
-                    'ssh_copied'.tr,
-                    snackPosition: SnackPosition.TOP,
-                    duration: const Duration(seconds: 2),
-                  );
                 },
                 child: Container(
                   padding: const EdgeInsets.all(12),

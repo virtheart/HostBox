@@ -21,5 +21,44 @@ class SettingsService extends GetxService {
       return '';
     }
   }
+
+  /// 获取 Dokploy 版本
+  Future<String> getDokployVersion() async {
+    try {
+      final response = await _apiClient.get('/settings.getDokployVersion');
+      if (response.data is String) {
+        return response.data as String;
+      }
+      return 'Unknown';
+    } catch (e) {
+      return 'Unknown';
+    }
+  }
+
+  /// 获取最新发布版本
+  Future<String> getLatestVersion() async {
+    try {
+      final response = await _apiClient.get('/settings.getReleaseTag');
+      if (response.data is String) {
+        return response.data as String;
+      }
+      return 'Unknown';
+    } catch (e) {
+      return 'Unknown';
+    }
+  }
+
+  /// 检查更新
+  Future<Map<String, dynamic>?> checkForUpdates() async {
+    try {
+      final response = await _apiClient.post('/settings.getUpdateData');
+      if (response.statusCode == 200 && response.data != null) {
+        return response.data as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
 }
 

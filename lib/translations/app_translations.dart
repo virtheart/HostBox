@@ -13,6 +13,7 @@ import 'modules/database_translations.dart';
 import 'modules/language_translations.dart';
 import 'modules/swarm_translations.dart';
 import 'modules/service_translations.dart';
+import 'modules/settings_translations.dart';
 
 /// 应用翻译 - 主文件
 /// 
@@ -49,6 +50,7 @@ class AppTranslations extends Translations {
           LanguageTranslations.zhCN,
           SwarmTranslations.translations['zh_CN']!,
           ServiceTranslations.zhCN,
+          SettingsTranslations.zhCN,
         ]),
         'en_US': _mergeTranslations([
           CommonTranslations.enUS,
@@ -65,6 +67,7 @@ class AppTranslations extends Translations {
           LanguageTranslations.enUS,
           SwarmTranslations.translations['en_US']!,
           ServiceTranslations.enUS,
+          SettingsTranslations.enUS,
         ]),
       };
 

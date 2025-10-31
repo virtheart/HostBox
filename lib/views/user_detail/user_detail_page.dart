@@ -360,9 +360,6 @@ class UserDetailPage extends StatelessWidget {
                   onPressed: () {
                     if (apiKey.key != null) {
                       Clipboard.setData(ClipboardData(text: apiKey.key!));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('api_key_copied'.tr)),
-                      );
                     }
                   },
                 ),

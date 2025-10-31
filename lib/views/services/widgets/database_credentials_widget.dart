@@ -257,12 +257,6 @@ class DatabaseCredentialsWidget extends GetView<ServiceDetailController> {
                   onPressed: () {
                     HapticFeedback.lightImpact();
                     Clipboard.setData(ClipboardData(text: value));
-                    Get.snackbar(
-                      'common_success'.tr,
-                      'service_copy_success'.tr,
-                      snackPosition: SnackPosition.TOP,
-                      duration: const Duration(seconds: 2),
-                    );
                   },
                   tooltip: 'service_copy'.tr,
                 ),

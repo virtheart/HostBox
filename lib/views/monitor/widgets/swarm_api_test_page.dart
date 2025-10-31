@@ -301,12 +301,6 @@ ${const JsonEncoder.withIndent('  ').convert(
 
   void _copyResponse() {
     Clipboard.setData(ClipboardData(text: _response));
-    Get.snackbar(
-      'swarm_api_test_copied'.tr,
-      'swarm_api_test_copied_msg'.tr,
-      snackPosition: SnackPosition.TOP,
-      duration: const Duration(seconds: 2),
-    );
   }
 }
 

@@ -147,12 +147,6 @@ class ClusterManageController extends GetxController {
   void copyCommand() {
     if (joinCommand.value.isNotEmpty) {
       Clipboard.setData(ClipboardData(text: joinCommand.value));
-      Get.snackbar(
-        'common_success'.tr,
-        'cluster_command_copied'.tr,
-        snackPosition: SnackPosition.TOP,
-        duration: const Duration(seconds: 2),
-      );
     }
   }
 }

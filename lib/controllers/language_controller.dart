@@ -58,15 +58,6 @@ class LanguageController extends GetxController {
       // 保存语言设置
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_languageKey, '${locale.languageCode}_${locale.countryCode}');
-      
-      // 显示成功提示
-      Get.snackbar(
-        'language_change_success'.tr,
-        '',
-        snackPosition: SnackPosition.TOP,
-        duration: const Duration(seconds: 2),
-        margin: const EdgeInsets.all(16),
-      );
     } catch (e) {
     }
   }
