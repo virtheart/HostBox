@@ -28,7 +28,7 @@ class DeploymentsPage extends GetView<DeploymentsController> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              (gradientColor ?? AppColors.purple).withValues(alpha: 0.1),
+              (gradientColor ?? AppColors.primary).withValues(alpha: 0.1),
               Colors.white,
             ],
             stops: const [0.0, 1],

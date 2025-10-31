@@ -36,14 +36,14 @@ class UserCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AppColors.orange.withValues(alpha: 0.9),
-                AppColors.magenta.withValues(alpha: 0.8),
+                AppColors.primary.withValues(alpha: 0.9),
+                AppColors.geekblue.withValues(alpha: 0.8),
               ],
             ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.orange.withValues(alpha: 0.4),
+                color: AppColors.primary.withValues(alpha: 0.4),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),

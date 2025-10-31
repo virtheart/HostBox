@@ -80,7 +80,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.purple.withValues(alpha: 0.1),
+              AppColors.primary.withValues(alpha: 0.1),
               Colors.white,
             ],
             stops: const [0.0, 1],
@@ -109,7 +109,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.purple.withValues(alpha: 0.3),
+                            color: AppColors.primary.withValues(alpha: 0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           ),
@@ -124,8 +124,8 @@ class _DatabasesPageState extends State<DatabasesPage> {
                               '提示',
                               '创建数据库功能即将推出',
                               snackPosition: SnackPosition.TOP,
-                              backgroundColor: AppColors.purple.withValues(alpha: 0.1),
-                              colorText: AppColors.purple,
+                              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                              colorText: AppColors.primary,
                               borderRadius: 12,
                               margin: const EdgeInsets.all(16),
                             );
@@ -231,15 +231,15 @@ class _DatabasesPageState extends State<DatabasesPage> {
                   });
                 }
               },
-              selectedColor: AppColors.purple.withValues(alpha: 0.2),
+              selectedColor: AppColors.primary.withValues(alpha: 0.2),
               backgroundColor: Colors.white,
               labelStyle: TextStyle(
-                color: isSelected ? AppColors.purple : AppColors.textSecondary,
+                color: isSelected ? AppColors.primary : AppColors.textSecondary,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
               ),
               side: BorderSide(
                 color: isSelected 
-                    ? AppColors.purple 
+                    ? AppColors.primary 
                     : AppColors.textSecondary.withValues(alpha: 0.2),
               ),
             ),

@@ -23,7 +23,7 @@ class ProjectDetailPage extends GetView<ProjectDetailController> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.green.withValues(alpha: 0.1),
+              AppColors.primary.withValues(alpha: 0.1),
               Colors.white,
             ],
             stops: const [0.0, 1],
@@ -35,7 +35,7 @@ class ProjectDetailPage extends GetView<ProjectDetailController> {
             if (controller.isLoading.value) {
               return const Center(
                 child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.green),
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
                 ),
               );
             }

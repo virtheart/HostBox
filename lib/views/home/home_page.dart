@@ -76,7 +76,7 @@ class HomePage extends GetView<HomeController> {
                         context,
                         MaterialPageRoute(
                           builder: (context) => const ContainersPage(
-                            gradientColor: AppColors.cyan,
+                            gradientColor: AppColors.primary,
                           ),
                         ),
                       );

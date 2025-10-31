@@ -27,7 +27,7 @@ class ProfilePage extends GetView<ProfileController> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.orange.withValues(alpha: 0.1),
+              AppColors.primary.withValues(alpha: 0.1),
               Colors.white,
             ],
             stops: const [0.0, 1],

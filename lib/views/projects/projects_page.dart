@@ -23,10 +23,10 @@ class ProjectsPage extends GetView<ProjectsController> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.green.withValues(alpha: 0.05),
+              AppColors.primary.withValues(alpha: 0.1),
               Colors.white,
             ],
-            stops: const [0.0, 0.3],
+            stops: const [0.0, 1],
           ),
         ),
         child: SafeArea(
@@ -117,14 +117,14 @@ class ProjectsPage extends GetView<ProjectsController> {
               Container(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [AppColors.green, AppColors.cyan],
+                    colors: [AppColors.primary, AppColors.geekblue],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.green.withValues(alpha: 0.3),
+                      color: AppColors.primary.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),

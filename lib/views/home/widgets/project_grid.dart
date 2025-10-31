@@ -17,16 +17,16 @@ class ProjectGrid extends StatelessWidget {
     required this.onViewAll,
   });
 
-  /// 项目颜色列表
+  /// 项目颜色列表 - 统一使用主题色
   static const projectColors = [
     AppColors.primary,
-    AppColors.purple,
-    AppColors.cyan,
-    AppColors.green,
-    AppColors.orange,
-    AppColors.geekblue,
-    AppColors.magenta,
-    AppColors.volcano,
+    AppColors.primary,
+    AppColors.primary,
+    AppColors.primary,
+    AppColors.primary,
+    AppColors.primary,
+    AppColors.primary,
+    AppColors.primary,
   ];
 
   /// 统计项目下的所有服务数量（应用+数据库）

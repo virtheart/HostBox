@@ -61,25 +61,25 @@ class MainController extends GetxController {
       icon: Icons.folder_outlined,
       activeIcon: Icons.folder,
       label: 'nav_projects'.tr,
-      color: AppColors.green,
+      color: AppColors.primary,
     ),
     NavBarItem(
       icon: Icons.storage_outlined,
       activeIcon: Icons.storage,
       label: 'nav_databases'.tr,
-      color: AppColors.purple,
+      color: AppColors.primary,
     ),
     NavBarItem(
       icon: Icons.analytics_outlined,
       activeIcon: Icons.analytics,
       label: 'nav_monitor'.tr,
-      color: AppColors.cyan,
+      color: AppColors.primary,
     ),
     NavBarItem(
       icon: Icons.person_outline,
       activeIcon: Icons.person,
       label: 'nav_profile'.tr,
-      color: AppColors.orange,
+      color: AppColors.primary,
     ),
   ];
 

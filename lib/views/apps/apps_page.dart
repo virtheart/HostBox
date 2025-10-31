@@ -64,7 +64,7 @@ class _AppsPageState extends State<AppsPage> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.green.withValues(alpha: 0.1),
+              AppColors.primary.withValues(alpha: 0.1),
               Colors.white,
             ],
             stops: const [0.0, 1],
@@ -167,7 +167,7 @@ class _AppsPageState extends State<AppsPage> {
         onPressed: () {
           // TODO: 创建应用
         },
-        backgroundColor: AppColors.green,
+        backgroundColor: AppColors.primary,
         child: const Icon(Icons.add),
       ),
     );
