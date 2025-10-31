@@ -16,104 +16,181 @@ class ClusterManagePage extends GetView<ClusterManageController> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('cluster_manage_title'.tr),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            onPressed: controller.refreshNodes,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'swarm_refresh'.tr,
-          ),
-        ],
-      ),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.primary.withValues(alpha: 0.05),
+              AppColors.primary.withValues(alpha: 0.1),
               Colors.white,
             ],
+            stops: const [0.0, 1],
           ),
         ),
-        child: Obx(() {
-          if (controller.isLoadingNodes.value) {
-            return const Center(child: CircularProgressIndicator());
-          }
+        child: SafeArea(
+          child: Obx(() {
+            if (controller.isLoadingNodes.value) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // 节点列表
-              if (controller.nodes.isNotEmpty) ...[
-                Text(
-                  'cluster_nodes_list'.tr,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
+            return RefreshIndicator(
+              onRefresh: controller.refreshNodes,
+              child: ListView(
+                padding: const EdgeInsets.only(
+                  left: 12,
+                  right: 12,
+                  top: 12,
+                  bottom: 20,
                 ),
-                const SizedBox(height: 12),
-                ...controller.nodes.map((node) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildNodeCard(node),
-                    )),
-                const SizedBox(height: 24),
-              ],
-
-              // 操作按钮区域
-              Text(
-                'cluster_add_nodes_title'.tr,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // 添加节点按钮（一排两个）
-              Row(
                 children: [
-                  Expanded(
-                    child: _buildActionButton(
-                      icon: Icons.dns,
-                      iconColor: AppColors.cyan,
-                      title: 'cluster_add_worker'.tr,
-                      onTap: () => controller.generateWorkerCommand(),
+                  // 页面标题
+                  _buildHeader(context),
+                  const SizedBox(height: 24),
+                  
+                  // 节点列表
+                  if (controller.nodes.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        'cluster_nodes_list'.tr,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ...controller.nodes.map((node) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildNodeCard(node),
+                        )),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // 操作按钮区域
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      'cluster_add_nodes_title'.tr,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildActionButton(
-                      icon: Icons.admin_panel_settings,
-                      iconColor: AppColors.purple,
-                      title: 'cluster_add_manager'.tr,
-                      onTap: () => controller.generateManagerCommand(),
-                    ),
+                  const SizedBox(height: 12),
+
+                  // 添加节点按钮（一排两个）
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildActionButton(
+                          icon: Icons.dns,
+                          title: 'cluster_add_worker'.tr,
+                          subtitle: 'Worker',
+                          onTap: () => controller.generateWorkerCommand(),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildActionButton(
+                          icon: Icons.admin_panel_settings,
+                          title: 'cluster_add_manager'.tr,
+                          subtitle: 'Manager',
+                          onTap: () => controller.generateManagerCommand(),
+                        ),
+                      ),
+                    ],
                   ),
+
+                  const SizedBox(height: 24),
+
+                  // 命令显示区域
+                  Obx(() {
+                    if (controller.joinCommand.value.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return _buildCommandDisplay();
+                  }),
+
+                  const SizedBox(height: 20),
                 ],
               ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
 
-              const SizedBox(height: 24),
-
-              // 命令显示区域
-              Obx(() {
-                if (controller.joinCommand.value.isEmpty) {
-                  return const SizedBox.shrink();
-                }
-
-                return _buildCommandDisplay();
-              }),
-
-              const SizedBox(height: 100),
-            ],
-          );
-        }),
+  /// 构建页面头部
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          // 返回按钮
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => Get.back(),
+                borderRadius: BorderRadius.circular(12),
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Icon(
+                    Icons.arrow_back,
+                    color: AppColors.textPrimary,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          // 标题
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'cluster_manage_title'.tr,
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Obx(() => Text(
+                  'swarm_nodes_count'.trParams({'count': '${controller.nodes.length}'}),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                )),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -127,8 +204,8 @@ class ClusterManagePage extends GetView<ClusterManageController> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: node.isManager
-              ? AppColors.purple.withValues(alpha: 0.3)
-              : AppColors.cyan.withValues(alpha: 0.3),
+              ? AppColors.geekblue.withValues(alpha: 0.3)
+              : AppColors.primary.withValues(alpha: 0.3),
           width: 1.5,
         ),
         boxShadow: [
@@ -145,13 +222,13 @@ class ClusterManagePage extends GetView<ClusterManageController> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: (node.isManager ? AppColors.purple : AppColors.cyan)
+              color: (node.isManager ? AppColors.geekblue : AppColors.primary)
                   .withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               node.isManager ? Icons.shield : Icons.dns,
-              color: node.isManager ? AppColors.purple : AppColors.cyan,
+              color: node.isManager ? AppColors.geekblue : AppColors.primary,
               size: 24,
             ),
           ),
@@ -233,49 +310,91 @@ class ClusterManagePage extends GetView<ClusterManageController> {
   /// 构建操作按钮
   Widget _buildActionButton({
     required IconData icon,
-    required Color iconColor,
     required String title,
+    required String subtitle,
     required VoidCallback onTap,
   }) {
     return Obx(() {
       final isLoading = controller.isGenerating.value;
-      return ElevatedButton(
-        onPressed: isLoading ? null : onTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: iconColor,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isLoading)
-              const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            else
-              Icon(icon, size: 20),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
+      return Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 15,
+              offset: const Offset(0, 4),
             ),
           ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: isLoading ? null : onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  // 图标
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      gradient: AppColors.primaryGradient,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: isLoading
+                        ? const Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            ),
+                          )
+                        : Icon(
+                            icon,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                  ),
+                  const SizedBox(height: 12),
+                  // 标题
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  // 副标题
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
     });
