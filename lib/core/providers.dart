@@ -86,17 +86,36 @@ final apiProvider = Provider<HostboxApi?>((ref) {
   return server == null ? null : HostboxApi(server.address, server.apiKey);
 });
 
-final overviewProvider = FutureProvider<Overview>((ref) async {
-  final api = ref.watch(apiProvider);
-  if (api == null) throw const ApiException('还没有添加服务器');
-  return api.overview();
-});
+/// 首页数据。面板通过 WebSocket 推最新数据时直接写入，不再重新请求。
+class OverviewNotifier extends AsyncNotifier<Overview> {
+  @override
+  Future<Overview> build() async {
+    final api = ref.watch(apiProvider);
+    if (api == null) throw const ApiException('还没有添加服务器');
+    return api.overview();
+  }
 
-final projectsProvider = FutureProvider<List<ProjectSummary>>((ref) async {
-  final api = ref.watch(apiProvider);
-  if (api == null) throw const ApiException('还没有添加服务器');
-  return api.projects();
-});
+  void push(Overview value) => state = AsyncData(value);
+}
+
+final overviewProvider =
+    AsyncNotifierProvider<OverviewNotifier, Overview>(OverviewNotifier.new);
+
+/// 项目列表，同样支持 WebSocket 推送。
+class ProjectsNotifier extends AsyncNotifier<List<ProjectSummary>> {
+  @override
+  Future<List<ProjectSummary>> build() async {
+    final api = ref.watch(apiProvider);
+    if (api == null) throw const ApiException('还没有添加服务器');
+    return api.projects();
+  }
+
+  void push(List<ProjectSummary> value) => state = AsyncData(value);
+}
+
+final projectsProvider =
+    AsyncNotifierProvider<ProjectsNotifier, List<ProjectSummary>>(
+        ProjectsNotifier.new);
 
 /// 全局心跳：AppShell 每 12 秒 +1，回到前台也 +1。
 ///

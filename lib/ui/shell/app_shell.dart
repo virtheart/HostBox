@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
+import '../../core/realtime.dart';
 import '../navigation/app_tab.dart';
 import '../navigation/tab_scope.dart';
 import '../pages/servers_page.dart';
@@ -34,7 +35,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 12), (_) => _heartbeat());
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) => _heartbeat());
   }
 
   @override
@@ -74,6 +75,17 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // 网络从断开恢复时自动重新拉一次数据，用户不用手动点重试。
     ref.listen(connectivityProvider, (prev, next) {
       if (prev?.valueOrNull == false && next.valueOrNull == true) _heartbeat();
+    });
+    // 面板每 5 秒推一次首页和项目数据，收到就直接更新，不再等轮询。
+    ref.listen(realtimeProvider, (prev, next) {
+      final event = next.valueOrNull;
+      if (event == null) return;
+      switch (event) {
+        case OverviewEvent():
+          ref.read(overviewProvider.notifier).push(event.data);
+        case ProjectsEvent():
+          ref.read(projectsProvider.notifier).push(event.items);
+      }
     });
     final servers = ref.watch(serversProvider);
     return servers.when(
