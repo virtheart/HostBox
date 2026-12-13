@@ -35,6 +35,8 @@ class HomePage extends ConsumerWidget {
     final projects = projectsAsync.valueOrNull ?? const <ProjectSummary>[];
     final overviewError = overviewAsync.error;
     final projectsError = projectsAsync.error;
+    final notifications = ref.watch(notificationsProvider).valueOrNull ??
+        const <NotificationInfo>[];
     final snapshot = _snapshot(overview, projects, active);
 
     // 连不上时整页换成离线状态，不再把"服务器运行正常 / 00 / 0"和报错混在一起。
@@ -51,6 +53,7 @@ class HomePage extends ConsumerWidget {
                   host: active?.address ?? '—',
                   connected: false,
                   offline: true,
+                  unread: 0,
                   onWorkspace: () => openServersPage(context),
                 ),
               ),
@@ -105,6 +108,7 @@ class HomePage extends ConsumerWidget {
                       workspace: active?.name ?? '未选择服务器',
                       host: active?.address ?? '—',
                       connected: overviewError == null && overview != null,
+                      unread: notifications.where((n) => !n.read).length,
                       onWorkspace: () => openServersPage(context),
                     ),
                     const SizedBox(height: 20),
@@ -289,12 +293,14 @@ class _HomeHeader extends StatelessWidget {
     required this.connected,
     required this.onWorkspace,
     this.offline = false,
+    this.unread = 0,
   });
 
   final String workspace;
   final String host;
   final bool connected;
   final bool offline;
+  final int unread;
   final VoidCallback onWorkspace;
 
   @override
@@ -380,7 +386,7 @@ class _HomeHeader extends StatelessWidget {
         ),
         _CircleButton(
           icon: Icons.notifications_none_rounded,
-          badge: true,
+          badge: unread > 0,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const NotificationsPage()),
           ),
