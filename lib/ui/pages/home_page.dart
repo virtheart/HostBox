@@ -14,6 +14,7 @@ import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
 import '../widgets/server_offline.dart';
+import 'domains_page.dart';
 import 'home/home_data.dart';
 import 'home/home_widgets.dart';
 
@@ -194,6 +195,10 @@ class HomePage extends ConsumerWidget {
         _go(context, AppTab.containers);
       case '部署应用':
         _go(context, AppTab.projects);
+      case '域名管理':
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const DomainsPage()),
+        );
       default:
         _toast(context, '「${action.label}」还没接');
     }

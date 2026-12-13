@@ -140,6 +140,18 @@ class HostboxApi {
     await _send('POST', '/containers/$id/$action');
   }
 
+  Future<List<DomainInfo>> domains() async {
+    final data = await _send('GET', '/domains') as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => DomainInfo.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> deleteDomain(int id) async {
+    await _send('DELETE', '/domains/$id');
+  }
+
   Future<MonitorSeries> monitor({String range = '3h'}) async =>
       MonitorSeries.fromJson(Map<String, dynamic>.from(await _send('GET', '/monitor/series?range=$range') as Map));
 }
