@@ -42,12 +42,15 @@ class HomePage extends ConsumerWidget {
           bottom: false,
           child: Column(
             children: [
-              _HomeHeader(
-                workspace: active?.name ?? '未选择服务器',
-                host: active?.address ?? '—',
-                connected: false,
-                offline: true,
-                onWorkspace: () => openServersPage(context),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 6, 22, 0),
+                child: _HomeHeader(
+                  workspace: active?.name ?? '未选择服务器',
+                  host: active?.address ?? '—',
+                  connected: false,
+                  offline: true,
+                  onWorkspace: () => openServersPage(context),
+                ),
               ),
               Expanded(
                 child: online
@@ -336,13 +339,21 @@ class _HomeHeader extends StatelessWidget {
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(
-                        '$host · ${offline ? '连接失败' : (connected ? '已连接' : '连接中')}',
+                        host,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 10.5,
                           color: AppColors.inkMuted,
                         ),
+                      ),
+                    ),
+                    Text(
+                      ' · ${offline ? '连接失败' : (connected ? '已连接' : '连接中')}',
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.inkMuted,
                       ),
                     ),
                   ],
