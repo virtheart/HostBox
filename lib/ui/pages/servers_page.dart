@@ -90,7 +90,9 @@ class _ServersPageState extends State<ServersPage> {
   @override
   Widget build(BuildContext context) {
     final state = HostboxState.instance;
-    return AppBackground(
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: AppBackground(
       child: SafeArea(
         bottom: false,
         child: ListenableBuilder(
@@ -181,6 +183,7 @@ class _ServersPageState extends State<ServersPage> {
             );
           },
         ),
+      ),
       ),
     );
   }

@@ -42,10 +42,7 @@ class _AppShellState extends State<AppShell> {
       listenable: HostboxState.instance,
       builder: (context, _) {
         if (HostboxState.instance.servers.isEmpty) {
-          return const Scaffold(
-            backgroundColor: Colors.transparent,
-            body: ServersPage(),
-          );
+          return const ServersPage();
         }
         return Scaffold(
           backgroundColor: Colors.transparent,
