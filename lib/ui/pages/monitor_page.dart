@@ -1,22 +1,23 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
+import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/page_scaffold.dart';
 
 /// 监控：主机 CPU / 内存曲线，可选时间范围，数据来自 `/monitor/series`。
-class MonitorPage extends StatefulWidget {
+class MonitorPage extends ConsumerStatefulWidget {
   const MonitorPage({super.key});
 
   @override
-  State<MonitorPage> createState() => _MonitorPageState();
+  ConsumerState<MonitorPage> createState() => _MonitorPageState();
 }
 
-class _MonitorPageState extends State<MonitorPage> {
+class _MonitorPageState extends ConsumerState<MonitorPage> {
   MonitorSeries? _series;
   String _range = '3h';
   bool _loading = true;
@@ -34,7 +35,9 @@ class _MonitorPageState extends State<MonitorPage> {
       _error = null;
     });
     try {
-      final series = await HostboxState.instance.api!.monitor(range: _range);
+      final api = ref.read(apiProvider);
+      if (api == null) return;
+      final series = await api.monitor(range: _range);
       if (!mounted) return;
       setState(() => _series = series);
     } catch (e) {
@@ -46,7 +49,10 @@ class _MonitorPageState extends State<MonitorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final overview = HostboxState.instance.overview;
+    ref.listen(apiProvider, (prev, next) {
+      if (prev != next) _load();
+    });
+    final overview = ref.watch(overviewProvider).value;
     final usage = overview?.usage;
     return TabPage(
       title: '监控',

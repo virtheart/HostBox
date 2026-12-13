@@ -1,6 +1,4 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart';
 
 import 'models.dart';
 
@@ -14,12 +12,31 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// 面板接口的薄封装：带 API Key，解析 JSON，把错误翻译成中文。
+/// 面板接口的薄封装：dio 负责连接、超时和统一错误，这里只描述有哪些接口。
 class HostboxApi {
-  HostboxApi(String address, this.apiKey) : base = _normalize(address);
+  HostboxApi(String address, this.apiKey) : base = _normalize(address) {
+    _dio = Dio(BaseOptions(
+      baseUrl: '$base/api/v1',
+      connectTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 20),
+      sendTimeout: const Duration(seconds: 20),
+      responseType: ResponseType.json,
+      // 跟随重定向会把 API Key 带到别的域名上，关掉。
+      followRedirects: false,
+      validateStatus: (code) => code != null && code < 400,
+    ));
+    _dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        options.headers['Authorization'] = 'Bearer $apiKey';
+        options.headers['Accept'] = 'application/json';
+        handler.next(options);
+      },
+    ));
+  }
 
   final String base;
   final String apiKey;
+  late final Dio _dio;
 
   /// 接受 `https://panel.example.com`、`http://1.2.3.4:7170`，也接受不带协议的地址。
   static String _normalize(String address) {
@@ -30,44 +47,42 @@ class HostboxApi {
     return a.replaceFirst(RegExp(r'/+$'), '');
   }
 
-  Map<String, String> get _headers => {
-        'Authorization': 'Bearer $apiKey',
-        'Accept': 'application/json',
-      };
-
   Future<dynamic> _send(String method, String path, {Object? body}) async {
-    final uri = Uri.parse('$base/api/v1$path');
-    http.Response res;
+    Response<dynamic> res;
     try {
-      final request = http.Request(method, uri)
-        ..headers.addAll(_headers)
-        ..followRedirects = false;
-      if (body != null) {
-        request.headers['Content-Type'] = 'application/json';
-        request.body = jsonEncode(body);
-      }
-      final streamed = await request.send().timeout(const Duration(seconds: 20));
-      res = await http.Response.fromStream(streamed);
-    } catch (_) {
-      throw const ApiException('连不上服务器，请检查地址、网络，或者面板是否在运行');
+      res = await _dio.request<dynamic>(
+        path,
+        data: body,
+        options: Options(method: method),
+      );
+    } on DioException catch (e) {
+      throw _translate(e);
     }
-    if (res.statusCode == 401) {
-      throw const ApiException('API Key 不对、已经过期，或者被吊销了');
+    return res.data;
+  }
+
+  /// 把 dio 的异常翻成用户看得懂的一句话；后端有中文 error 时优先用它。
+  ApiException _translate(DioException e) {
+    final data = e.response?.data;
+    if (data is Map && data['error'] != null) return ApiException('${data['error']}');
+    final code = e.response?.statusCode;
+    if (code == 401) return const ApiException('API Key 不对、已经过期，或者被吊销了');
+    if (code == 403) return const ApiException('这个 API Key 没有权限做这件事');
+    if (code != null) return ApiException('请求失败（$code）');
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return const ApiException('服务器响应超时，请稍后再试');
+      case DioExceptionType.badCertificate:
+        return const ApiException('证书校验失败，请检查面板域名和证书');
+      case DioExceptionType.cancel:
+        return const ApiException('请求已取消');
+      case DioExceptionType.connectionError:
+        return const ApiException('连不上服务器，请检查地址、网络，或者面板是否在运行');
+      default:
+        return const ApiException('网络请求失败，请稍后再试');
     }
-    if (res.statusCode == 403) {
-      throw const ApiException('这个 API Key 没有权限做这件事');
-    }
-    dynamic data;
-    try {
-      data = jsonDecode(utf8.decode(res.bodyBytes));
-    } catch (_) {
-      data = null;
-    }
-    if (res.statusCode >= 400) {
-      final message = data is Map && data['error'] != null ? '${data['error']}' : '请求失败（${res.statusCode}）';
-      throw ApiException(message);
-    }
-    return data;
   }
 
   Future<ServerInfo> systemInfo() async =>
@@ -95,7 +110,9 @@ class HostboxApi {
       );
 
   Future<ProjectDetail> saveGraph(int id, Map<String, dynamic> graph) async =>
-      ProjectDetail.fromJson(Map<String, dynamic>.from(await _send('PUT', '/projects/$id/graph', body: graph) as Map));
+      ProjectDetail.fromJson(
+        Map<String, dynamic>.from(await _send('PUT', '/projects/$id/graph', body: graph) as Map),
+      );
 
   Future<Job> deploy(int id) async =>
       Job.fromJson(Map<String, dynamic>.from(await _send('POST', '/projects/$id/deploy') as Map));

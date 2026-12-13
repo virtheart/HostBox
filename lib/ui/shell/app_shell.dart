@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
+import '../../core/providers.dart';
 import '../navigation/app_tab.dart';
 import '../navigation/tab_scope.dart';
 import '../pages/servers_page.dart';
 import '../widgets/ai_sheet.dart';
+import '../widgets/app_background.dart';
 import '../widgets/app_bottom_bar.dart';
 import 'pinhole_switcher.dart';
 
@@ -15,14 +17,14 @@ import 'pinhole_switcher.dart';
 /// 切 Tab 时只是换索引，页面的 State（滚动位置、筛选条件、输入内容…）都保留。
 ///
 /// 一台服务器都没有时，整个界面就是服务器页，底栏先不出现。
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   AppTab _current = AppTab.home;
 
   void _select(AppTab tab) {
@@ -38,12 +40,29 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: HostboxState.instance,
-      builder: (context, _) {
-        if (HostboxState.instance.servers.isEmpty) {
-          return const ServersPage();
-        }
+    final servers = ref.watch(serversProvider);
+    return servers.when(
+      loading: () => const Scaffold(
+        backgroundColor: Colors.transparent,
+        body: AppBackground(child: SizedBox.expand()),
+      ),
+      error: (error, _) => Scaffold(
+        backgroundColor: Colors.transparent,
+        body: AppBackground(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                '读取服务器列表失败：$error',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12.5),
+              ),
+            ),
+          ),
+        ),
+      ),
+      data: (list) {
+        if (list.isEmpty) return const ServersPage();
         return Scaffold(
           backgroundColor: Colors.transparent,
           extendBody: true,

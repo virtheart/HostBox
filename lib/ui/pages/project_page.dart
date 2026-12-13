@@ -1,28 +1,29 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api.dart';
-import '../../core/app_state.dart';
 import '../../core/models.dart';
+import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
 
 /// 项目画布：节点可拖动、画布可缩放平移，右上角部署、停止、保存。
 ///
 /// 数据来自 `/projects/{id}`；拖完节点后点保存，坐标写回画布。
-class ProjectPage extends StatefulWidget {
+class ProjectPage extends ConsumerStatefulWidget {
   const ProjectPage({super.key, required this.id, required this.title});
 
   final int id;
   final String title;
 
   @override
-  State<ProjectPage> createState() => _ProjectPageState();
+  ConsumerState<ProjectPage> createState() => _ProjectPageState();
 }
 
-class _ProjectPageState extends State<ProjectPage> {
+class _ProjectPageState extends ConsumerState<ProjectPage> {
   static const _nodeW = 132.0;
   static const _nodeH = 58.0;
 
@@ -37,6 +38,7 @@ class _ProjectPageState extends State<ProjectPage> {
 
   double _scale = 1;
   Offset _offset = Offset.zero;
+  Size? _lastFitSize;
   Offset? _startFocal;
   Offset? _startOffset;
   double _startScale = 1;
@@ -49,7 +51,7 @@ class _ProjectPageState extends State<ProjectPage> {
     _load();
   }
 
-  HostboxApi? get _api => HostboxState.instance.api;
+  HostboxApi? get _api => ref.read(apiProvider);
 
   Future<void> _load() async {
     setState(() {
@@ -62,8 +64,8 @@ class _ProjectPageState extends State<ProjectPage> {
       setState(() {
         _detail = d;
         _dirty = false;
+        _lastFitSize = null; // 数据变了，等 LayoutBuilder 按画布真实尺寸重新居中
       });
-      _fit(d);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = '$e');
@@ -72,8 +74,8 @@ class _ProjectPageState extends State<ProjectPage> {
     }
   }
 
-  /// 第一次打开时把所有节点缩放平移到画布中间。
-  void _fit(ProjectDetail d) {
+  /// 第一次打开（或画布尺寸变化）时把所有节点缩放平移到画布中间。
+  void _fit(ProjectDetail d, Size size) {
     if (d.nodes.isEmpty) return;
     var minX = double.infinity, minY = double.infinity;
     var maxX = -double.infinity, maxY = -double.infinity;
@@ -83,12 +85,12 @@ class _ProjectPageState extends State<ProjectPage> {
       minY = math.min(minY, n.y - _nodeH / 2);
       maxY = math.max(maxY, n.y + _nodeH / 2);
     }
-    final size = MediaQuery.of(context).size;
-    _scale = (math.min(size.width / (maxX - minX + 80), size.height / (maxY - minY + 220)))
+    const pad = 32.0;
+    _scale = (math.min(size.width / (maxX - minX + pad * 2), size.height / (maxY - minY + pad * 2)))
         .clamp(0.45, 1.2);
     _offset = Offset(
       (size.width - (maxX - minX) * _scale) / 2 - minX * _scale,
-      (size.height - (maxY - minY) * _scale) / 2 - minY * _scale + 40,
+      (size.height - (maxY - minY) * _scale) / 2 - minY * _scale,
     );
   }
 
@@ -262,21 +264,30 @@ class _ProjectPageState extends State<ProjectPage> {
         child: Text('画布还是空的，先在网页版里把服务摆好', style: TextStyle(fontSize: 12.5, color: AppColors.inkMuted)),
       );
     }
-    return GestureDetector(
-      onTapUp: (details) => _onTap(details.localPosition),
-      onScaleStart: _onScaleStart,
-      onScaleUpdate: _onScaleUpdate,
-      onScaleEnd: (_) => _dragNode = null,
-      child: CustomPaint(
-        painter: _GraphPainter(
-          detail: d,
-          nodeSize: const Size(_nodeW, _nodeH),
-          offset: _offset,
-          scale: _scale,
-          revision: _revision,
-        ),
-        child: const SizedBox.expand(),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        if (_lastFitSize != size) {
+          _lastFitSize = size;
+          _fit(d, size);
+        }
+        return GestureDetector(
+          onTapUp: (details) => _onTap(details.localPosition),
+          onScaleStart: _onScaleStart,
+          onScaleUpdate: _onScaleUpdate,
+          onScaleEnd: (_) => _dragNode = null,
+          child: CustomPaint(
+            painter: _GraphPainter(
+              detail: d,
+              nodeSize: const Size(_nodeW, _nodeH),
+              offset: _offset,
+              scale: _scale,
+              revision: _revision,
+            ),
+            child: const SizedBox.expand(),
+          ),
+        );
+      },
     );
   }
 
@@ -663,6 +674,7 @@ class _GraphPainter extends CustomPainter {
           text: name,
           style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.ink),
         ),
+        textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
       )..layout(maxWidth: nodeSize.width - 66);

@@ -1,30 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
+import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/page_scaffold.dart';
 import 'project_page.dart';
 
 /// 项目：列出面板上的项目，点进去看画布、部署和日志。
-class ProjectsPage extends StatefulWidget {
+class ProjectsPage extends ConsumerStatefulWidget {
   const ProjectsPage({super.key});
 
   @override
-  State<ProjectsPage> createState() => _ProjectsPageState();
+  ConsumerState<ProjectsPage> createState() => _ProjectsPageState();
 }
 
-class _ProjectsPageState extends State<ProjectsPage> {
-  @override
-  void initState() {
-    super.initState();
-    // 第一次进入 Tab 时把项目拉回来；已有数据时下拉刷新即可。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) HostboxState.instance.refreshProjects();
-    });
-  }
-
+class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   Future<void> _create() async {
     final name = TextEditingController();
     final title = TextEditingController();
@@ -55,9 +47,9 @@ class _ProjectsPageState extends State<ProjectsPage> {
     );
     if (ok != true) return;
     try {
-      await HostboxState.instance.api!.createProject(name.text, title.text);
+      await ref.read(apiProvider)!.createProject(name.text, title.text);
       if (!mounted) return;
-      await HostboxState.instance.refreshProjects();
+      ref.invalidate(projectsProvider);
       _toast('项目已创建');
     } catch (e) {
       if (mounted) _toast('$e');
@@ -73,12 +65,9 @@ class _ProjectsPageState extends State<ProjectsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final state = HostboxState.instance;
-    return ListenableBuilder(
-      listenable: state,
-      builder: (context, _) {
-        final projects = state.projects;
-        return TabPage(
+    final projectsAsync = ref.watch(projectsProvider);
+    final projects = projectsAsync.value ?? const <ProjectSummary>[];
+    return TabPage(
           title: '项目',
           subtitle: '${projects.length} 个项目 · 点进去看画布、部署和日志',
           actions: [
@@ -88,12 +77,12 @@ class _ProjectsPageState extends State<ProjectsPage> {
               icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.accent, size: 24),
             ),
           ],
-          onRefresh: state.refreshProjects,
+          onRefresh: () => ref.refresh(projectsProvider.future),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (state.projectsError != null)
-                StateHint(message: state.projectsError!, onRetry: state.refreshProjects)
+              if (projectsAsync.hasError)
+                StateHint(message: '${projectsAsync.error}', onRetry: () => ref.refresh(projectsProvider.future))
               else if (projects.isEmpty)
                 const StateHint(message: '还没有项目，点右上角新建一个')
               else
@@ -114,8 +103,6 @@ class _ProjectsPageState extends State<ProjectsPage> {
             ],
           ),
         );
-      },
-    );
   }
 }
 

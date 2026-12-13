@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
+import '../../core/providers.dart';
+import '../../core/server_store.dart';
 import '../navigation/app_tab.dart';
 import '../navigation/tab_scope.dart';
 import '../shell/app_shell.dart';
@@ -15,178 +17,126 @@ import 'home/home_widgets.dart';
 /// 首页：当前服务器概览 + 快捷操作 + 我的应用 + 最近动态。
 ///
 /// 数据来自面板的 `/overview` 和 `/projects`，切换服务器后跟着刷新。
-class HomePage extends StatefulWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  @override
-  Widget build(BuildContext context) {
-    final state = HostboxState.instance;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final overviewAsync = ref.watch(overviewProvider);
+    final projectsAsync = ref.watch(projectsProvider);
+    final active = ref.watch(activeServerProvider);
+    final overview = overviewAsync.value;
+    final projects = projectsAsync.value ?? const <ProjectSummary>[];
+    final overviewError = overviewAsync.error;
+    final projectsError = projectsAsync.error;
+    final snapshot = _snapshot(overview, projects, active);
     return AppBackground(
-      child: ListenableBuilder(
-        listenable: state,
-        builder: (context, _) {
-          final overview = state.overview;
-          final projects = state.projects;
-          final active = state.active;
-          final snapshot = _snapshot(state, overview, projects);
-          return Stack(
-            children: [
-              SafeArea(
-                bottom: false,
-                child: RefreshIndicator(
-                  onRefresh: state.refreshAll,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      22,
-                      6,
-                      22,
-                      MediaQuery.paddingOf(context).bottom + 96,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _HomeHeader(
-                          workspace: active?.name ?? '未选择服务器',
-                          host: active?.address ?? '—',
-                          connected: state.overviewError == null && overview != null,
-                          onWorkspace: () => openServersPage(context),
-                        ),
-                        const SizedBox(height: 20),
-                        if (state.overviewError != null) ...[
-                          _ErrorBar(
-                            message: state.overviewError!,
-                            onRetry: state.refreshAll,
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        if (overview == null && state.loadingOverview)
-                          const _LoadingCard()
-                        else
-                          ClusterCard(snapshot: snapshot),
-                        const SizedBox(height: 14),
-                        QuickActionsRow(
-                          actions: snapshot.actions,
-                          onTap: (action) => _onAction(context, action),
-                        ),
-                        const SizedBox(height: 22),
-                        SectionHeader(
-                          title: '我的应用',
-                          action: '查看全部',
-                          onAction: () => _go(context, AppTab.projects),
-                        ),
-                        const SizedBox(height: 10),
-                        if (projects.isEmpty)
-                          _EmptyHint(
-                            text: state.projectsError ?? '还没有项目，去「项目」里新建一个',
-                            onAction: () => _go(context, AppTab.projects),
-                          )
-                        else
-                          for (var i = 0; i < snapshot.cloudApps.length; i++) ...[
-                            CloudAppCard(
-                              item: snapshot.cloudApps[i],
-                              onTap: () => _go(context, AppTab.projects),
-                              onMore: () => _go(context, AppTab.projects),
-                            ),
-                            const SizedBox(height: 9),
-                          ],
-                        const SizedBox(height: 18),
-                        SectionHeader(
-                          title: '最近动态',
-                          action: '查看全部',
-                          onAction: () => _go(context, AppTab.projects),
-                        ),
-                        const SizedBox(height: 12),
-                        if (snapshot.activities.isEmpty)
-                          const Text(
-                            '部署项目后，这里会出现最近的变化',
-                            style: TextStyle(fontSize: 11, color: AppColors.inkFaint),
-                          )
-                        else
-                          ActivityTimeline(items: snapshot.activities),
-                      ],
-                    ),
-                  ),
+      child: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await Future.wait([
+                  ref.refresh(overviewProvider.future),
+                  ref.refresh(projectsProvider.future),
+                ]);
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  22,
+                  6,
+                  22,
+                  MediaQuery.paddingOf(context).bottom + 96,
                 ),
-              ),
-              // 内容滚到状态栏下面时淡出，别和状态栏图标叠在一起。
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Container(
-                    height: MediaQuery.paddingOf(context).top + 12,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xF7FBF0E2), Color(0x00FBF0E2)],
-                        stops: [0.55, 1],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _HomeHeader(
+                      workspace: active?.name ?? '未选择服务器',
+                      host: active?.address ?? '—',
+                      connected: overviewError == null && overview != null,
+                      onWorkspace: () => openServersPage(context),
+                    ),
+                    const SizedBox(height: 20),
+                    if (overviewError != null) ...[
+                      _ErrorBar(
+                        message: '$overviewError',
+                        onRetry: () => ref.refresh(overviewProvider.future),
                       ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (overview == null && overviewAsync.isLoading)
+                      const _LoadingCard()
+                    else
+                      ClusterCard(snapshot: snapshot),
+                    const SizedBox(height: 14),
+                    QuickActionsRow(
+                      actions: snapshot.actions,
+                      onTap: (action) => _onAction(context, action),
                     ),
+                    const SizedBox(height: 22),
+                    SectionHeader(
+                      title: '我的应用',
+                      action: '查看全部',
+                      onAction: () => _go(context, AppTab.projects),
+                    ),
+                    const SizedBox(height: 10),
+                    if (projects.isEmpty)
+                      _EmptyHint(
+                        text: projectsError == null ? '还没有项目，去「项目」里新建一个' : '$projectsError',
+                        onAction: () => _go(context, AppTab.projects),
+                      )
+                    else
+                      for (var i = 0; i < snapshot.cloudApps.length; i++) ...[
+                        CloudAppCard(
+                          item: snapshot.cloudApps[i],
+                          onTap: () => _go(context, AppTab.projects),
+                          onMore: () => _go(context, AppTab.projects),
+                        ),
+                        const SizedBox(height: 9),
+                      ],
+                    const SizedBox(height: 18),
+                    SectionHeader(
+                      title: '最近动态',
+                      action: '查看全部',
+                      onAction: () => _go(context, AppTab.projects),
+                    ),
+                    const SizedBox(height: 12),
+                    if (snapshot.activities.isEmpty)
+                      const Text(
+                        '部署项目后，这里会出现最近的变化',
+                        style: TextStyle(fontSize: 11, color: AppColors.inkFaint),
+                      )
+                    else
+                      ActivityTimeline(items: snapshot.activities),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // 内容滚到状态栏下面时淡出，别和状态栏图标叠在一起。
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Container(
+                height: MediaQuery.paddingOf(context).top + 12,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xF7FBF0E2), Color(0x00FBF0E2)],
+                    stops: [0.55, 1],
                   ),
                 ),
               ),
-            ],
-          );
-        },
+            ),
+          ),
+        ],
       ),
-    );
-  }
-
-  HomeSnapshot _snapshot(HostboxState state, Overview? overview, List<ProjectSummary> projects) {
-    final counts = overview?.counts;
-    final usage = overview?.usage;
-    final apps = <CloudApp>[];
-    for (var i = 0; i < projects.length && i < 3; i++) {
-      final p = projects[i];
-      final domain = p.services.isNotEmpty ? p.services.first.image : '';
-      apps.add(CloudApp(
-        name: p.title.isEmpty ? p.name : p.title,
-        project: p.name,
-        domain: domain.isEmpty ? '尚未部署' : domain,
-        updated: '更新于 ${relativeTime(p.updatedAt)}',
-        status: p.running > 0
-            ? AppStatus.running
-            : (p.total > 0 ? AppStatus.error : AppStatus.warning),
-        icon: i.isEven ? AppAssets.appCloudBox : AppAssets.appSparkle,
-      ));
-    }
-
-    final activities = <ActivityItem>[];
-    for (final p in projects.take(4)) {
-      activities.add(ActivityItem(
-        title: p.running > 0 ? '应用运行中' : '项目已创建',
-        detail: p.title.isEmpty ? p.name : p.title,
-        time: relativeTime(p.updatedAt),
-        icon: p.running > 0 ? AppAssets.tlDeploy : AppAssets.tlContainer,
-      ));
-    }
-
-    return HomeSnapshot(
-      workspace: state.active?.name ?? '我的工作空间',
-      host: state.active?.address ?? '—',
-      connected: state.overviewError == null,
-      projectCount: counts?.projects ?? 0,
-      containerCount: counts?.running ?? 0,
-      domainCount: counts?.domains ?? 0,
-      cpu: usage?.cpu ?? 0,
-      memory: usage?.mem ?? 0,
-      storage: usage?.disk ?? 0,
-      actions: const [
-        QuickAction(label: '部署应用', icon: AppAssets.actionDeploy),
-        QuickAction(label: '新建项目', icon: AppAssets.actionProject),
-        QuickAction(label: '创建容器', icon: AppAssets.actionContainer),
-        QuickAction(label: '域名管理', icon: AppAssets.actionDomain),
-      ],
-      cloudApps: apps,
-      activities: activities,
     );
   }
 
@@ -218,6 +168,56 @@ class _HomePageState extends State<HomePage> {
           duration: const Duration(milliseconds: 1500),
         ),
       );
+  }
+
+  HomeSnapshot _snapshot(Overview? overview, List<ProjectSummary> projects, ServerConfig? active) {
+    final counts = overview?.counts;
+    final usage = overview?.usage;
+    final apps = <CloudApp>[];
+    for (var i = 0; i < projects.length && i < 3; i++) {
+      final p = projects[i];
+      final domain = p.services.isNotEmpty ? p.services.first.image : '';
+      apps.add(CloudApp(
+        name: p.title.isEmpty ? p.name : p.title,
+        project: p.name,
+        domain: domain.isEmpty ? '尚未部署' : domain,
+        updated: '更新于 ${relativeTime(p.updatedAt)}',
+        status: p.running > 0
+            ? AppStatus.running
+            : (p.total > 0 ? AppStatus.error : AppStatus.warning),
+        icon: i.isEven ? AppAssets.appCloudBox : AppAssets.appSparkle,
+      ));
+    }
+
+    final activities = <ActivityItem>[];
+    for (final p in projects.take(4)) {
+      activities.add(ActivityItem(
+        title: p.running > 0 ? '应用运行中' : '项目已创建',
+        detail: p.title.isEmpty ? p.name : p.title,
+        time: relativeTime(p.updatedAt),
+        icon: p.running > 0 ? AppAssets.tlDeploy : AppAssets.tlContainer,
+      ));
+    }
+
+    return HomeSnapshot(
+      workspace: active?.name ?? '我的工作空间',
+      host: active?.address ?? '—',
+      connected: true,
+      projectCount: counts?.projects ?? 0,
+      containerCount: counts?.running ?? 0,
+      domainCount: counts?.domains ?? 0,
+      cpu: usage?.cpu ?? 0,
+      memory: usage?.mem ?? 0,
+      storage: usage?.disk ?? 0,
+      actions: const [
+        QuickAction(label: '部署应用', icon: AppAssets.actionDeploy),
+        QuickAction(label: '新建项目', icon: AppAssets.actionProject),
+        QuickAction(label: '创建容器', icon: AppAssets.actionContainer),
+        QuickAction(label: '域名管理', icon: AppAssets.actionDomain),
+      ],
+      cloudApps: apps,
+      activities: activities,
+    );
   }
 }
 

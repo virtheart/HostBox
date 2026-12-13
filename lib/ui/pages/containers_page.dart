@@ -1,19 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
 import '../../core/models.dart';
+import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/page_scaffold.dart';
 
 /// 容器：列出服务器上的容器，查看状态、端口，并支持启停重启。
-class ContainersPage extends StatefulWidget {
+class ContainersPage extends ConsumerStatefulWidget {
   const ContainersPage({super.key});
 
   @override
-  State<ContainersPage> createState() => _ContainersPageState();
+  ConsumerState<ContainersPage> createState() => _ContainersPageState();
 }
 
-class _ContainersPageState extends State<ContainersPage> {
+class _ContainersPageState extends ConsumerState<ContainersPage> {
   List<ContainerInfo> _items = [];
   bool _loading = true;
   bool _all = true;
@@ -32,7 +33,9 @@ class _ContainersPageState extends State<ContainersPage> {
       _error = null;
     });
     try {
-      final items = await HostboxState.instance.api!.containers(all: _all);
+      final api = ref.read(apiProvider);
+      if (api == null) return;
+      final items = await api.containers(all: _all);
       if (!mounted) return;
       setState(() => _items = items);
     } catch (e) {
@@ -45,7 +48,7 @@ class _ContainersPageState extends State<ContainersPage> {
   Future<void> _action(ContainerInfo c, String action) async {
     setState(() => _busyId = c.id);
     try {
-      await HostboxState.instance.api!.containerAction(c.id, action);
+      await ref.read(apiProvider)!.containerAction(c.id, action);
       if (!mounted) return;
       _toast('${c.name}：$action 已执行');
       await _load();
@@ -65,6 +68,10 @@ class _ContainersPageState extends State<ContainersPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 切换服务器后重新拉这一台的容器。
+    ref.listen(apiProvider, (prev, next) {
+      if (prev != next) _load();
+    });
     final running = _items.where((c) => c.running).length;
     return TabPage(
       title: '容器',

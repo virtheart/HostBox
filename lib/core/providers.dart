@@ -1,0 +1,98 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'api.dart';
+import 'models.dart';
+import 'server_store.dart';
+
+/// 钥匙串只读一次，整个应用共用。
+final serverStoreProvider = Provider<ServerStore>((ref) => ServerStore());
+
+/// 服务器列表：加载、添加、删除都在这里，列表变化会自动写回钥匙串。
+class Servers extends AsyncNotifier<List<ServerConfig>> {
+  ServerStore get _store => ref.read(serverStoreProvider);
+
+  @override
+  Future<List<ServerConfig>> build() => _store.load();
+
+  /// 先用填写的地址和 Key 读一次系统信息，连不上就不保存。
+  Future<void> add({
+    required String name,
+    required String address,
+    required String apiKey,
+  }) async {
+    final info = await HostboxApi(address, apiKey).systemInfo();
+    final server = ServerConfig(
+      id: ServerConfig.newId(),
+      name: name.trim().isEmpty ? info.name : name.trim(),
+      address: address.trim(),
+      apiKey: apiKey.trim(),
+    );
+    final list = [...(state.value ?? const <ServerConfig>[]), server];
+    await _store.save(list);
+    state = AsyncData(list);
+    if (ref.read(activeIdProvider).value == null) {
+      await ref.read(activeIdProvider.notifier).set(server.id);
+    }
+  }
+
+  Future<void> remove(String id) async {
+    final current = state.value ?? const <ServerConfig>[];
+    final list = current.where((s) => s.id != id).toList();
+    await _store.save(list);
+    state = AsyncData(list);
+    if (ref.read(activeIdProvider).value == id) {
+      await ref.read(activeIdProvider.notifier).set(list.isEmpty ? null : list.first.id);
+    }
+  }
+}
+
+final serversProvider = AsyncNotifierProvider<Servers, List<ServerConfig>>(Servers.new);
+
+/// 当前选中的服务器。启动时读上次的选择；列表变化后如果它不在了就退回第一台。
+class ActiveId extends AsyncNotifier<String?> {
+  @override
+  Future<String?> build() async {
+    final store = ref.read(serverStoreProvider);
+    final saved = await store.activeId();
+    final servers = await ref.watch(serversProvider.future);
+    if (saved != null && servers.any((s) => s.id == saved)) return saved;
+    final fallback = servers.isEmpty ? null : servers.first.id;
+    if (fallback != saved) await store.setActive(fallback);
+    return fallback;
+  }
+
+  Future<void> set(String? id) async {
+    state = AsyncData(id);
+    await ref.read(serverStoreProvider).setActive(id);
+  }
+}
+
+final activeIdProvider = AsyncNotifierProvider<ActiveId, String?>(ActiveId.new);
+
+/// 当前服务器的完整配置；切换服务器后，依赖它的 API 和页面数据会一起重建。
+final activeServerProvider = Provider<ServerConfig?>((ref) {
+  final servers = ref.watch(serversProvider).value ?? const <ServerConfig>[];
+  final id = ref.watch(activeIdProvider).value;
+  for (final s in servers) {
+    if (s.id == id) return s;
+  }
+  return null;
+});
+
+/// 每个服务器一个 HostboxApi 实例，baseUrl 和 Key 都绑定在这台服务器上。
+final apiProvider = Provider<HostboxApi?>((ref) {
+  final server = ref.watch(activeServerProvider);
+  return server == null ? null : HostboxApi(server.address, server.apiKey);
+});
+
+final overviewProvider = FutureProvider<Overview>((ref) async {
+  final api = ref.watch(apiProvider);
+  if (api == null) throw const ApiException('还没有添加服务器');
+  return api.overview();
+});
+
+final projectsProvider = FutureProvider<List<ProjectSummary>>((ref) async {
+  final api = ref.watch(apiProvider);
+  if (api == null) throw const ApiException('还没有添加服务器');
+  return api.projects();
+});

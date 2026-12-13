@@ -1,22 +1,24 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
+import '../../core/api.dart';
+import '../../core/providers.dart';
 import '../../core/server_store.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
 
 /// 服务器页：第一次启动时在这里添加面板；之后从首页的服务器名称进来切换或添加。
-class ServersPage extends StatefulWidget {
+class ServersPage extends ConsumerStatefulWidget {
   const ServersPage({super.key, this.onDone});
 
   /// 从弹层里打开时，保存或切换后关闭弹层。
   final VoidCallback? onDone;
 
   @override
-  State<ServersPage> createState() => _ServersPageState();
+  ConsumerState<ServersPage> createState() => _ServersPageState();
 }
 
-class _ServersPageState extends State<ServersPage> {
+class _ServersPageState extends ConsumerState<ServersPage> {
   final _name = TextEditingController();
   final _address = TextEditingController();
   final _key = TextEditingController();
@@ -29,7 +31,7 @@ class _ServersPageState extends State<ServersPage> {
   @override
   void initState() {
     super.initState();
-    _showForm = HostboxState.instance.servers.isEmpty;
+    _showForm = ref.read(serversProvider).value?.isEmpty ?? true;
   }
 
   @override
@@ -47,7 +49,7 @@ class _ServersPageState extends State<ServersPage> {
       _error = null;
     });
     try {
-      final info = await HostboxState.instance.testConnection(_address.text, _key.text);
+      final info = await HostboxApi(_address.text, _key.text).systemInfo();
       setState(() => _testResult = '连接成功：${info.name} · hostbox ${info.version}');
     } catch (e) {
       setState(() => _error = '$e');
@@ -62,7 +64,7 @@ class _ServersPageState extends State<ServersPage> {
       _error = null;
     });
     try {
-      await HostboxState.instance.addServer(
+      await ref.read(serversProvider.notifier).add(
         name: _name.text,
         address: _address.text,
         apiKey: _key.text,
@@ -89,17 +91,14 @@ class _ServersPageState extends State<ServersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final state = HostboxState.instance;
+    final servers = ref.watch(serversProvider).value ?? const <ServerConfig>[];
+    final activeId = ref.watch(activeIdProvider).value;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: AppBackground(
       child: SafeArea(
         bottom: false,
-        child: ListenableBuilder(
-          listenable: state,
-          builder: (context, _) {
-            final servers = state.servers;
-            return SingleChildScrollView(
+        child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(22, 18, 22, MediaQuery.paddingOf(context).bottom + 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,12 +137,12 @@ class _ServersPageState extends State<ServersPage> {
                   for (final s in servers) ...[
                     _ServerCard(
                       server: s,
-                      active: state.activeId == s.id,
+                      active: activeId == s.id,
                       onSwitch: () {
-                        state.selectServer(s.id);
+                        ref.read(activeIdProvider.notifier).set(s.id);
                         widget.onDone?.call();
                       },
-                      onDelete: () => state.removeServer(s.id),
+                      onDelete: () => ref.read(serversProvider.notifier).remove(s.id),
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -180,9 +179,7 @@ class _ServersPageState extends State<ServersPage> {
                   ],
                 ],
               ),
-            );
-          },
-        ),
+            ),
       ),
       ),
     );
