@@ -273,6 +273,14 @@ class HomePage extends ConsumerWidget {
 }
 
 /// 顶栏：云标、工作空间（服务器）名称、连接状态、通知、头像。
+/// 头部只显示域名或 IP，不显示 https:// 和末尾的斜杠。
+String _displayHost(String host) {
+  var text = host.trim();
+  text = text.replaceFirst(RegExp(r'^https?://'), '');
+  text = text.replaceFirst(RegExp(r'/+$'), '');
+  return text;
+}
+
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.workspace,
@@ -342,9 +350,10 @@ class _HomeHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 5),
+                    // 地址只占需要的宽度，过长时省略，状态紧跟在后面。
                     Flexible(
                       child: Text(
-                        host,
+                        _displayHost(host),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -353,8 +362,9 @@ class _HomeHeader extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 5),
                     Text(
-                      ' · ${offline ? '连接失败' : (connected ? '已连接' : '连接中')}',
+                      offline ? '连接失败' : (connected ? '已连接' : '连接中'),
                       maxLines: 1,
                       style: const TextStyle(
                         fontSize: 10.5,
