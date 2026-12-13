@@ -1,0 +1,700 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api.dart';
+import '../../core/app_state.dart';
+import '../../core/models.dart';
+import '../theme/app_colors.dart';
+import '../widgets/app_background.dart';
+
+/// 项目画布：节点可拖动、画布可缩放平移，右上角部署、停止、保存。
+///
+/// 数据来自 `/projects/{id}`；拖完节点后点保存，坐标写回画布。
+class ProjectPage extends StatefulWidget {
+  const ProjectPage({super.key, required this.id, required this.title});
+
+  final int id;
+  final String title;
+
+  @override
+  State<ProjectPage> createState() => _ProjectPageState();
+}
+
+class _ProjectPageState extends State<ProjectPage> {
+  static const _nodeW = 132.0;
+  static const _nodeH = 58.0;
+
+  ProjectDetail? _detail;
+  String? _error;
+  bool _loading = true;
+  bool _saving = false;
+  bool _busy = false;
+  Job? _job;
+  bool _dirty = false;
+  int _revision = 0;
+
+  double _scale = 1;
+  Offset _offset = Offset.zero;
+  Offset? _startFocal;
+  Offset? _startOffset;
+  double _startScale = 1;
+  GraphNode? _dragNode;
+  Offset? _dragStartWorld;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  HostboxApi? get _api => HostboxState.instance.api;
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final d = await _api!.project(widget.id);
+      if (!mounted) return;
+      setState(() {
+        _detail = d;
+        _dirty = false;
+      });
+      _fit(d);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// 第一次打开时把所有节点缩放平移到画布中间。
+  void _fit(ProjectDetail d) {
+    if (d.nodes.isEmpty) return;
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = -double.infinity, maxY = -double.infinity;
+    for (final n in d.nodes) {
+      minX = math.min(minX, n.x - _nodeW / 2);
+      maxX = math.max(maxX, n.x + _nodeW / 2);
+      minY = math.min(minY, n.y - _nodeH / 2);
+      maxY = math.max(maxY, n.y + _nodeH / 2);
+    }
+    final size = MediaQuery.of(context).size;
+    _scale = (math.min(size.width / (maxX - minX + 80), size.height / (maxY - minY + 220)))
+        .clamp(0.45, 1.2);
+    _offset = Offset(
+      (size.width - (maxX - minX) * _scale) / 2 - minX * _scale,
+      (size.height - (maxY - minY) * _scale) / 2 - minY * _scale + 40,
+    );
+  }
+
+  Future<void> _save() async {
+    final d = _detail;
+    if (d == null) return;
+    setState(() => _saving = true);
+    try {
+      final saved = await _api!.saveGraph(widget.id, d.graphJson());
+      if (!mounted) return;
+      setState(() {
+        _detail = saved;
+        _dirty = false;
+      });
+      _toast('画布已保存');
+    } catch (e) {
+      _toast('$e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _runJob(Future<Job> Function() start) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _job = null;
+    });
+    try {
+      var job = await start();
+      if (!mounted) return;
+      setState(() => _job = job);
+      for (var i = 0; i < 120 && job.running; i++) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        job = await _api!.job(job.id);
+        if (!mounted) return;
+        setState(() => _job = job);
+      }
+      await _load();
+      if (!mounted) return;
+      _toast(job.status == 'success' ? '操作完成' : (job.error ?? '操作失败'));
+    } catch (e) {
+      _toast('$e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _job = null;
+        });
+      }
+    }
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, maxLines: 3, overflow: TextOverflow.ellipsis),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBackground(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _header(),
+            Expanded(child: _body()),
+            if (_job != null) _jobBar(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                if (_detail != null)
+                  Text(
+                    '${_detail!.services.where((s) => s.running).length}/${_detail!.services.length} 个服务运行中',
+                    style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: '服务列表',
+            onPressed: _detail == null ? null : _showServices,
+            icon: const Icon(Icons.list_alt_rounded, color: AppColors.ink, size: 21),
+          ),
+          IconButton(
+            tooltip: '保存画布',
+            onPressed: !_dirty || _saving ? null : _save,
+            icon: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    Icons.save_outlined,
+                    color: _dirty ? AppColors.accent : AppColors.inkFaint,
+                  ),
+          ),
+          IconButton(
+            tooltip: '停止项目',
+            onPressed: _busy ? null : () => _runJob(() => _api!.stop(widget.id)),
+            icon: const Icon(Icons.stop_circle_outlined, color: AppColors.ink, size: 22),
+          ),
+          IconButton(
+            tooltip: '部署项目',
+            onPressed: _busy ? null : () => _runJob(() => _api!.deploy(widget.id)),
+            icon: const Icon(Icons.rocket_launch_rounded, color: AppColors.accent, size: 24),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _body() {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted)),
+              const SizedBox(height: 10),
+              TextButton(onPressed: _load, child: const Text('重试')),
+            ],
+          ),
+        ),
+      );
+    }
+    final d = _detail;
+    if (d == null || d.nodes.isEmpty) {
+      return const Center(
+        child: Text('画布还是空的，先在网页版里把服务摆好', style: TextStyle(fontSize: 12.5, color: AppColors.inkMuted)),
+      );
+    }
+    return GestureDetector(
+      onTapUp: (details) => _onTap(details.localPosition),
+      onScaleStart: _onScaleStart,
+      onScaleUpdate: _onScaleUpdate,
+      onScaleEnd: (_) => _dragNode = null,
+      child: CustomPaint(
+        painter: _GraphPainter(
+          detail: d,
+          nodeSize: const Size(_nodeW, _nodeH),
+          offset: _offset,
+          scale: _scale,
+          revision: _revision,
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+
+  void _onTap(Offset local) {
+    final d = _detail;
+    if (d == null) return;
+    final world = (local - _offset) / _scale;
+    for (final n in d.nodes) {
+      final rect = Rect.fromCenter(center: Offset(n.x, n.y), width: _nodeW, height: _nodeH);
+      if (rect.contains(world)) {
+        _showNode(n);
+        return;
+      }
+    }
+  }
+
+  void _onScaleStart(ScaleStartDetails d) {
+    _startFocal = d.focalPoint;
+    _startOffset = _offset;
+    _startScale = _scale;
+    _dragStartWorld = (d.localFocalPoint - _offset) / _scale;
+    _dragNode = null;
+    final detail = _detail;
+    if (detail != null) {
+      for (final n in detail.nodes) {
+        final rect = Rect.fromCenter(center: Offset(n.x, n.y), width: _nodeW, height: _nodeH);
+        if (rect.contains(_dragStartWorld!)) {
+          _dragNode = n;
+          break;
+        }
+      }
+    }
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails d) {
+    if (d.pointerCount == 1 && _dragNode != null && _dragStartWorld != null) {
+      final world = (d.localFocalPoint - _offset) / _scale;
+      final delta = world - _dragStartWorld!;
+      setState(() {
+        _dragNode!.x += delta.dx;
+        _dragNode!.y += delta.dy;
+        _dirty = true;
+        _revision++;
+        _dragStartWorld = world;
+      });
+      return;
+    }
+    if (d.pointerCount == 1) {
+      setState(() => _offset = _startOffset! + (d.focalPoint - _startFocal!));
+      return;
+    }
+    final scale = (_startScale * d.scale).clamp(0.35, 2.5);
+    final focalWorld = (_startFocal! - _startOffset!) / _startScale;
+    setState(() {
+      _scale = scale;
+      _offset = d.focalPoint - focalWorld * scale;
+    });
+  }
+
+  void _showNode(GraphNode node) {
+    final services = _detail?.services.where((s) => s.name == node.data.name).toList() ?? const <ServiceState>[];
+    final service = services.isEmpty ? null : services.first;
+    final domain = _detail?.domains.where((d) => d.host == node.data.name).toList();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _TypeIcon(type: node.type),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    node.data.name,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink),
+                  ),
+                ),
+                if (service != null) _StatePill(state: service.state),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (node.data.image.isNotEmpty) _kv('镜像', node.data.image),
+            if (node.type == 'domain' && domain != null && domain.isNotEmpty) _kv('证书', '剩余 ${domain.first.expiresInDays} 天'),
+            if (service != null) _kv('状态', service.status.isEmpty ? service.state : service.status),
+            const SizedBox(height: 14),
+            if (service != null)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _showLogs(service.name),
+                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                  label: const Text('查看日志'),
+                ),
+              ),
+            if (node.type == 'domain' && domain != null && domain.isNotEmpty)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _toast('在浏览器里打开 ${domain.first.url}'),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  label: const Text('打开域名'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showServices() {
+    final services = _detail?.services ?? const <ServiceState>[];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('服务', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            const SizedBox(height: 10),
+            for (final s in services)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(s.name, style: const TextStyle(fontSize: 13, color: AppColors.ink)),
+                subtitle: Text(
+                  s.image.isEmpty ? s.type : s.image,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
+                ),
+                trailing: _StatePill(state: s.state),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showLogs(s.name);
+                },
+              ),
+            if (services.isEmpty)
+              const Text('还没有服务，先在网页版画布上加节点', style: TextStyle(fontSize: 12, color: AppColors.inkMuted)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showLogs(String service) async {
+    try {
+      final lines = await _api!.logs(widget.id, service);
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => Container(
+          height: MediaQuery.of(context).size.height * 0.72,
+          margin: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          decoration: BoxDecoration(color: const Color(0xFF1E1B18), borderRadius: BorderRadius.circular(22)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text('$service 日志',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final line in lines)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          line,
+                          style: const TextStyle(fontSize: 11, color: Color(0xFFE6E0D6), fontFamily: 'monospace'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      _toast('$e');
+    }
+  }
+
+  Widget _jobBar() {
+    final job = _job!;
+    final last = job.lines.isEmpty ? (job.error ?? '') : job.lines.last;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.glass,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0x8CFFFFFF)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: job.running
+                ? const CircularProgressIndicator(strokeWidth: 1.6)
+                : Icon(
+                    job.status == 'success' ? Icons.check_circle_rounded : Icons.error_rounded,
+                    size: 15,
+                    color: job.status == 'success' ? AppColors.okInk : AppColors.dangerInk,
+                  ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              last.isEmpty ? '任务进行中…' : last,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _kv(String key, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 44, child: Text(key, style: const TextStyle(fontSize: 10.5, color: AppColors.inkFaint))),
+          Expanded(
+            child: Text(value, style: const TextStyle(fontSize: 11.5, color: AppColors.ink)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatePill extends StatelessWidget {
+  const _StatePill({required this.state});
+
+  final String state;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, ink, label) = switch (state) {
+      'running' => (AppColors.okFill, AppColors.okInk, '运行中'),
+      'exited' => (AppColors.dangerFill, AppColors.dangerInk, '已停止'),
+      'created' => (AppColors.infoFill, AppColors.infoInk, '已创建'),
+      _ => (AppColors.glassSoft, AppColors.inkMuted, '未部署'),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(999)),
+      child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: ink)),
+    );
+  }
+}
+
+class _TypeIcon extends StatelessWidget {
+  const _TypeIcon({required this.type});
+
+  final String type;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = switch (type) {
+      'domain' => (Icons.language_rounded, AppColors.infoInk),
+      'database' => (Icons.storage_rounded, AppColors.warnInk),
+      'storage' => (Icons.folder_rounded, AppColors.warnInk),
+      _ => (Icons.dns_rounded, AppColors.accent),
+    };
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
+      child: Icon(icon, size: 18, color: color),
+    );
+  }
+}
+
+class _GraphPainter extends CustomPainter {
+  _GraphPainter({
+    required this.detail,
+    required this.nodeSize,
+    required this.offset,
+    required this.scale,
+    required this.revision,
+  });
+
+  final ProjectDetail detail;
+  final Size nodeSize;
+  final Offset offset;
+  final double scale;
+  final int revision;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+    canvas.scale(scale, scale);
+    final byId = {for (final n in detail.nodes) n.id: n};
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = const Color(0x665E564C);
+    for (final e in detail.edges) {
+      final a = byId[e.source];
+      final b = byId[e.target];
+      if (a == null || b == null) continue;
+      final start = Offset(a.x, a.y);
+      final end = Offset(b.x, b.y);
+      final mid = Offset((start.dx + end.dx) / 2, (start.dy + end.dy) / 2);
+      final path = Path()
+        ..moveTo(start.dx, start.dy)
+        ..cubicTo(mid.dx, start.dy, mid.dx, end.dy, end.dx, end.dy);
+      canvas.drawPath(path, line);
+      // 箭头
+      final angle = math.atan2(end.dy - mid.dy, end.dx - mid.dx);
+      const arrow = 7.0;
+      final arrowPath = Path()
+        ..moveTo(end.dx, end.dy)
+        ..lineTo(end.dx - arrow * math.cos(angle - 0.45), end.dy - arrow * math.sin(angle - 0.45))
+        ..lineTo(end.dx - arrow * math.cos(angle + 0.45), end.dy - arrow * math.sin(angle + 0.45))
+        ..close();
+      canvas.drawPath(arrowPath, line..style = PaintingStyle.fill);
+      line.style = PaintingStyle.stroke;
+    }
+
+    for (final n in detail.nodes) {
+      final rect = Rect.fromCenter(center: Offset(n.x, n.y), width: nodeSize.width, height: nodeSize.height);
+      final r = RRect.fromRectAndRadius(rect, const Radius.circular(16));
+      canvas.drawRRect(
+        r.shift(const Offset(0, 3)),
+        Paint()
+          ..color = const Color(0x1A000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      );
+      canvas.drawRRect(r, Paint()..color = Colors.white);
+      canvas.drawRRect(
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = const Color(0x332B241B),
+      );
+      final (icon, color) = switch (n.type) {
+        'domain' => (Icons.language_rounded, AppColors.infoInk),
+        'database' => (Icons.storage_rounded, AppColors.warnInk),
+        'storage' => (Icons.folder_rounded, AppColors.warnInk),
+        _ => (Icons.dns_rounded, AppColors.accent),
+      };
+      final iconRect = Rect.fromCircle(center: Offset(rect.left + 26, rect.center.dy), radius: 14);
+      canvas.drawCircle(iconRect.center, 14, Paint()..color = color.withValues(alpha: 0.14));
+      _drawIcon(canvas, icon, iconRect.center, color, 15);
+      final name = n.data.name;
+      final painter = TextPainter(
+        text: TextSpan(
+          text: name,
+          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.ink),
+        ),
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: nodeSize.width - 66);
+      painter.paint(canvas, Offset(rect.left + 46, rect.center.dy - painter.height / 2));
+      final state = detail.services.where((s) => s.name == name).toList();
+      if (state.isNotEmpty) {
+        final color2 = state.first.running
+            ? AppColors.okInk
+            : (state.first.state == 'exited' ? AppColors.dangerInk : AppColors.inkFaint);
+        canvas.drawCircle(
+          Offset(rect.right - 12, rect.top + 12),
+          4,
+          Paint()..color = color2,
+        );
+      }
+    }
+    canvas.restore();
+  }
+
+  void _drawIcon(Canvas canvas, IconData icon, Offset center, Color color, double size) {
+    final paragraph = TextPainter(
+      text: TextSpan(text: String.fromCharCode(icon.codePoint), style: TextStyle(fontSize: size, fontFamily: icon.fontFamily, color: color)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    paragraph.paint(canvas, center - Offset(paragraph.width / 2, paragraph.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _GraphPainter oldDelegate) =>
+      oldDelegate.detail != detail ||
+      oldDelegate.nodeSize != nodeSize ||
+      oldDelegate.offset != offset ||
+      oldDelegate.scale != scale ||
+      oldDelegate.revision != revision;
+}

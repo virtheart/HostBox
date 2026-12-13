@@ -1,13 +1,240 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/placeholder_view.dart';
+import '../../core/app_state.dart';
+import '../../core/models.dart';
+import '../theme/app_colors.dart';
+import '../widgets/page_scaffold.dart';
 
-/// 容器：容器列表、镜像、端口映射和启停操作。
-class ContainersPage extends StatelessWidget {
+/// 容器：列出服务器上的容器，查看状态、端口，并支持启停重启。
+class ContainersPage extends StatefulWidget {
   const ContainersPage({super.key});
 
   @override
+  State<ContainersPage> createState() => _ContainersPageState();
+}
+
+class _ContainersPageState extends State<ContainersPage> {
+  List<ContainerInfo> _items = [];
+  bool _loading = true;
+  bool _all = true;
+  String? _error;
+  String? _busyId;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final items = await HostboxState.instance.api!.containers(all: _all);
+      if (!mounted) return;
+      setState(() => _items = items);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _action(ContainerInfo c, String action) async {
+    setState(() => _busyId = c.id);
+    try {
+      await HostboxState.instance.api!.containerAction(c.id, action);
+      if (!mounted) return;
+      _toast('${c.name}：$action 已执行');
+      await _load();
+    } catch (e) {
+      if (mounted) _toast('$e');
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const PlaceholderView(title: '容器', hint: '容器、镜像、端口、日志都在这一页');
+    final running = _items.where((c) => c.running).length;
+    return TabPage(
+      title: '容器',
+      subtitle: _all ? '共 ${_items.length} 个，$running 个运行中' : '$running 个运行中',
+      actions: [
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            selectedBackgroundColor: AppColors.accent,
+            selectedForegroundColor: Colors.white,
+          ),
+          segments: const [
+            ButtonSegment(value: true, label: Text('全部')),
+            ButtonSegment(value: false, label: Text('运行中')),
+          ],
+          selected: {_all},
+          onSelectionChanged: (set) {
+            setState(() => _all = set.first);
+            _load();
+          },
+        ),
+      ],
+      onRefresh: _load,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_error != null)
+            StateHint(message: _error!, onRetry: _load)
+          else if (_loading && _items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 60),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_items.isEmpty)
+            StateHint(message: _all ? '服务器上还没有容器' : '没有正在运行的容器')
+          else
+            for (var i = 0; i < _items.length; i++) ...[
+              _ContainerCard(
+                item: _items[i],
+                busy: _busyId == _items[i].id,
+                onAction: (action) => _action(_items[i], action),
+              ),
+              if (i != _items.length - 1) const SizedBox(height: 10),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ContainerCard extends StatelessWidget {
+  const _ContainerCard({required this.item, required this.busy, required this.onAction});
+
+  final ContainerInfo item;
+  final bool busy;
+  final ValueChanged<String> onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, ink, label) = switch (item.state) {
+      'running' => (AppColors.okFill, AppColors.okInk, '运行中'),
+      'exited' => (AppColors.dangerFill, AppColors.dangerInk, '已停止'),
+      'paused' => (AppColors.warnFill, AppColors.warnInk, '已暂停'),
+      _ => (AppColors.infoFill, AppColors.infoInk, item.state.isEmpty ? '未知' : item.state),
+    };
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppColors.glass,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0x7AFFFFFF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.ink),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(999)),
+                child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: ink)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            item.image,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
+          ),
+          if (item.ports.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              item.ports.map((p) => p.text).join('  '),
+              style: const TextStyle(fontSize: 10, color: AppColors.inkFaint),
+            ),
+          ],
+          if (item.status.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(item.status, style: const TextStyle(fontSize: 9.5, color: AppColors.inkFaint)),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (item.running) ...[
+                _MiniButton(
+                  label: '停止',
+                  busy: busy,
+                  onTap: () => onAction('stop'),
+                ),
+                const SizedBox(width: 8),
+                _MiniButton(
+                  label: '重启',
+                  busy: busy,
+                  onTap: () => onAction('restart'),
+                ),
+              ] else
+                _MiniButton(
+                  label: '启动',
+                  busy: busy,
+                  accent: true,
+                  onTap: () => onAction('start'),
+                ),
+              const Spacer(),
+              Text(
+                item.id.length > 12 ? item.id.substring(0, 12) : item.id,
+                style: const TextStyle(fontSize: 9, color: AppColors.inkFaint, fontFamily: 'monospace'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniButton extends StatelessWidget {
+  const _MiniButton({required this.label, required this.onTap, this.busy = false, this.accent = false});
+
+  final String label;
+  final VoidCallback onTap;
+  final bool busy;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 30,
+      child: OutlinedButton(
+        onPressed: busy ? null : onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: accent ? AppColors.accent : AppColors.ink,
+          side: BorderSide(color: accent ? AppColors.accent : AppColors.line),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        child: busy
+            ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6))
+            : Text(label, style: const TextStyle(fontSize: 10.5)),
+      ),
+    );
   }
 }

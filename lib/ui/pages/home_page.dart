@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_state.dart';
+import '../../core/format.dart';
+import '../../core/models.dart';
 import '../navigation/app_tab.dart';
 import '../navigation/tab_scope.dart';
+import '../shell/app_shell.dart';
 import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
@@ -10,87 +14,179 @@ import 'home/home_widgets.dart';
 
 /// 首页：当前服务器概览 + 快捷操作 + 我的应用 + 最近动态。
 ///
-/// 数据现在来自 [demoHome]，接后端时把 snapshot 换掉即可。
-class HomePage extends StatelessWidget {
+/// 数据来自面板的 `/overview` 和 `/projects`，切换服务器后跟着刷新。
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    const snapshot = demoHome;
+  State<HomePage> createState() => _HomePageState();
+}
 
+class _HomePageState extends State<HomePage> {
+  @override
+  Widget build(BuildContext context) {
+    final state = HostboxState.instance;
     return AppBackground(
-      child: Stack(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: ClipRect(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  22,
-                  6,
-                  22,
-                  MediaQuery.paddingOf(context).bottom + 96,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _HomeHeader(snapshot: snapshot),
-                    const SizedBox(height: 20),
-                    const ClusterCard(snapshot: snapshot),
-                    const SizedBox(height: 14),
-                    QuickActionsRow(
-                      actions: snapshot.actions,
-                      onTap: (action) => _onAction(context, action),
+      child: ListenableBuilder(
+        listenable: state,
+        builder: (context, _) {
+          final overview = state.overview;
+          final projects = state.projects;
+          final active = state.active;
+          final snapshot = _snapshot(state, overview, projects);
+          return Stack(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: RefreshIndicator(
+                  onRefresh: state.refreshAll,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      22,
+                      6,
+                      22,
+                      MediaQuery.paddingOf(context).bottom + 96,
                     ),
-                    const SizedBox(height: 22),
-                    SectionHeader(
-                      title: '我的应用',
-                      action: '查看全部',
-                      onAction: () => _go(context, AppTab.projects),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _HomeHeader(
+                          workspace: active?.name ?? '未选择服务器',
+                          host: active?.address ?? '—',
+                          connected: state.overviewError == null && overview != null,
+                          onWorkspace: () => openServersPage(context),
+                        ),
+                        const SizedBox(height: 20),
+                        if (state.overviewError != null) ...[
+                          _ErrorBar(
+                            message: state.overviewError!,
+                            onRetry: state.refreshAll,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (overview == null && state.loadingOverview)
+                          const _LoadingCard()
+                        else
+                          ClusterCard(snapshot: snapshot),
+                        const SizedBox(height: 14),
+                        QuickActionsRow(
+                          actions: snapshot.actions,
+                          onTap: (action) => _onAction(context, action),
+                        ),
+                        const SizedBox(height: 22),
+                        SectionHeader(
+                          title: '我的应用',
+                          action: '查看全部',
+                          onAction: () => _go(context, AppTab.projects),
+                        ),
+                        const SizedBox(height: 10),
+                        if (projects.isEmpty)
+                          _EmptyHint(
+                            text: state.projectsError ?? '还没有项目，去「项目」里新建一个',
+                            onAction: () => _go(context, AppTab.projects),
+                          )
+                        else
+                          for (var i = 0; i < snapshot.cloudApps.length; i++) ...[
+                            CloudAppCard(
+                              item: snapshot.cloudApps[i],
+                              onTap: () => _go(context, AppTab.projects),
+                              onMore: () => _go(context, AppTab.projects),
+                            ),
+                            const SizedBox(height: 9),
+                          ],
+                        const SizedBox(height: 18),
+                        SectionHeader(
+                          title: '最近动态',
+                          action: '查看全部',
+                          onAction: () => _go(context, AppTab.projects),
+                        ),
+                        const SizedBox(height: 12),
+                        if (snapshot.activities.isEmpty)
+                          const Text(
+                            '部署项目后，这里会出现最近的变化',
+                            style: TextStyle(fontSize: 11, color: AppColors.inkFaint),
+                          )
+                        else
+                          ActivityTimeline(items: snapshot.activities),
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                    for (final app in snapshot.cloudApps) ...[
-                      CloudAppCard(
-                        item: app,
-                        onTap: () => _toast(context, '「${app.name}」详情还没接'),
-                        onMore: () => _toast(context, '更多操作还没接'),
-                      ),
-                      const SizedBox(height: 9),
-                    ],
-                    const SizedBox(height: 18),
-                    SectionHeader(
-                      title: '最近动态',
-                      action: '查看全部',
-                      onAction: () => _toast(context, '动态中心还没接'),
-                    ),
-                    const SizedBox(height: 12),
-                    ActivityTimeline(items: snapshot.activities),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // 内容滚到状态栏下面时淡出，别和状态栏图标叠在一起。
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Container(
-                height: MediaQuery.paddingOf(context).top + 12,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xF7FBF0E2), Color(0x00FBF0E2)],
-                    stops: [0.55, 1],
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
+              // 内容滚到状态栏下面时淡出，别和状态栏图标叠在一起。
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    height: MediaQuery.paddingOf(context).top + 12,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xF7FBF0E2), Color(0x00FBF0E2)],
+                        stops: [0.55, 1],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
+    );
+  }
+
+  HomeSnapshot _snapshot(HostboxState state, Overview? overview, List<ProjectSummary> projects) {
+    final counts = overview?.counts;
+    final usage = overview?.usage;
+    final apps = <CloudApp>[];
+    for (var i = 0; i < projects.length && i < 3; i++) {
+      final p = projects[i];
+      final domain = p.services.isNotEmpty ? p.services.first.image : '';
+      apps.add(CloudApp(
+        name: p.title.isEmpty ? p.name : p.title,
+        project: p.name,
+        domain: domain.isEmpty ? '尚未部署' : domain,
+        updated: '更新于 ${relativeTime(p.updatedAt)}',
+        status: p.running > 0
+            ? AppStatus.running
+            : (p.total > 0 ? AppStatus.error : AppStatus.warning),
+        icon: i.isEven ? AppAssets.appCloudBox : AppAssets.appSparkle,
+      ));
+    }
+
+    final activities = <ActivityItem>[];
+    for (final p in projects.take(4)) {
+      activities.add(ActivityItem(
+        title: p.running > 0 ? '应用运行中' : '项目已创建',
+        detail: p.title.isEmpty ? p.name : p.title,
+        time: relativeTime(p.updatedAt),
+        icon: p.running > 0 ? AppAssets.tlDeploy : AppAssets.tlContainer,
+      ));
+    }
+
+    return HomeSnapshot(
+      workspace: state.active?.name ?? '我的工作空间',
+      host: state.active?.address ?? '—',
+      connected: state.overviewError == null,
+      projectCount: counts?.projects ?? 0,
+      containerCount: counts?.running ?? 0,
+      domainCount: counts?.domains ?? 0,
+      cpu: usage?.cpu ?? 0,
+      memory: usage?.mem ?? 0,
+      storage: usage?.disk ?? 0,
+      actions: const [
+        QuickAction(label: '部署应用', icon: AppAssets.actionDeploy),
+        QuickAction(label: '新建项目', icon: AppAssets.actionProject),
+        QuickAction(label: '创建容器', icon: AppAssets.actionContainer),
+        QuickAction(label: '域名管理', icon: AppAssets.actionDomain),
+      ],
+      cloudApps: apps,
+      activities: activities,
     );
   }
 
@@ -101,7 +197,7 @@ class HomePage extends StatelessWidget {
       case '创建容器':
         _go(context, AppTab.containers);
       case '部署应用':
-        _toast(context, '部署流程还没接');
+        _go(context, AppTab.projects);
       default:
         _toast(context, '「${action.label}」还没接');
     }
@@ -127,9 +223,17 @@ class HomePage extends StatelessWidget {
 
 /// 顶栏：云标、工作空间（服务器）名称、连接状态、通知、头像。
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.snapshot});
+  const _HomeHeader({
+    required this.workspace,
+    required this.host,
+    required this.connected,
+    required this.onWorkspace,
+  });
 
-  final HomeSnapshot snapshot;
+  final String workspace;
+  final String host;
+  final bool connected;
+  final VoidCallback onWorkspace;
 
   @override
   Widget build(BuildContext context) {
@@ -148,18 +252,22 @@ class _HomeHeader extends StatelessWidget {
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _noop(context),
+            onTap: onWorkspace,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Text(
-                      snapshot.workspace,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
+                    Flexible(
+                      child: Text(
+                        workspace,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
                       ),
                     ),
                     const Icon(
@@ -176,20 +284,20 @@ class _HomeHeader extends StatelessWidget {
                       width: 5,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: snapshot.connected
-                            ? AppColors.okInk
-                            : AppColors.dangerInk,
+                        color: connected ? AppColors.okInk : AppColors.dangerInk,
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 5),
-                    Text(
-                      '${snapshot.host} · ${snapshot.connected ? '已连接' : '未连接'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        color: AppColors.inkMuted,
+                    Flexible(
+                      child: Text(
+                        '$host · ${connected ? '已连接' : '连接中'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.inkMuted,
+                        ),
                       ),
                     ),
                   ],
@@ -201,11 +309,11 @@ class _HomeHeader extends StatelessWidget {
         _CircleButton(
           icon: Icons.notifications_none_rounded,
           badge: true,
-          onTap: () => _noop(context),
+          onTap: () => _toast(context, '通知还没接'),
         ),
         const SizedBox(width: 12),
         GestureDetector(
-          onTap: () => _noop(context),
+          onTap: () => _toast(context, '账号设置还没接'),
           child: Container(
             padding: const EdgeInsets.all(1.5),
             decoration: const BoxDecoration(
@@ -226,15 +334,15 @@ class _HomeHeader extends StatelessWidget {
     );
   }
 
-  void _noop(BuildContext context) {
+  void _toast(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('这个入口还没接'),
+        SnackBar(
+          content: Text(message),
           behavior: SnackBarBehavior.floating,
-          margin: EdgeInsets.fromLTRB(16, 0, 16, 84),
-          duration: Duration(milliseconds: 1400),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+          duration: const Duration(milliseconds: 1400),
         ),
       );
   }
@@ -280,6 +388,89 @@ class _CircleButton extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorBar extends StatelessWidget {
+  const _ErrorBar({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: AppColors.dangerFill,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.dangerInk),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11.5, color: AppColors.dangerInk),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('重试')),
+        ],
+      ),
+    );
+  }
+}
+
+class _LoadingCard extends StatelessWidget {
+  const _LoadingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 210,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.glass,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0x8CFFFFFF)),
+      ),
+      child: const SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    );
+  }
+}
+
+class _EmptyHint extends StatelessWidget {
+  const _EmptyHint({required this.text, required this.onAction});
+
+  final String text;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onAction,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.glassSoft,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0x8CFFFFFF)),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 11.5, color: AppColors.inkMuted),
         ),
       ),
     );
