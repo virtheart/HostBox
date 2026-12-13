@@ -1,0 +1,712 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/app_assets.dart';
+import '../../theme/app_colors.dart';
+import 'home_data.dart';
+
+/// 顶部服务器卡：运行状态 + 3D 服务器图 + 三项统计 + 三个资源环。
+class ClusterCard extends StatelessWidget {
+  const ClusterCard({super.key, required this.snapshot});
+
+  final HomeSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.glass,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0x8CFFFFFF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // 3D 服务器图压在卡片右上角，往右出血一点，被圆角裁掉。
+          Positioned(
+            right: -6,
+            top: 2,
+            child: Image.asset(
+              AppAssets.heroStack,
+              width: 112,
+              fit: BoxFit.contain,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 62,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        decoration: const BoxDecoration(
+                          color: AppColors.okInk,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 100),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '服务器运行正常',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      '一切运行良好，继续保持',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        height: 1.35,
+                                        color: AppColors.inkMuted,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 11,
+                                    color: AppColors.accentLight,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Row(
+                  children: [
+                    _Stat(
+                      width: 78,
+                      value: snapshot.projectCount.toString().padLeft(2, '0'),
+                      label: '项目',
+                    ),
+                    _Stat(
+                      width: 84,
+                      value: '${snapshot.containerCount}',
+                      label: '运行中容器',
+                    ),
+                    _Stat(value: '${snapshot.domainCount}', label: '已绑定域名'),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(height: 1, thickness: 1, color: AppColors.line),
+                const SizedBox(height: 12),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.bar_chart_rounded,
+                      size: 13,
+                      color: AppColors.accent,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      '资源使用率',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _Gauge(value: snapshot.cpu, label: 'CPU'),
+                    _Gauge(value: snapshot.memory, label: '内存'),
+                    _Gauge(value: snapshot.storage, label: '存储'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 统计项：大数字 + 小标签。
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label, this.width});
+
+  final String value;
+
+  /// 前两项按设计稿定宽，第三项吃掉剩余空间。
+  final double? width;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 25,
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10, color: AppColors.inkMuted),
+        ),
+      ],
+    );
+    if (width != null) return SizedBox(width: width, child: column);
+    return Expanded(child: column);
+  }
+}
+
+/// 资源环：从正下方顺时针画，弧长按 0..1 的进度，圆弧本身带橙到浅橙的渐变。
+class _Gauge extends StatelessWidget {
+  const _Gauge({required this.value, required this.label});
+
+  final double value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 58,
+      height: 58,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: value),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (context, animated, _) {
+          return CustomPaint(
+            painter: _GaugePainter(progress: animated),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${(animated * 100).round()}%',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      height: 1.1,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  _GaugePainter({required this.progress});
+
+  final double progress;
+
+  static const _stroke = 4.5;
+  static const _start = math.pi / 2; // 正下方
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - _stroke / 2;
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _stroke
+        ..color = AppColors.gaugeTrack,
+    );
+
+    final sweep = math.pi * 2 * progress.clamp(0.0, 1.0);
+    if (sweep < 0.01) return;
+
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _stroke
+      ..strokeCap = StrokeCap.round
+      ..shader = SweepGradient(
+        startAngle: _start,
+        endAngle: _start + sweep,
+        colors: const [AppColors.accentLight, AppColors.accent],
+      ).createShader(rect);
+
+    canvas.drawArc(rect, _start, sweep, false, paint);
+  }
+
+  @override
+  bool shouldRepaint(_GaugePainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+/// 四个快捷操作。
+class QuickActionsRow extends StatelessWidget {
+  const QuickActionsRow({
+    super.key,
+    required this.actions,
+    required this.onTap,
+  });
+
+  final List<QuickAction> actions;
+  final ValueChanged<QuickAction> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < actions.length; i++)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 9),
+              child: _ActionTile(
+                action: actions[i],
+                onTap: () => onTap(actions[i]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({required this.action, required this.onTap});
+
+  final QuickAction action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: 70,
+        decoration: BoxDecoration(
+          color: AppColors.glassSoft,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0x8CFFFFFF)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset(
+              action.icon,
+              width: 30,
+              height: 30,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              action.label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 分区标题：橙色小竖条 + 标题 + 右侧"查看全部"。
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.action,
+    this.onAction,
+  });
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 3,
+          height: 13,
+          decoration: BoxDecoration(
+            color: AppColors.accent,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
+        ),
+        const Spacer(),
+        if (action != null)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onAction,
+            child: Row(
+              children: [
+                Text(
+                  action!,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 15,
+                  color: AppColors.inkMuted,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 应用卡：图标、名称、状态、项目、域名、更新时间。
+class CloudAppCard extends StatelessWidget {
+  const CloudAppCard({super.key, required this.item, this.onTap, this.onMore});
+
+  final CloudApp item;
+  final VoidCallback? onTap;
+  final VoidCallback? onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(
+          color: AppColors.glass,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0x7AFFFFFF)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F000000),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                item.icon,
+                width: 32,
+                height: 32,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      StatusPill(status: item.status),
+                      const SizedBox(width: 5),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onMore,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(
+                            color: Color(0x66FFFFFF),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.more_horiz_rounded,
+                            size: 14,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '项目：${item.project}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.public_rounded,
+                        size: 11,
+                        color: AppColors.inkFaint,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          item.domain,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Container(width: 1, height: 9, color: AppColors.line),
+                      const SizedBox(width: 7),
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 11,
+                        color: AppColors.inkFaint,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        item.updated,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          color: AppColors.inkFaint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 状态胶囊：运行中 / 警告 / 异常。
+class StatusPill extends StatelessWidget {
+  const StatusPill({super.key, required this.status});
+
+  final AppStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, ink, label) = switch (status) {
+      AppStatus.running => (AppColors.okFill, AppColors.okInk, '运行中'),
+      AppStatus.warning => (AppColors.warnFill, AppColors.warnInk, '警告'),
+      AppStatus.error => (AppColors.dangerFill, AppColors.dangerInk, '异常'),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 4,
+            height: 4,
+            decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 最近动态：左边一条竖线串起来的图标，右边标题、说明和时间。
+class ActivityTimeline extends StatelessWidget {
+  const ActivityTimeline({super.key, required this.items});
+
+  final List<ActivityItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i++)
+          _ActivityRow(item: items[i], isLast: i == items.length - 1),
+      ],
+    );
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  const _ActivityRow({required this.item, required this.isLast});
+
+  final ActivityItem item;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 36,
+            child: Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                if (!isLast)
+                  Positioned(
+                    top: 26,
+                    bottom: 0,
+                    child: Container(width: 1.4, color: Color(0x1F000000)),
+                  ),
+                Container(
+                  width: 26,
+                  height: 26,
+                  padding: const EdgeInsets.all(5),
+                  decoration: const BoxDecoration(
+                    color: AppColors.glassSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Image.asset(item.icon, fit: BoxFit.contain),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(top: 5, bottom: isLast ? 0 : 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    item.time,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: AppColors.inkFaint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
