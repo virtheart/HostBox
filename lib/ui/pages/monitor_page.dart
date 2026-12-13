@@ -21,6 +21,7 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
   MonitorSeries? _series;
   String _range = '3h';
   bool _loading = true;
+  bool _inFlight = false;
   String? _error;
 
   @override
@@ -29,21 +30,30 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  /// [silent] 为 true 时是心跳刷新：保留旧曲线，拿到新数据直接替换。
+  Future<void> _load({bool silent = false}) async {
+    if (_inFlight) return;
+    _inFlight = true;
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final api = ref.read(apiProvider);
       if (api == null) return;
       final series = await api.monitor(range: _range);
       if (!mounted) return;
-      setState(() => _series = series);
+      setState(() {
+        _series = series;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && !silent) setState(() => _error = '$e');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      _inFlight = false;
+      if (mounted && !silent) setState(() => _loading = false);
     }
   }
 
@@ -51,6 +61,9 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
   Widget build(BuildContext context) {
     ref.listen(apiProvider, (prev, next) {
       if (prev != next) _load();
+    });
+    ref.listen(heartbeatProvider, (prev, next) {
+      if (prev != next) _load(silent: true);
     });
     final overview = ref.watch(overviewProvider).value;
     final usage = overview?.usage;

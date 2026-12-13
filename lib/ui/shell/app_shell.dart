@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,8 +26,37 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
   AppTab _current = AppTab.home;
+  Timer? _heartbeatTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 12), (_) => _heartbeat());
+  }
+
+  @override
+  void dispose() {
+    _heartbeatTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _heartbeat();
+  }
+
+  /// 定时把首页/项目列表的数据换成新的，并通知容器、监控页静默刷新。
+  void _heartbeat() {
+    if (!mounted) return;
+    if ((ref.read(serversProvider).value ?? const []).isEmpty) return;
+    ref.read(heartbeatProvider.notifier).state++;
+    unawaited(ref.refresh(overviewProvider.future));
+    unawaited(ref.refresh(projectsProvider.future));
+  }
 
   void _select(AppTab tab) {
     if (tab == _current) return;

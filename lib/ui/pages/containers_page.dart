@@ -18,6 +18,7 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
   List<ContainerInfo> _items = [];
   bool _loading = true;
   bool _all = true;
+  bool _inFlight = false;
   String? _error;
   String? _busyId;
 
@@ -27,21 +28,30 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  /// [silent] 为 true 时是心跳刷新：不清空列表、不转圈，拿到新数据直接替换。
+  Future<void> _load({bool silent = false}) async {
+    if (_inFlight) return;
+    _inFlight = true;
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final api = ref.read(apiProvider);
       if (api == null) return;
       final items = await api.containers(all: _all);
       if (!mounted) return;
-      setState(() => _items = items);
+      setState(() {
+        _items = items;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && !silent) setState(() => _error = '$e');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      _inFlight = false;
+      if (mounted && !silent) setState(() => _loading = false);
     }
   }
 
@@ -71,6 +81,10 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
     // 切换服务器后重新拉这一台的容器。
     ref.listen(apiProvider, (prev, next) {
       if (prev != next) _load();
+    });
+    // 定时心跳：静默刷新，不打断正在看的列表。
+    ref.listen(heartbeatProvider, (prev, next) {
+      if (prev != next) _load(silent: true);
     });
     final running = _items.where((c) => c.running).length;
     return TabPage(

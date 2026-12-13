@@ -96,3 +96,9 @@ final projectsProvider = FutureProvider<List<ProjectSummary>>((ref) async {
   if (api == null) throw const ApiException('还没有添加服务器');
   return api.projects();
 });
+
+/// 全局心跳：AppShell 每 12 秒 +1，回到前台也 +1。
+///
+/// 列表页监听它做静默刷新（不清空旧数据、不转圈），首页/项目列表直接
+/// 刷新各自的 FutureProvider。后端目前没有 WebSocket，先用轮询保证数据是新的。
+final heartbeatProvider = StateProvider<int>((ref) => 0);

@@ -310,7 +310,7 @@ class QuickActionsRow extends StatelessWidget {
         for (var i = 0; i < actions.length; i++)
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 9),
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 10),
               child: _ActionTile(
                 action: actions[i],
                 onTap: () => onTap(actions[i]),
@@ -334,27 +334,43 @@ class _ActionTile extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        height: 70,
+        height: 96,
         decoration: BoxDecoration(
-          color: AppColors.glassSoft,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0x8CFFFFFF)),
+          color: const Color(0xE6FFFFFF),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0x99FFFFFF)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x12000000),
+              blurRadius: 16,
+              offset: Offset(0, 6),
+            ),
+          ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              action.icon,
-              width: 30,
-              height: 30,
-              fit: BoxFit.contain,
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Image.asset(
+                action.icon,
+                width: 30,
+                height: 30,
+                fit: BoxFit.contain,
+              ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 7),
             Text(
               action.label,
               maxLines: 1,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: AppColors.ink,
               ),

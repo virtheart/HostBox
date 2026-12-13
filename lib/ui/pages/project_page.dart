@@ -39,6 +39,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
   double _scale = 1;
   Offset _offset = Offset.zero;
   Size? _lastFitSize;
+  Orientation? _layoutOrientation;
   Offset? _startFocal;
   Offset? _startOffset;
   double _startScale = 1;
@@ -71,6 +72,53 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
       setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// 按设备方向把节点排成树：竖屏自上而下，横屏自左向右。
+  ///
+  /// 只在第一次打开、以及方向变化且画布没有未保存改动时调用，
+  /// 用户手动拖过的位置不会被覆盖。
+  void _autoLayout(ProjectDetail d, Orientation orientation) {
+    if (d.nodes.isEmpty) return;
+    final indegree = {for (final n in d.nodes) n.id: 0};
+    final children = <String, List<String>>{};
+    for (final e in d.edges) {
+      if (!indegree.containsKey(e.source) || !indegree.containsKey(e.target)) continue;
+      children.putIfAbsent(e.source, () => []).add(e.target);
+      indegree[e.target] = indegree[e.target]! + 1;
+    }
+    final byId = {for (final n in d.nodes) n.id: n};
+    final layer = {for (final n in d.nodes) n.id: 0};
+    final queue = <GraphNode>[for (final n in d.nodes) if (indegree[n.id] == 0) n];
+    final seen = <String>{};
+    while (queue.isNotEmpty) {
+      final n = queue.removeAt(0);
+      if (!seen.add(n.id)) continue;
+      for (final t in children[n.id] ?? const <String>[]) {
+        final next = layer[n.id]! + 1;
+        if (next > layer[t]!) layer[t] = next;
+        indegree[t] = indegree[t]! - 1;
+        if (indegree[t] == 0) queue.add(byId[t]!);
+      }
+    }
+    final groups = <int, List<GraphNode>>{};
+    for (final n in d.nodes) {
+      groups.putIfAbsent(layer[n.id]!, () => []).add(n);
+    }
+    final layers = groups.keys.toList()..sort();
+    for (final l in layers) {
+      final list = groups[l]!..sort((a, b) => a.x.compareTo(b.x));
+      for (var i = 0; i < list.length; i++) {
+        final n = list[i];
+        if (orientation == Orientation.portrait) {
+          n.x = (i - (list.length - 1) / 2) * (_nodeW + 44);
+          n.y = l * (_nodeH + 64);
+        } else {
+          n.x = l * (_nodeW + 64);
+          n.y = (i - (list.length - 1) / 2) * (_nodeH + 44);
+        }
+      }
     }
   }
 
@@ -160,15 +208,20 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
 
   @override
   Widget build(BuildContext context) {
-    return AppBackground(
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _header(),
-            Expanded(child: _body()),
-            if (_job != null) _jobBar(),
-          ],
+    // 该页是独立 push 路由，不在 Scaffold 里：外层补一个 Material，
+    // 否则 Text 会继承 MaterialApp 的兜底样式（红色双下划线）。
+    return Material(
+      type: MaterialType.transparency,
+      child: AppBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _header(),
+              Expanded(child: _body()),
+              if (_job != null) _jobBar(),
+            ],
+          ),
         ),
       ),
     );
@@ -267,6 +320,12 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
+        final orientation = MediaQuery.orientationOf(context);
+        if (_layoutOrientation != orientation && !_dirty) {
+          _layoutOrientation = orientation;
+          _autoLayout(d, orientation);
+          _lastFitSize = null;
+        }
         if (_lastFitSize != size) {
           _lastFitSize = size;
           _fit(d, size);
