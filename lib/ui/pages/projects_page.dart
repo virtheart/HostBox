@@ -66,7 +66,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   @override
   Widget build(BuildContext context) {
     final projectsAsync = ref.watch(projectsProvider);
-    final projects = projectsAsync.value ?? const <ProjectSummary>[];
+    final projects = projectsAsync.valueOrNull ?? const <ProjectSummary>[];
     return TabPage(
           title: '项目',
           subtitle: '${projects.length} 个项目 · 点进去看画布、部署和日志',

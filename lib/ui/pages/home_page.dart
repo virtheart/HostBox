@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +13,7 @@ import '../shell/app_shell.dart';
 import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
+import '../widgets/server_offline.dart';
 import 'home/home_data.dart';
 import 'home/home_widgets.dart';
 
@@ -25,11 +28,51 @@ class HomePage extends ConsumerWidget {
     final overviewAsync = ref.watch(overviewProvider);
     final projectsAsync = ref.watch(projectsProvider);
     final active = ref.watch(activeServerProvider);
-    final overview = overviewAsync.value;
-    final projects = projectsAsync.value ?? const <ProjectSummary>[];
+    final online = ref.watch(connectivityProvider).valueOrNull ?? true;
+    final overview = overviewAsync.valueOrNull;
+    final projects = projectsAsync.valueOrNull ?? const <ProjectSummary>[];
     final overviewError = overviewAsync.error;
     final projectsError = projectsAsync.error;
     final snapshot = _snapshot(overview, projects, active);
+
+    // 连不上时整页换成离线状态，不再把"服务器运行正常 / 00 / 0"和报错混在一起。
+    if (overview == null && overviewError != null) {
+      return AppBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _HomeHeader(
+                workspace: active?.name ?? '未选择服务器',
+                host: active?.address ?? '—',
+                connected: false,
+                offline: true,
+                onWorkspace: () => openServersPage(context),
+              ),
+              Expanded(
+                child: online
+                    ? ServerOfflineView.server(
+                        message: '$overviewError',
+                        onRetry: () {
+                          unawaited(ref.refresh(overviewProvider.future));
+                          unawaited(ref.refresh(projectsProvider.future));
+                        },
+                        onSwitchServer: () => openServersPage(context),
+                      )
+                    : ServerOfflineView.network(
+                        onRetry: () {
+                          unawaited(ref.refresh(overviewProvider.future));
+                          unawaited(ref.refresh(projectsProvider.future));
+                        },
+                        onSwitchServer: () => openServersPage(context),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return AppBackground(
       child: Stack(
         children: [
@@ -228,11 +271,13 @@ class _HomeHeader extends StatelessWidget {
     required this.host,
     required this.connected,
     required this.onWorkspace,
+    this.offline = false,
   });
 
   final String workspace;
   final String host;
   final bool connected;
+  final bool offline;
   final VoidCallback onWorkspace;
 
   @override
@@ -291,7 +336,7 @@ class _HomeHeader extends StatelessWidget {
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(
-                        '$host · ${connected ? '已连接' : '连接中'}',
+                        '$host · ${offline ? '连接失败' : (connected ? '已连接' : '连接中')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

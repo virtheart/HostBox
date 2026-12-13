@@ -334,43 +334,33 @@ class _ActionTile extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        height: 96,
+        height: 62,
         decoration: BoxDecoration(
           color: const Color(0xE6FFFFFF),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0x99FFFFFF)),
+          borderRadius: BorderRadius.circular(18),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x12000000),
-              blurRadius: 16,
-              offset: Offset(0, 6),
+              color: Color(0x10000000),
+              blurRadius: 14,
+              offset: Offset(0, 5),
             ),
           ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.accentSoft,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Image.asset(
-                action.icon,
-                width: 30,
-                height: 30,
-                fit: BoxFit.contain,
-              ),
+            Image.asset(
+              action.icon,
+              width: 30,
+              height: 30,
+              fit: BoxFit.contain,
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 6),
             Text(
               action.label,
               maxLines: 1,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: AppColors.ink,
               ),

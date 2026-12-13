@@ -31,7 +31,7 @@ class _ServersPageState extends ConsumerState<ServersPage> {
   @override
   void initState() {
     super.initState();
-    _showForm = ref.read(serversProvider).value?.isEmpty ?? true;
+    _showForm = ref.read(serversProvider).valueOrNull?.isEmpty ?? true;
   }
 
   @override
@@ -91,8 +91,8 @@ class _ServersPageState extends ConsumerState<ServersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final servers = ref.watch(serversProvider).value ?? const <ServerConfig>[];
-    final activeId = ref.watch(activeIdProvider).value;
+    final servers = ref.watch(serversProvider).valueOrNull ?? const <ServerConfig>[];
+    final activeId = ref.watch(activeIdProvider).valueOrNull;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: AppBackground(

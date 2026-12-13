@@ -12,10 +12,10 @@ abstract final class AppAssets {
   static const avatar = 'assets/images/avatar.png';
 
   /// 快捷操作：部署应用 / 新建项目 / 创建容器 / 域名管理。
-  static const actionDeploy = 'assets/images/action_deploy.png';
-  static const actionProject = 'assets/images/action_project.png';
-  static const actionContainer = 'assets/images/action_container.png';
-  static const actionDomain = 'assets/images/action_domain.png';
+  static const actionDeploy = 'assets/images/action_deploy_plain.png';
+  static const actionProject = 'assets/images/action_project_plain.png';
+  static const actionContainer = 'assets/images/action_container_plain.png';
+  static const actionDomain = 'assets/images/action_domain_plain.png';
 
   /// 我的应用：图标。
   static const appCloudBox = 'assets/images/app_cloudbox.png';

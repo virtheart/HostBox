@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api.dart';
@@ -30,7 +31,7 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     final list = [...(state.value ?? const <ServerConfig>[]), server];
     await _store.save(list);
     state = AsyncData(list);
-    if (ref.read(activeIdProvider).value == null) {
+    if (ref.read(activeIdProvider).valueOrNull == null) {
       await ref.read(activeIdProvider.notifier).set(server.id);
     }
   }
@@ -40,7 +41,7 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     final list = current.where((s) => s.id != id).toList();
     await _store.save(list);
     state = AsyncData(list);
-    if (ref.read(activeIdProvider).value == id) {
+    if (ref.read(activeIdProvider).valueOrNull == id) {
       await ref.read(activeIdProvider.notifier).set(list.isEmpty ? null : list.first.id);
     }
   }
@@ -71,8 +72,8 @@ final activeIdProvider = AsyncNotifierProvider<ActiveId, String?>(ActiveId.new);
 
 /// 当前服务器的完整配置；切换服务器后，依赖它的 API 和页面数据会一起重建。
 final activeServerProvider = Provider<ServerConfig?>((ref) {
-  final servers = ref.watch(serversProvider).value ?? const <ServerConfig>[];
-  final id = ref.watch(activeIdProvider).value;
+  final servers = ref.watch(serversProvider).valueOrNull ?? const <ServerConfig>[];
+  final id = ref.watch(activeIdProvider).valueOrNull;
   for (final s in servers) {
     if (s.id == id) return s;
   }
@@ -102,3 +103,14 @@ final projectsProvider = FutureProvider<List<ProjectSummary>>((ref) async {
 /// 列表页监听它做静默刷新（不清空旧数据、不转圈），首页/项目列表直接
 /// 刷新各自的 FutureProvider。后端目前没有 WebSocket，先用轮询保证数据是新的。
 final heartbeatProvider = StateProvider<int>((ref) => 0);
+
+/// 手机当前有没有网络（Wi-Fi / 流量 / 以太网都算有）。
+///
+/// 启动时先查一次，之后一直听系统广播。断网时首页显示"手机没有网络"，
+/// 恢复后 AppShell 会自动重新拉数据，不需要用户手动重试。
+final connectivityProvider = StreamProvider<bool>((ref) async* {
+  final results = await Connectivity().checkConnectivity();
+  yield results.any((r) => r != ConnectivityResult.none);
+  yield* Connectivity().onConnectivityChanged
+      .map((results) => results.any((r) => r != ConnectivityResult.none));
+});

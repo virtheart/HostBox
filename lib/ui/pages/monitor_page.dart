@@ -65,7 +65,7 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
     ref.listen(heartbeatProvider, (prev, next) {
       if (prev != next) _load(silent: true);
     });
-    final overview = ref.watch(overviewProvider).value;
+    final overview = ref.watch(overviewProvider).valueOrNull;
     final usage = overview?.usage;
     return TabPage(
       title: '监控',

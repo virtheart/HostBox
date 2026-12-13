@@ -52,7 +52,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   /// 定时把首页/项目列表的数据换成新的，并通知容器、监控页静默刷新。
   void _heartbeat() {
     if (!mounted) return;
-    if ((ref.read(serversProvider).value ?? const []).isEmpty) return;
+    if ((ref.read(serversProvider).valueOrNull ?? const []).isEmpty) return;
     ref.read(heartbeatProvider.notifier).state++;
     unawaited(ref.refresh(overviewProvider.future));
     unawaited(ref.refresh(projectsProvider.future));
@@ -71,6 +71,10 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
+    // 网络从断开恢复时自动重新拉一次数据，用户不用手动点重试。
+    ref.listen(connectivityProvider, (prev, next) {
+      if (prev?.valueOrNull == false && next.valueOrNull == true) _heartbeat();
+    });
     final servers = ref.watch(serversProvider);
     return servers.when(
       loading: () => const Scaffold(
