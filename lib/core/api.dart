@@ -152,6 +152,22 @@ class HostboxApi {
     await _send('DELETE', '/domains/$id');
   }
 
+  Future<List<NotificationInfo>> notifications() async {
+    final data = await _send('GET', '/notifications') as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => NotificationInfo.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> markNotificationRead(int id) async {
+    await _send('POST', '/notifications/$id/read');
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await _send('POST', '/notifications/read-all');
+  }
+
   Future<MonitorSeries> monitor({String range = '3h'}) async =>
       MonitorSeries.fromJson(Map<String, dynamic>.from(await _send('GET', '/monitor/series?range=$range') as Map));
 }

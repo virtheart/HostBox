@@ -15,6 +15,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
 import '../widgets/server_offline.dart';
 import 'domains_page.dart';
+import 'notifications_page.dart';
 import 'home/home_data.dart';
 import 'home/home_widgets.dart';
 
@@ -380,7 +381,9 @@ class _HomeHeader extends StatelessWidget {
         _CircleButton(
           icon: Icons.notifications_none_rounded,
           badge: true,
-          onTap: () => _toast(context, '通知还没接'),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const NotificationsPage()),
+          ),
         ),
         const SizedBox(width: 12),
         GestureDetector(

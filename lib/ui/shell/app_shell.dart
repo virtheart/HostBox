@@ -85,6 +85,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
           ref.read(overviewProvider.notifier).push(event.data);
         case ProjectsEvent():
           ref.read(projectsProvider.notifier).push(event.items);
+        case NotificationEvent():
+          ref.invalidate(notificationsProvider);
       }
     });
     final servers = ref.watch(serversProvider);

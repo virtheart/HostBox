@@ -133,3 +133,11 @@ final connectivityProvider = StreamProvider<bool>((ref) async* {
   yield* Connectivity().onConnectivityChanged
       .map((results) => results.any((r) => r != ConnectivityResult.none));
 });
+
+
+/// 站内通知。收到实时事件或手动刷新时重新拉取。
+final notificationsProvider = FutureProvider<List<NotificationInfo>>((ref) async {
+  final api = ref.watch(apiProvider);
+  if (api == null) return const [];
+  return api.notifications();
+});

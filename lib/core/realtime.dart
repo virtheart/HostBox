@@ -23,6 +23,11 @@ class ProjectsEvent extends RealtimeEvent {
   final List<ProjectSummary> items;
 }
 
+class NotificationEvent extends RealtimeEvent {
+  const NotificationEvent(this.notification);
+  final NotificationInfo notification;
+}
+
 /// 每台服务器一条 WebSocket，断线后按 1s、2s、4s… 退避重连，最多 30s 一次。
 class RealtimeClient {
   RealtimeClient(this.server) {
@@ -85,6 +90,10 @@ class RealtimeClient {
                 .map(ProjectSummary.fromJson)
                 .toList();
             _events.add(ProjectsEvent(items));
+          }
+        case 'notification':
+          if (data is Map<String, dynamic>) {
+            _events.add(NotificationEvent(NotificationInfo.fromJson(data)));
           }
       }
     } catch (_) {

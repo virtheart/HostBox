@@ -332,6 +332,33 @@ class GraphEdge {
   Map<String, dynamic> toJson() => {'id': id, 'source': source, 'target': target};
 }
 
+class NotificationInfo {
+  const NotificationInfo({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.body,
+    required this.createdAt,
+    required this.read,
+  });
+
+  final int id;
+  final String kind;
+  final String title;
+  final String body;
+  final DateTime createdAt;
+  final bool read;
+
+  factory NotificationInfo.fromJson(Map<String, dynamic> j) => NotificationInfo(
+        id: _i(j['id']),
+        kind: _s(j['kind']),
+        title: _s(j['title']),
+        body: _s(j['body']),
+        createdAt: DateTime.tryParse(_s(j['createdAt'])) ?? DateTime.fromMillisecondsSinceEpoch(0),
+        read: j['read'] == true,
+      );
+}
+
 class DomainInfo {
   const DomainInfo({
     required this.id,
