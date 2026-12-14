@@ -123,6 +123,7 @@ class ContainerInfo {
     required this.image,
     required this.state,
     required this.status,
+    required this.statusText,
     required this.ports,
   });
 
@@ -130,7 +131,12 @@ class ContainerInfo {
   final String name;
   final String image;
   final String state;
+
+  /// Docker 原文，例如 "Up 16 hours"，只在拿不到中文状态时兜底。
   final String status;
+
+  /// 后端给的中文状态，例如「已运行 16 小时」。
+  final String statusText;
   final List<PortInfo> ports;
 
   bool get running => state == 'running';
@@ -141,6 +147,7 @@ class ContainerInfo {
     image: _s(j['image']),
     state: _s(j['state']),
     status: _s(j['status']),
+    statusText: _s(j['statusText']),
     ports: (j['ports'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => PortInfo.fromJson(Map<String, dynamic>.from(e)))
@@ -179,6 +186,7 @@ class ServiceState {
     required this.image,
     required this.state,
     required this.status,
+    required this.statusText,
     this.containerId,
   });
 
@@ -187,6 +195,9 @@ class ServiceState {
   final String image;
   final String state;
   final String status;
+
+  /// 后端给的中文状态，例如「已运行 16 小时」「未部署」。
+  final String statusText;
   final String? containerId;
 
   bool get running => state == 'running';
@@ -197,6 +208,7 @@ class ServiceState {
     image: _s(j['image']),
     state: _s(j['state']),
     status: _s(j['status']),
+    statusText: _s(j['statusText']),
     containerId: j['containerId'] == null ? null : _s(j['containerId']),
   );
 }

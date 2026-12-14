@@ -162,6 +162,21 @@ class HostboxApi {
     await _send('POST', '/containers/$id/$action');
   }
 
+  /// 容器详情：配置、实时占用和最近日志。
+  Future<Map<String, dynamic>> containerDetail(String id) async =>
+      Map<String, dynamic>.from(await _send('GET', '/containers/$id') as Map);
+
+  /// 删除容器，force 为真时连运行中的一起删。
+  Future<void> deleteContainer(String id) async {
+    await _send('DELETE', '/containers/$id?force=1');
+  }
+
+  /// 重新读容器日志，tail 控制行数。
+  Future<List<String>> containerLogs(String id, {int tail = 200}) async {
+    final data = await _send('GET', '/containers/$id/logs?tail=$tail') as Map;
+    return (data['lines'] as List? ?? const []).map((e) => '$e').toList();
+  }
+
   Future<List<DomainInfo>> domains() async {
     final data = await _send('GET', '/domains') as Map;
     return (data['items'] as List? ?? const [])

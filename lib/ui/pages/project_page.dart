@@ -492,7 +492,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
             if (service != null)
               _kv(
                 '状态',
-                service.status.isEmpty ? service.state : service.status,
+                service.statusText.isNotEmpty ? service.statusText : (service.status.isEmpty ? service.state : service.status),
               ),
             const SizedBox(height: 14),
             if (service != null)

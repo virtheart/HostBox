@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
+import '../widgets/container_sheet.dart';
 import '../widgets/page_scaffold.dart';
 
 /// 容器：列出服务器上的容器，查看状态、端口，并支持启停重启。
@@ -69,6 +70,20 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
     }
   }
 
+  Future<void> _openDetail(ContainerInfo c) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => ContainerSheet(container: c, onChanged: () => _load()),
+    );
+    await _load();
+  }
+
   void _toast(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -130,6 +145,7 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
                 item: _items[i],
                 busy: _busyId == _items[i].id,
                 onAction: (action) => _action(_items[i], action),
+                onTap: () => _openDetail(_items[i]),
               ),
               if (i != _items.length - 1) const SizedBox(height: 10),
             ],
@@ -144,10 +160,12 @@ class _ContainerCard extends StatelessWidget {
     required this.item,
     required this.busy,
     required this.onAction,
+    required this.onTap,
   });
 
   final ContainerInfo item;
   final bool busy;
+  final VoidCallback onTap;
   final ValueChanged<String> onAction;
 
   @override
@@ -162,102 +180,112 @@ class _ContainerCard extends StatelessWidget {
         item.state.isEmpty ? '未知' : item.state,
       ),
     };
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: AppColors.glass,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0x7AFFFFFF)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: AppColors.glass,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0x7AFFFFFF)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: fill,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
-                    color: ink,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color: ink,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            item.image,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
-          ),
-          if (item.ports.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              item.ports.map((p) => p.text).join('  '),
-              style: const TextStyle(fontSize: 10, color: AppColors.inkFaint),
+              ],
             ),
-          ],
-          if (item.status.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
             Text(
-              item.status,
-              style: const TextStyle(fontSize: 9.5, color: AppColors.inkFaint),
+              item.image,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
             ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              if (item.running) ...[
-                _MiniButton(
-                  label: '停止',
-                  busy: busy,
-                  onTap: () => onAction('stop'),
-                ),
-                const SizedBox(width: 8),
-                _MiniButton(
-                  label: '重启',
-                  busy: busy,
-                  onTap: () => onAction('restart'),
-                ),
-              ] else
-                _MiniButton(
-                  label: '启动',
-                  busy: busy,
-                  accent: true,
-                  onTap: () => onAction('start'),
-                ),
-              const Spacer(),
+            if (item.ports.isNotEmpty) ...[
+              const SizedBox(height: 4),
               Text(
-                item.id.length > 12 ? item.id.substring(0, 12) : item.id,
+                item.ports.map((p) => p.text).join('  '),
+                style: const TextStyle(fontSize: 10, color: AppColors.inkFaint),
+              ),
+            ],
+            if (item.statusText.isNotEmpty || item.status.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                item.statusText.isNotEmpty ? item.statusText : item.status,
                 style: const TextStyle(
-                  fontSize: 9,
+                  fontSize: 9.5,
                   color: AppColors.inkFaint,
-                  fontFamily: 'monospace',
                 ),
               ),
             ],
-          ),
-        ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (item.running) ...[
+                  _MiniButton(
+                    label: '停止',
+                    busy: busy,
+                    onTap: () => onAction('stop'),
+                  ),
+                  const SizedBox(width: 8),
+                  _MiniButton(
+                    label: '重启',
+                    busy: busy,
+                    onTap: () => onAction('restart'),
+                  ),
+                ] else
+                  _MiniButton(
+                    label: '启动',
+                    busy: busy,
+                    accent: true,
+                    onTap: () => onAction('start'),
+                  ),
+                const Spacer(),
+                Text(
+                  item.id.length > 12 ? item.id.substring(0, 12) : item.id,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    color: AppColors.inkFaint,
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
