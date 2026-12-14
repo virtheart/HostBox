@@ -414,6 +414,35 @@ class GraphEdge {
 }
 
 /// 通知的按类型统计：总数和未读数。
+/// AI 助手的配置：Key 只在服务端保存，接口回显时永远是空串。
+class AiConfig {
+  AiConfig({
+    this.apiKey = '',
+    this.model = 'deepseek-flash',
+    this.thinking = 'low',
+    this.webSearch = true,
+  });
+
+  String apiKey;
+  String model;
+  String thinking; // none | low | high
+  bool webSearch;
+
+  factory AiConfig.fromJson(Map<String, dynamic> j) => AiConfig(
+    apiKey: _s(j['apiKey']),
+    model: _s(j['model']).isEmpty ? 'deepseek-flash' : _s(j['model']),
+    thinking: _s(j['thinking']).isEmpty ? 'low' : _s(j['thinking']),
+    webSearch: j['webSearch'] != false,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'apiKey': apiKey,
+    'model': model,
+    'thinking': thinking,
+    'webSearch': webSearch,
+  };
+}
+
 /// 面板子账号（团队协作里由管理员添加的账号）。
 class MemberInfo {
   const MemberInfo({

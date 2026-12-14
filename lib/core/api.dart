@@ -499,6 +499,57 @@ class HostboxApi {
     await _send('POST', '/notifications/$id/unread');
   }
 
+  /// 在容器里执行一条 sh 命令，返回输出（后端一次性执行，不是交互式终端）。
+  Future<String> execContainer(String id, String command) async {
+    final data = await _send(
+      'POST',
+      '/containers/$id/exec',
+      body: <String, dynamic>{'command': command},
+      receiveTimeout: const Duration(seconds: 60),
+    ) as Map;
+    return '${data['output'] ?? ''}';
+  }
+
+  /// AI 助手配置：config 里的 apiKey 永远是空的，hasKey 表示服务端是否已存。
+  Future<({AiConfig config, bool hasKey})> aiSettings() async {
+    final data = await _send('GET', '/settings/assistant') as Map;
+    final cfg = data['config'];
+    return (
+      config: cfg is Map
+          ? AiConfig.fromJson(Map<String, dynamic>.from(cfg))
+          : AiConfig(),
+      hasKey: data['hasKey'] == true,
+    );
+  }
+
+  Future<({AiConfig config, bool hasKey})> saveAiSettings(
+    AiConfig cfg,
+  ) async {
+    final data = await _send(
+      'PUT',
+      '/settings/assistant',
+      body: cfg.toJson(),
+    ) as Map;
+    final out = data['config'];
+    return (
+      config: out is Map
+          ? AiConfig.fromJson(Map<String, dynamic>.from(out))
+          : AiConfig(),
+      hasKey: data['hasKey'] == true,
+    );
+  }
+
+  /// 用当前保存的 Key 发一句最短的话，返回模型的回复。
+  Future<String> testAi() async {
+    final data = await _send(
+      'POST',
+      '/settings/assistant/test',
+      body: const <String, dynamic>{},
+      receiveTimeout: const Duration(seconds: 70),
+    ) as Map;
+    return '${data['reply'] ?? ''}';
+  }
+
   /// 修改内置管理员的登录密码，必须带上原密码。
   Future<void> changePassword(String oldPassword, String newPassword) async {
     await _send('POST', '/settings/password', body: <String, dynamic>{

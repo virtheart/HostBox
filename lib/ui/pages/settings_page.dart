@@ -6,6 +6,7 @@ import '../../core/api.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import 'account_page.dart';
+import 'ai_settings_page.dart';
 import 'backup_page.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
@@ -219,6 +220,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                     ],
                   ),
+                const SizedBox(height: 12),
+                _SettingsGroup(
+                  title: 'AI 助手',
+                  children: [
+                    _SettingRow(
+                      icon: AppIcons.ai,
+                      label: '模型与 Key',
+                      value: 'DeepSeek · 思考深度 · 联网搜索',
+                      tone: _Tone.faint,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AiSettingsPage(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 _SettingsGroup(
                   title: '系统',

@@ -6,6 +6,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../widgets/container_exec_sheet.dart';
 import '../widgets/container_logs_sheet.dart';
 import '../widgets/container_sheet.dart';
 import '../widgets/page_scaffold.dart';
@@ -255,6 +256,8 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
         await _openDetail(c);
       case 'logs':
         await _openLogs(c);
+      case 'exec':
+        await _openExec(c);
       case 'pause':
       case 'unpause':
         await _action(c, action);
@@ -263,6 +266,19 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
       case 'delete':
         await _delete(c);
     }
+  }
+
+  Future<void> _openExec(ContainerInfo c) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => ContainerExecSheet(id: c.id, name: c.name),
+    );
   }
 
   Future<void> _recreate(ContainerInfo c) async {
@@ -980,6 +996,12 @@ class _MoreSheet extends StatelessWidget {
               label: '查看日志',
               hint: '最近 200 行',
               onTap: () => Navigator.of(context).pop('logs'),
+            ),
+            _MoreItem(
+              icon: AppIcons.terminal,
+              label: '执行命令',
+              hint: '容器内跑一条 sh 命令',
+              onTap: () => Navigator.of(context).pop('exec'),
             ),
             _MoreItem(
               icon: running ? AppIcons.pause : AppIcons.play,

@@ -20,6 +20,8 @@ import '../pages/domain_log_page.dart';
 import '../pages/domains_page.dart';
 import '../pages/monitor_page.dart';
 import '../pages/account_page.dart';
+import '../pages/ai_settings_page.dart';
+import '../widgets/container_exec_sheet.dart';
 import '../pages/backup_page.dart';
 import '../pages/notifications_page.dart';
 import '../pages/assistant_page.dart';
@@ -77,6 +79,26 @@ class _AppShellState extends ConsumerState<AppShell>
       }
       return;
     }
+    if (_startPage == 'exec') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            backgroundColor: const Color(0xFFFCF7EF),
+            body: SafeArea(
+              child: SizedBox(
+                height: 620,
+                child: ContainerExecSheet(
+                  id: 'c249b3943b88',
+                  name: 'hb-demo-web-1',
+                  initialCommand: 'uname -a && ls -la /usr/share/nginx/html',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final Widget? page = switch (_startPage) {
       'settings' => const SettingsPage(),
       'system' => const SystemPage(),
@@ -89,6 +111,7 @@ class _AppShellState extends ConsumerState<AppShell>
       'notifications' => const NotificationsPage(),
       'backup' => const BackupPage(),
       'account' => const AccountPage(),
+      'ai' => const AiSettingsPage(),
       _ => null,
     };
     if (page == null) return;
