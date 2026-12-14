@@ -153,23 +153,27 @@ class ClusterCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 // 网络吞吐：上下行分开写，和监控页的口径一致。
+                // 两项作为一个整体水平居中，不要各占一半左对齐（那样整行会显偏左）。
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: _NetStat(
-                        icon: AppIcons.arrowUp,
-                        color: AppColors.accent,
-                        label: '上行',
-                        value: snapshot.netTx,
-                      ),
+                    _NetStat(
+                      icon: AppIcons.arrowUp,
+                      color: AppColors.accent,
+                      label: '上行',
+                      value: snapshot.netTx,
                     ),
-                    Expanded(
-                      child: _NetStat(
-                        icon: AppIcons.arrowDown,
-                        color: AppColors.infoInk,
-                        label: '下行',
-                        value: snapshot.netRx,
-                      ),
+                    Container(
+                      width: 1,
+                      height: 12,
+                      margin: const EdgeInsets.symmetric(horizontal: 14),
+                      color: AppColors.line,
+                    ),
+                    _NetStat(
+                      icon: AppIcons.arrowDown,
+                      color: AppColors.infoInk,
+                      label: '下行',
+                      value: snapshot.netRx,
                     ),
                   ],
                 ),
@@ -361,6 +365,9 @@ class QuickActionsRow extends StatelessWidget {
   final List<QuickAction> actions;
   final ValueChanged<QuickAction> onTap;
 
+  /// 块间距。取值与首页左右留白（22）一致，四块按钮四周的空白就是同一个数。
+  static const _gap = 22.0;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -368,7 +375,7 @@ class QuickActionsRow extends StatelessWidget {
         for (var i = 0; i < actions.length; i++)
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 10),
+              padding: EdgeInsets.only(left: i == 0 ? 0 : _gap),
               child: _ActionTile(
                 action: actions[i],
                 onTap: () => onTap(actions[i]),
