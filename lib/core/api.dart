@@ -6,9 +6,15 @@ import 'models.dart';
 
 /// 接口出错时带上后端给的中文提示，页面直接显示。
 class ApiException implements Exception {
-  const ApiException(this.message);
+  const ApiException(this.message, {this.status});
 
   final String message;
+
+  /// HTTP 状态码；网络层失败（断网、超时）时为 null。
+  final int? status;
+
+  /// 鉴权失败：密钥无效、过期或被吊销。页面要给出"去面板重新生成"的出路，而不是"检查网络"。
+  bool get isAuth => status == 401 || status == 403;
 
   @override
   String toString() => message;
@@ -70,11 +76,19 @@ class HostboxApi {
   /// 把 dio 的异常翻成用户看得懂的一句话；后端有中文 error 时优先用它。
   ApiException _translate(DioException e) {
     final data = e.response?.data;
-    if (data is Map && data['error'] != null)
-      return ApiException('${data['error']}');
     final code = e.response?.statusCode;
-    if (code == 401) return const ApiException('API Key 不对、已经过期，或者被吊销了');
-    if (code == 403) return const ApiException('这个 API Key 没有权限做这件事');
+    if (data is Map && data['error'] != null) {
+      return ApiException('${data['error']}', status: code);
+    }
+    if (code == 401) {
+      return const ApiException(
+        'API Key 无效或已过期，请在面板「设置 · 连接密钥」重新生成后回这里更新',
+        status: 401,
+      );
+    }
+    if (code == 403) {
+      return const ApiException('这个 API Key 没有权限做这件事', status: 403);
+    }
     if (code != null) return ApiException('请求失败（$code）');
     switch (e.type) {
       case DioExceptionType.connectionTimeout:

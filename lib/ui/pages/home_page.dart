@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
@@ -37,6 +38,8 @@ class HomePage extends ConsumerWidget {
     final projects = projectsAsync.valueOrNull ?? const <ProjectSummary>[];
     final overviewError = overviewAsync.error;
     final projectsError = projectsAsync.error;
+    // 网络通但密钥失效：这不是"连不上服务器"，换网络也没用，得去面板换密钥。
+    final authFailed = overviewError is ApiException && overviewError.isAuth;
     final notifications =
         ref.watch(notificationsProvider).valueOrNull ??
         const <NotificationInfo>[];
@@ -61,7 +64,16 @@ class HomePage extends ConsumerWidget {
                 ),
               ),
               Expanded(
-                child: online
+                child: authFailed
+                    ? ServerOfflineView.auth(
+                        message: '$overviewError',
+                        onRetry: () {
+                          unawaited(ref.refresh(overviewProvider.future));
+                          unawaited(ref.refresh(projectsProvider.future));
+                        },
+                        onSwitchServer: () => openServersPage(context),
+                      )
+                    : online
                     ? ServerOfflineView.server(
                         message: '$overviewError',
                         onRetry: () {

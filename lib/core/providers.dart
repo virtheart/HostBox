@@ -36,6 +36,31 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     }
   }
 
+  /// 改一台已保存的服务器：地址、名称或 API Key 换了都走这里。
+  /// 先用新配置读一次系统信息，连不上就不落盘，避免把能用的配置改坏。
+  Future<void> edit(
+    String id, {
+    required String name,
+    required String address,
+    required String apiKey,
+  }) async {
+    final info = await HostboxApi(address, apiKey).systemInfo();
+    final current = state.value ?? const <ServerConfig>[];
+    final list = current
+        .map(
+          (s) => s.id != id
+              ? s
+              : s.copyWith(
+                  name: name.trim().isEmpty ? info.name : name.trim(),
+                  address: address.trim(),
+                  apiKey: apiKey.trim(),
+                ),
+        )
+        .toList();
+    await _store.save(list);
+    state = AsyncData(list);
+  }
+
   Future<void> remove(String id) async {
     final current = state.value ?? const <ServerConfig>[];
     final list = current.where((s) => s.id != id).toList();

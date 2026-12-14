@@ -5,10 +5,10 @@ import '../../core/api.dart';
 import '../../core/providers.dart';
 import '../../core/server_store.dart';
 import '../theme/app_colors.dart';
-import '../widgets/app_background.dart';
 import '../theme/app_icons.dart';
+import '../widgets/app_background.dart';
 
-/// 服务器页：第一次启动时在这里添加面板；之后从首页的服务器名称进来切换或添加。
+/// 服务器页：第一次启动时在这里添加面板；之后从首页的服务器名称进来切换、编辑或添加。
 class ServersPage extends ConsumerStatefulWidget {
   const ServersPage({super.key, this.onDone});
 
@@ -20,73 +20,31 @@ class ServersPage extends ConsumerStatefulWidget {
 }
 
 class _ServersPageState extends ConsumerState<ServersPage> {
-  final _name = TextEditingController();
-  final _address = TextEditingController();
-  final _key = TextEditingController();
-  bool _showForm = false;
-  bool _testing = false;
-  bool _saving = false;
-  String? _testResult;
-  String? _error;
-
   @override
   void initState() {
     super.initState();
-    _showForm = ref.read(serversProvider).valueOrNull?.isEmpty ?? true;
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _address.dispose();
-    _key.dispose();
-    super.dispose();
-  }
-
-  Future<void> _test() async {
-    setState(() {
-      _testing = true;
-      _testResult = null;
-      _error = null;
-    });
-    try {
-      final info = await HostboxApi(_address.text, _key.text).systemInfo();
-      setState(
-        () => _testResult = '连接成功：${info.name} · hostbox ${info.version}',
-      );
-    } catch (e) {
-      setState(() => _error = '$e');
-    } finally {
-      setState(() => _testing = false);
-    }
-  }
-
-  Future<void> _save() async {
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(serversProvider.notifier)
-          .add(name: _name.text, address: _address.text, apiKey: _key.text);
-      _name.clear();
-      _address.clear();
-      _key.clear();
-      setState(() {
-        _showForm = false;
-        _testResult = null;
+    // 一台都没有时，直接弹出添加抽屉，不用先点一下按钮。
+    final servers = ref.read(serversProvider).valueOrNull ?? const [];
+    if (servers.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openEditor();
       });
-      widget.onDone?.call();
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('服务器已添加，现在显示的是它的数据')));
-      }
-    } catch (e) {
-      setState(() => _error = '$e');
-    } finally {
-      setState(() => _saving = false);
     }
+  }
+
+  /// 添加或编辑都用同一个底部抽屉：地址、名称、密钥在一屏里改完。
+  Future<void> _openEditor([ServerConfig? server]) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => _ServerSheet(server: server),
+    );
+    if (saved == true && server == null) widget.onDone?.call();
   }
 
   @override
@@ -127,7 +85,7 @@ class _ServersPageState extends ConsumerState<ServersPage> {
                           const SizedBox(height: 4),
                           Text(
                             servers.isEmpty
-                                ? '先添加一台装了 Hostbox 的服务器'
+                                ? '先添加一台装了 HostBox 的服务器'
                                 : '点一台切换过去，数据会一起刷新',
                             style: const TextStyle(
                               fontSize: 12.5,
@@ -156,6 +114,7 @@ class _ServersPageState extends ConsumerState<ServersPage> {
                       ref.read(activeIdProvider.notifier).set(s.id);
                       widget.onDone?.call();
                     },
+                    onEdit: () => _openEditor(s),
                     onDelete: () =>
                         ref.read(serversProvider.notifier).remove(s.id),
                   ),
@@ -163,40 +122,48 @@ class _ServersPageState extends ConsumerState<ServersPage> {
                 ],
                 if (servers.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => setState(() => _showForm = !_showForm),
-                      icon: const AppIcon(AppIcons.add, size: 18),
-                      label: const Text('添加服务器'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.ink,
-                        side: const BorderSide(color: AppColors.line),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (_showForm || servers.isEmpty) ...[
-                  _ServerForm(
-                    name: _name,
-                    address: _address,
-                    apiKey: _key,
-                    testing: _testing,
-                    saving: _saving,
-                    testResult: _testResult,
-                    error: _error,
-                    onTest: _test,
-                    onSave: _save,
-                  ),
+                  _AddServerButton(onTap: () => _openEditor()),
                 ],
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddServerButton extends StatelessWidget {
+  const _AddServerButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.accentSoft,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppIcon(AppIcons.add, size: 17, color: AppColors.accent),
+            SizedBox(width: 6),
+            Text(
+              '添加服务器',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.accent,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -208,18 +175,20 @@ class _ServerCard extends StatelessWidget {
     required this.server,
     required this.active,
     required this.onSwitch,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final ServerConfig server;
   final bool active;
   final VoidCallback onSwitch;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       decoration: BoxDecoration(
         color: AppColors.glass,
         borderRadius: BorderRadius.circular(18),
@@ -301,6 +270,16 @@ class _ServerCard extends StatelessWidget {
               ),
             ),
           ),
+          // 密钥过期或换了地址，都从这里改。
+          IconButton(
+            tooltip: '编辑这台服务器',
+            onPressed: onEdit,
+            icon: const AppIcon(
+              AppIcons.edit,
+              size: 19,
+              color: AppColors.inkMuted,
+            ),
+          ),
           IconButton(
             tooltip: '删除这台服务器',
             onPressed: () => _confirmDelete(context),
@@ -342,118 +321,280 @@ class _ServerCard extends StatelessWidget {
   }
 }
 
-class _ServerForm extends StatelessWidget {
-  const _ServerForm({
-    required this.name,
-    required this.address,
-    required this.apiKey,
-    required this.testing,
-    required this.saving,
-    required this.testResult,
-    required this.error,
-    required this.onTest,
-    required this.onSave,
-  });
+/// 添加 / 编辑服务器的底部抽屉。
+class _ServerSheet extends ConsumerStatefulWidget {
+  const _ServerSheet({this.server});
 
-  final TextEditingController name;
-  final TextEditingController address;
-  final TextEditingController apiKey;
-  final bool testing;
-  final bool saving;
-  final String? testResult;
-  final String? error;
-  final VoidCallback onTest;
-  final VoidCallback onSave;
+  /// 为空表示新增；有值表示编辑这台。
+  final ServerConfig? server;
+
+  @override
+  ConsumerState<_ServerSheet> createState() => _ServerSheetState();
+}
+
+class _ServerSheetState extends ConsumerState<_ServerSheet> {
+  late final TextEditingController _name;
+  late final TextEditingController _address;
+  final _key = TextEditingController();
+  bool _testing = false;
+  bool _saving = false;
+  bool _obscureKey = true;
+  String? _testResult;
+  String? _error;
+
+  bool get _isEdit => widget.server != null;
+
+  /// 编辑时留空表示沿用原来的 Key。
+  String get _effectiveKey =>
+      _key.text.trim().isEmpty ? (widget.server?.apiKey ?? '') : _key.text.trim();
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.server?.name ?? '');
+    _address = TextEditingController(text: widget.server?.address ?? '');
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _address.dispose();
+    _key.dispose();
+    super.dispose();
+  }
+
+  Future<void> _test() async {
+    setState(() {
+      _testing = true;
+      _testResult = null;
+      _error = null;
+    });
+    try {
+      final info = await HostboxApi(
+        _address.text,
+        _effectiveKey,
+      ).systemInfo();
+      setState(
+        () => _testResult = '连接成功：${info.name} · hostbox ${info.version}',
+      );
+    } catch (e) {
+      setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _testing = false);
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final store = ref.read(serversProvider.notifier);
+      if (_isEdit) {
+        await store.edit(
+          widget.server!.id,
+          name: _name.text,
+          address: _address.text,
+          apiKey: _effectiveKey,
+        );
+      } else {
+        await store.add(
+          name: _name.text,
+          address: _address.text,
+          apiKey: _key.text,
+        );
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.glass,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0x8CFFFFFF)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            '添加服务器',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            '在 Web 控制台的「设置 → API Key」里创建一个 Key，填到这里。',
-            style: TextStyle(fontSize: 11.5, color: AppColors.inkMuted),
-          ),
-          const SizedBox(height: 14),
-          _Field(label: '名称（可不填）', hint: '默认用主机名', controller: name),
-          const SizedBox(height: 10),
-          _Field(
-            label: '面板地址',
-            hint: 'https://panel.example.com 或 http://IP:7170',
-            controller: address,
-          ),
-          const SizedBox(height: 10),
-          _Field(
-            label: 'API Key',
-            hint: 'hb_…',
-            controller: apiKey,
-            obscure: true,
-          ),
-          if (testResult != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              testResult!,
-              style: const TextStyle(fontSize: 12, color: AppColors.okInk),
-            ),
-          ],
-          if (error != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              error!,
-              style: const TextStyle(fontSize: 12, color: AppColors.dangerInk),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: testing || saving ? null : onTest,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.ink,
-                    side: const BorderSide(color: AppColors.line),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(testing ? '测试中…' : '测试连接'),
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          10,
+          20,
+          MediaQuery.paddingOf(context).bottom + 30,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.line,
+                  borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: testing || saving ? null : onSave,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.onAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _isEdit ? '编辑服务器' : '添加服务器',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
                     ),
                   ),
-                  child: Text(saving ? '保存中…' : '保存并使用'),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const AppIcon(AppIcons.close, size: 20),
+                ),
+              ],
+            ),
+            Text(
+              _isEdit
+                  ? '密钥过期或换了地址，在这里改完保存即可，不用重新添加一台。'
+                  : '在 Web 控制台的「设置 · 连接密钥」里建一个密钥，填到这里。',
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.5,
+                color: AppColors.inkMuted,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _Field(
+              label: '名称（可不填）',
+              hint: '默认用主机名',
+              controller: _name,
+            ),
+            const SizedBox(height: 10),
+            _Field(
+              label: '面板地址',
+              hint: 'https://panel.example.com',
+              controller: _address,
+              keyboardType: TextInputType.url,
+            ),
+            const SizedBox(height: 10),
+            _Field(
+              label: _isEdit ? 'API Key（留空不修改）' : 'API Key',
+              hint: _isEdit ? '密钥过期时把新密钥贴进来' : 'hb_…',
+              controller: _key,
+              obscure: _obscureKey,
+              trailing: IconButton(
+                onPressed: () => setState(() => _obscureKey = !_obscureKey),
+                icon: AppIcon(
+                  _obscureKey ? AppIcons.eye : AppIcons.eyeOff,
+                  size: 18,
+                  color: AppColors.inkFaint,
                 ),
               ),
+            ),
+            if (_testResult != null) ...[
+              const SizedBox(height: 12),
+              _Note(text: _testResult!, tone: _NoteTone.ok),
             ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              _Note(text: _error!, tone: _NoteTone.bad),
+            ],
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: _SheetButton(
+                    label: _testing ? '测试中…' : '测试连接',
+                    onTap: _testing || _saving ? null : _test,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _SheetButton(
+                    label: _saving
+                        ? '保存中…'
+                        : (_isEdit ? '保存修改' : '保存并使用'),
+                    primary: true,
+                    onTap: _testing || _saving ? null : _save,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _NoteTone { ok, bad }
+
+class _Note extends StatelessWidget {
+  const _Note({required this.text, required this.tone});
+
+  final String text;
+  final _NoteTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = tone == _NoteTone.ok;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: ok ? AppColors.okFill : AppColors.dangerFill,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          height: 1.5,
+          color: ok ? AppColors.okInk : AppColors.dangerInk,
+        ),
+      ),
+    );
+  }
+}
+
+/// 抽屉里的两颗按钮：等高、等宽、同一个圆角，只用底色区分主次。
+class _SheetButton extends StatelessWidget {
+  const _SheetButton({required this.label, this.onTap, this.primary = false});
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = onTap == null;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: primary
+              ? (disabled ? AppColors.accentSoft : AppColors.accent)
+              : AppColors.canvas,
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: primary
+                ? (disabled ? AppColors.accent : AppColors.onAccent)
+                : AppColors.ink,
           ),
-        ],
+        ),
       ),
     );
   }
@@ -465,22 +606,28 @@ class _Field extends StatelessWidget {
     required this.hint,
     required this.controller,
     this.obscure = false,
+    this.keyboardType,
+    this.trailing,
   });
 
   final String label;
   final String hint;
   final TextEditingController controller;
   final bool obscure;
+  final TextInputType? keyboardType;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       obscureText: obscure,
+      keyboardType: keyboardType,
       style: const TextStyle(fontSize: 13.5, color: AppColors.ink),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        suffixIcon: trailing,
         labelStyle: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
         hintStyle: const TextStyle(fontSize: 12, color: AppColors.inkFaint),
         filled: true,

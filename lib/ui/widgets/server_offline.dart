@@ -7,7 +7,8 @@ import '../theme/app_icons.dart';
 ///
 /// 两种情况分开显示：
 /// - [ServerOfflineView.network]：手机本身没有网络（Wi-Fi、流量都断了）；
-/// - [ServerOfflineView.server]：手机有网，但面板连不上。
+/// - [ServerOfflineView.server]：手机有网，但面板连不上；
+/// - [ServerOfflineView.auth]：网络通，但 API Key 无效或过期——换网络没用，得去面板换密钥。
 ///
 /// 只在"没有可用数据"时使用；如果只是刷新失败但还有旧数据，继续显示旧数据。
 class ServerOfflineView extends StatelessWidget {
@@ -25,6 +26,13 @@ class ServerOfflineView extends StatelessWidget {
     this.onSwitchServer,
   }) : _kind = _OfflineKind.server;
 
+  const ServerOfflineView.auth({
+    super.key,
+    required this.message,
+    required this.onRetry,
+    this.onSwitchServer,
+  }) : _kind = _OfflineKind.auth;
+
   final _OfflineKind _kind;
   final String message;
   final VoidCallback onRetry;
@@ -33,6 +41,17 @@ class ServerOfflineView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isNetwork = _kind == _OfflineKind.network;
+    final isAuth = _kind == _OfflineKind.auth;
+    final title = isNetwork
+        ? '手机没有网络'
+        : isAuth
+        ? '连接密钥失效'
+        : '连不上服务器';
+    final detail = isNetwork
+        ? '请检查 Wi-Fi 或移动数据，网络恢复后会自动重连'
+        : isAuth
+        ? message
+        : '请检查服务器地址、网络，或者面板是否在运行';
     return Center(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
@@ -48,14 +67,18 @@ class ServerOfflineView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(30),
               ),
               child: AppIcon(
-                isNetwork ? AppIcons.wifiOff : AppIcons.cloudOff,
+                isNetwork
+                    ? AppIcons.wifiOff
+                    : isAuth
+                    ? AppIcons.keyOff
+                    : AppIcons.cloudOff,
                 size: 46,
                 color: AppColors.accent,
               ),
             ),
             const SizedBox(height: 22),
             Text(
-              isNetwork ? '手机没有网络' : '连不上服务器',
+              title,
               style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
@@ -64,9 +87,7 @@ class ServerOfflineView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              isNetwork
-                  ? '请检查 Wi-Fi 或移动数据，网络恢复后会自动重连'
-                  : '请检查服务器地址、网络，或者面板是否在运行',
+              detail,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12.5,
@@ -77,7 +98,9 @@ class ServerOfflineView extends StatelessWidget {
             const SizedBox(height: 26),
             GestureDetector(
               onTap: onRetry,
+              behavior: HitTestBehavior.opaque,
               child: Container(
+                width: 220,
                 height: 46,
                 padding: const EdgeInsets.symmetric(horizontal: 34),
                 alignment: Alignment.center,
@@ -92,8 +115,8 @@ class ServerOfflineView extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Text(
-                  '重试',
+                child: Text(
+                  isAuth ? '我已在面板更新密钥' : '重试',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -103,18 +126,25 @@ class ServerOfflineView extends StatelessWidget {
               ),
             ),
             if (onSwitchServer != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              // 次级操作也给足点击区域：这是"密钥失效"时唯一的出路，不能是一行小字。
               GestureDetector(
                 onTap: onSwitchServer,
                 behavior: HitTestBehavior.opaque,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Container(
+                  width: 220,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.glass,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
                   child: Text(
-                    '切换服务器',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.inkMuted,
+                    isAuth ? '去服务器里换新密钥' : '切换服务器',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
                     ),
                   ),
                 ),
@@ -127,4 +157,4 @@ class ServerOfflineView extends StatelessWidget {
   }
 }
 
-enum _OfflineKind { network, server }
+enum _OfflineKind { network, server, auth }

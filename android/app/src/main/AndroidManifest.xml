@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- release 包也必须声明联网权限：Flutter 模板只在 debug/profile 里加了，
+         少了它打出来的正式包所有请求都会失败（表现为"连不上服务器"）。 -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="HostBox"
         android:name="${applicationName}"

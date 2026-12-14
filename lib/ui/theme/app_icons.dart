@@ -33,6 +33,10 @@ abstract final class AppIcons {
   static const cloud = HugeIcons.strokeRoundedCloud;
   static const cloudOff = HugeIcons.strokeRoundedCloudOff;
   static const wifiOff = HugeIcons.strokeRoundedWifiOff01;
+  static const keyOff = HugeIcons.strokeRoundedLockKey;
+  static const edit = HugeIcons.strokeRoundedPencilEdit01;
+  static const eye = HugeIcons.strokeRoundedView;
+  static const eyeOff = HugeIcons.strokeRoundedViewOff;
   static const bell = HugeIcons.strokeRoundedNotification03;
   static const clock = HugeIcons.strokeRoundedClock01;
   static const chart = HugeIcons.strokeRoundedBarChart;
