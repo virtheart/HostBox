@@ -1430,33 +1430,3 @@ class UpdateInfo {
   );
 }
 
-/// 一个连接密钥（面板里叫 API Key）。明文只在创建时出现一次，这里只有前缀。
-class ApiKey {
-  const ApiKey({
-    required this.id,
-    required this.name,
-    required this.prefix,
-    this.createdAt,
-    this.expiresAt,
-    this.lastUsedAt,
-  });
-
-  final int id;
-  final String name;
-  final String prefix;
-  final DateTime? createdAt;
-  final DateTime? expiresAt;
-  final DateTime? lastUsedAt;
-
-  bool get expired =>
-      expiresAt != null && expiresAt!.isBefore(DateTime.now());
-
-  factory ApiKey.fromJson(Map<String, dynamic> j) => ApiKey(
-    id: (j['id'] as num?)?.toInt() ?? 0,
-    name: '${j['name'] ?? ''}',
-    prefix: '${j['prefix'] ?? ''}',
-    createdAt: DateTime.tryParse('${j['createdAt']}')?.toLocal(),
-    expiresAt: DateTime.tryParse('${j['expiresAt'] ?? ''}')?.toLocal(),
-    lastUsedAt: DateTime.tryParse('${j['lastUsedAt'] ?? ''}')?.toLocal(),
-  );
-}

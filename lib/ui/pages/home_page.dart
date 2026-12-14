@@ -505,19 +505,6 @@ class _HomeHeader extends StatelessWidget {
       ],
     );
   }
-
-  void _toast(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-          duration: const Duration(milliseconds: 1400),
-        ),
-      );
-  }
 }
 
 /// 顶栏的铃铛：图标不带底板，右上角挂一个红点；外框留足 40 的点击区。

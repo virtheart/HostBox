@@ -14,7 +14,6 @@ import '../widgets/page_scaffold.dart';
 import '../widgets/skeletons.dart';
 import 'alert_history_page.dart';
 import 'system_page.dart';
-import 'api_keys_page.dart';
 
 /// 设置页：把网页端设置里的东西搬到手机上，按「告警 → 通知 → Docker」排，
 /// 每一项点开都是从底部升起的抽屉，改完直接保存，不在这里堆长表单。
@@ -92,11 +91,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void _openSystem() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const SystemPage()));
-  }
-
-  void _openApiKeys() {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ApiKeysPage()));
   }
 
   void _openAlertHistory() {
@@ -277,16 +271,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                     ),
                     _SettingRow(
-                      icon: AppIcons.keyOff,
-                      label: '连接密钥',
-                      value: '查看与吊销 App、脚本用的密钥',
-                      tone: _Tone.faint,
-                      onTap: _openApiKeys,
-                    ),
-                    _SettingRow(
                       icon: AppIcons.server,
                       label: '面板地址',
-                      value: server?.address ?? '—',
+                      value:
+                          '${server?.address ?? '—'}${(server?.username ?? '').isEmpty ? '' : ' · ${server!.username}'}',
                       tone: _Tone.faint,
                     ),
                   ],

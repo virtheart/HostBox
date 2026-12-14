@@ -8,7 +8,7 @@ import '../theme/app_icons.dart';
 /// 两种情况分开显示：
 /// - [ServerOfflineView.network]：手机本身没有网络（Wi-Fi、流量都断了）；
 /// - [ServerOfflineView.server]：手机有网，但面板连不上；
-/// - [ServerOfflineView.auth]：网络通，但 API Key 无效或过期——换网络没用，得去面板换密钥。
+/// - [ServerOfflineView.auth]：网络通，但登录过期了——换网络没用，得重新登录。
 ///
 /// 只在"没有可用数据"时使用；如果只是刷新失败但还有旧数据，继续显示旧数据。
 class ServerOfflineView extends StatelessWidget {
@@ -45,7 +45,7 @@ class ServerOfflineView extends StatelessWidget {
     final title = isNetwork
         ? '手机没有网络'
         : isAuth
-        ? '连接密钥失效'
+        ? '登录已过期'
         : '连不上服务器';
     final detail = isNetwork
         ? '请检查 Wi-Fi 或移动数据，网络恢复后会自动重连'
@@ -116,7 +116,7 @@ class ServerOfflineView extends StatelessWidget {
                   ],
                 ),
                 child: Text(
-                  isAuth ? '我已在面板更新密钥' : '重试',
+                  isAuth ? '我已重新登录' : '重试',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -127,7 +127,7 @@ class ServerOfflineView extends StatelessWidget {
             ),
             if (onSwitchServer != null) ...[
               const SizedBox(height: 12),
-              // 次级操作也给足点击区域：这是"密钥失效"时唯一的出路，不能是一行小字。
+              // 次级操作也给足点击区域：这是登录过期时唯一的出路，不能是一行小字。
               GestureDetector(
                 onTap: onSwitchServer,
                 behavior: HitTestBehavior.opaque,
@@ -140,7 +140,7 @@ class ServerOfflineView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(15),
                   ),
                   child: Text(
-                    isAuth ? '去服务器里换新密钥' : '切换服务器',
+                    isAuth ? '去服务器里重新登录' : '切换服务器',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

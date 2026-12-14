@@ -7,6 +7,7 @@ import '../theme/app_icons.dart';
 
 /// 容器里跑一条命令（后端是 `sh -c`，一次执行返回输出，不是交互式终端）。
 ///
+/// 同一个面板也服务于项目：传 [projectId] 和 [services] 就变成「选服务再执行」，
 /// 手机上敲命令本来就不顺手，所以这里把最近几次的结果留在屏幕上，
 /// 方便上下对比；示例命令给了一键填入，省得逐个字母敲。
 class ContainerExecSheet extends ConsumerStatefulWidget {
@@ -15,10 +16,22 @@ class ContainerExecSheet extends ConsumerStatefulWidget {
     required this.id,
     required this.name,
     this.initialCommand,
+    this.projectId,
+    this.services = const [],
+    this.service,
   });
 
   final String id;
   final String name;
+
+  /// 非空时按项目管理：命令发到 /projects/{id}/exec。
+  final int? projectId;
+
+  /// 项目里的服务名，用来做选择胶囊。
+  final List<String> services;
+
+  /// 默认选中的服务；不传就用第一个。
+  final String? service;
 
   /// 调试直达时预填并自动执行一次，方便截图；正常入口不传。
   final String? initialCommand;
@@ -41,9 +54,28 @@ class _ContainerExecSheetState extends ConsumerState<ContainerExecSheet> {
     (label: '环境变量', command: 'env | sort'),
   ];
 
+  // 项目里的服务多数是应用容器，示例换成排障常用的几条。
+  static const _projectSamples = <({String label, String command})>[
+    (label: '目录', command: 'ls -la'),
+    (label: '环境变量', command: 'env | sort'),
+    (label: '进程', command: 'ps aux | head -20'),
+    (label: '磁盘', command: 'df -h'),
+    (label: '连接测试', command: 'wget -q -O- http://127.0.0.1/ | head -5'),
+  ];
+
+  bool get _isProject => widget.projectId != null;
+
+  String? _service;
+
+  List<({String label, String command})> get _sampleList =>
+      _isProject ? _projectSamples : _samples;
+
   @override
   void initState() {
     super.initState();
+    if (_isProject) {
+      _service = widget.service ?? (widget.services.isEmpty ? null : widget.services.first);
+    }
     final seed = widget.initialCommand;
     if (seed != null && seed.isNotEmpty) {
       _input.text = seed;
@@ -65,7 +97,14 @@ class _ContainerExecSheetState extends ConsumerState<ContainerExecSheet> {
     String output;
     var failed = false;
     try {
-      output = await ref.read(apiProvider)!.execContainer(widget.id, cmd);
+      final api = ref.read(apiProvider)!;
+      output = _isProject
+          ? await api.execProject(
+              widget.projectId!,
+              service: _service ?? '',
+              command: cmd,
+            )
+          : await api.execContainer(widget.id, cmd);
       if (output.trim().isEmpty) output = '（命令没有输出）';
     } catch (e) {
       failed = true;
@@ -120,8 +159,8 @@ class _ContainerExecSheetState extends ConsumerState<ContainerExecSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            '执行命令',
+                          Text(
+                            _isProject ? '在项目服务里执行' : '执行命令',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -130,7 +169,9 @@ class _ContainerExecSheetState extends ConsumerState<ContainerExecSheet> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            '${widget.name} · 在容器内用 sh -c 执行，结果会记到操作记录',
+                            _isProject
+                                ? '${widget.name}${_service == null ? '' : ' · $_service'} · 结果会记到操作记录'
+                                : '${widget.name} · 在容器内用 sh -c 执行，结果会记到操作记录',
                             maxLines: 2,
                             style: const TextStyle(
                               fontSize: 11.5,
@@ -152,6 +193,46 @@ class _ContainerExecSheetState extends ConsumerState<ContainerExecSheet> {
                   ],
                 ),
               ),
+              if (_isProject && widget.services.isNotEmpty)
+                SizedBox(
+                  height: 34,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                    itemCount: widget.services.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, i) {
+                      final name = widget.services[i];
+                      final active = name == _service;
+                      return GestureDetector(
+                        onTap: _running
+                            ? null
+                            : () => setState(() => _service = name),
+                        child: Container(
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? AppColors.accentSoft
+                                : AppColors.canvas,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: active ? AppColors.accent : AppColors.line,
+                            ),
+                          ),
+                          child: Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: active ? AppColors.accent : AppColors.inkMuted,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               Expanded(
                 child: _history.isEmpty && !_running
                     ? _EmptyHint(onPick: (c) => _input.text = c)
@@ -173,7 +254,7 @@ class _ContainerExecSheetState extends ConsumerState<ContainerExecSheet> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final s in _samples)
+                      for (final s in _sampleList)
                         GestureDetector(
                           onTap: () => _input.text = s.command,
                           child: Container(

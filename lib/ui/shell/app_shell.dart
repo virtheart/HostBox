@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../pages/project_page.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../../core/providers.dart';
@@ -14,7 +16,6 @@ import '../pages/servers_page.dart';
 import '../pages/settings_page.dart';
 import '../pages/system_page.dart';
 import '../pages/project_files_page.dart';
-import '../pages/api_keys_page.dart';
 import '../pages/alert_history_page.dart';
 import '../pages/domain_log_page.dart';
 import '../pages/domains_page.dart';
@@ -81,6 +82,12 @@ class _AppShellState extends ConsumerState<AppShell>
       return;
     }
     if (_startPage == 'exec') {
+      final api = ref.read(apiProvider);
+      if (api == null) return;
+      // 容器 id 每次重建都会变，这里按名字在列表里现取，别写死。
+      final list = await api.containers();
+      if (!mounted || list.isEmpty) return;
+      final c = list.first;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => Scaffold(
@@ -89,8 +96,8 @@ class _AppShellState extends ConsumerState<AppShell>
               child: SizedBox(
                 height: 620,
                 child: ContainerExecSheet(
-                  id: 'c249b3943b88',
-                  name: 'hb-demo-web-1',
+                  id: c.id,
+                  name: c.name,
                   initialCommand: 'uname -a && ls -la /usr/share/nginx/html',
                 ),
               ),
@@ -100,11 +107,26 @@ class _AppShellState extends ConsumerState<AppShell>
       );
       return;
     }
+    if (_startPage == 'project') {
+      final api = ref.read(apiProvider);
+      if (api == null) return;
+      final list = await api.projects();
+      if (!mounted || list.isEmpty) return;
+      final p = list.first;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            backgroundColor: Colors.transparent,
+            body: ProjectPage(id: p.id, title: p.title),
+          ),
+        ),
+      );
+      return;
+    }
     final Widget? page = switch (_startPage) {
       'settings' => const SettingsPage(),
       'system' => const SystemPage(),
       'audit' => const AuditPage(),
-      'keys' => const ApiKeysPage(),
       'alertHistory' => const AlertHistoryPage(),
       'domainLog' => const DomainLogPage(host: 'demo.hostbox.virtheart.com'),
       'domains' => const DomainsPage(),

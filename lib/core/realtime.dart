@@ -49,7 +49,7 @@ class RealtimeClient {
     return base.replace(
       scheme: wsScheme,
       path: '${base.path.replaceAll(RegExp(r'/+$'), '')}/api/v1/ws',
-      queryParameters: {'key': server.apiKey},
+      queryParameters: {'token': server.token},
     );
   }
 

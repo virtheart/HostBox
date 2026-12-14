@@ -12,21 +12,28 @@ final serverStoreProvider = Provider<ServerStore>((ref) => ServerStore());
 class Servers extends AsyncNotifier<List<ServerConfig>> {
   ServerStore get _store => ref.read(serverStoreProvider);
 
-  /// 调试便利：iOS 模拟器每次重装都要手填地址和 Key。
-  /// 用 `--dart-define=HB_SEED_ADDRESS=... --dart-define=HB_SEED_KEY=...`
-  /// 预置一台；release 构建不带这两个宏，就完全不会有影响。
+  /// 调试便利：iOS 模拟器每次重装都要手填地址和账号。
+  /// 用 `--dart-define=HB_SEED_ADDRESS=... --dart-define=HB_SEED_USER=...`
+  /// `--dart-define=HB_SEED_PASS=...` 预置一台；release 构建不带这些宏。
   static const _seedAddress = String.fromEnvironment('HB_SEED_ADDRESS');
-  static const _seedKey = String.fromEnvironment('HB_SEED_KEY');
+  static const _seedUser = String.fromEnvironment('HB_SEED_USER');
+  static const _seedPass = String.fromEnvironment('HB_SEED_PASS');
 
   @override
   Future<List<ServerConfig>> build() async {
     final saved = await _store.load();
-    if (saved.isNotEmpty || _seedAddress.isEmpty || _seedKey.isEmpty) {
+    if (saved.isNotEmpty ||
+        _seedAddress.isEmpty ||
+        _seedUser.isEmpty ||
+        _seedPass.isEmpty) {
       return saved;
     }
     var name = _seedAddress;
+    String token = '';
     try {
-      name = (await HostboxApi(_seedAddress, _seedKey).systemInfo()).name;
+      final session = await HostboxApi.login(_seedAddress, _seedUser, _seedPass);
+      token = session.token;
+      name = (await HostboxApi(_seedAddress, token).systemInfo()).name;
     } catch (_) {
       // 连不上就把地址当名字，进页面后用户可以自己改
     }
@@ -34,25 +41,29 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
       id: ServerConfig.newId(),
       name: name,
       address: _seedAddress,
-      apiKey: _seedKey,
+      token: token,
+      username: _seedUser,
     );
     await _store.save([seed]);
     await _store.setActive(seed.id);
     return [seed];
   }
 
-  /// 先用填写的地址和 Key 读一次系统信息，连不上就不保存。
+  /// 先拿账号密码登录一次，再读系统信息；连不上就不保存。
   Future<void> add({
     required String name,
     required String address,
-    required String apiKey,
+    required String username,
+    required String password,
   }) async {
-    final info = await HostboxApi(address, apiKey).systemInfo();
+    final session = await HostboxApi.login(address, username, password);
+    final info = await HostboxApi(address, session.token).systemInfo();
     final server = ServerConfig(
       id: ServerConfig.newId(),
       name: name.trim().isEmpty ? info.name : name.trim(),
       address: address.trim(),
-      apiKey: apiKey.trim(),
+      token: session.token,
+      username: session.username,
     );
     final list = [...(state.value ?? const <ServerConfig>[]), server];
     await _store.save(list);
@@ -62,16 +73,31 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     }
   }
 
-  /// 改一台已保存的服务器：地址、名称或 API Key 换了都走这里。
-  /// 先用新配置读一次系统信息，连不上就不落盘，避免把能用的配置改坏。
+  /// 改一台已保存的服务器。
+  ///
+  /// 传了密码就重新登录换新令牌（地址变了、令牌过期都走这条路）；
+  /// 密码留空表示只改名字/备注，沿用原来的令牌。
   Future<void> edit(
     String id, {
     required String name,
     required String address,
-    required String apiKey,
+    String username = '',
+    String password = '',
   }) async {
-    final info = await HostboxApi(address, apiKey).systemInfo();
     final current = state.value ?? const <ServerConfig>[];
+    final old = current.where((s) => s.id == id).firstOrNull;
+    var token = old?.token ?? '';
+    var account = username.trim().isEmpty ? (old?.username ?? '') : username.trim();
+    if (password.isNotEmpty) {
+      final session = await HostboxApi.login(
+        address,
+        account.isEmpty ? (old?.username ?? '') : account,
+        password,
+      );
+      token = session.token;
+      account = session.username;
+    }
+    final info = await HostboxApi(address, token).systemInfo();
     final list = current
         .map(
           (s) => s.id != id
@@ -79,7 +105,8 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
               : s.copyWith(
                   name: name.trim().isEmpty ? info.name : name.trim(),
                   address: address.trim(),
-                  apiKey: apiKey.trim(),
+                  token: token,
+                  username: account,
                 ),
         )
         .toList();
@@ -139,7 +166,7 @@ final activeServerProvider = Provider<ServerConfig?>((ref) {
 /// 每个服务器一个 HostboxApi 实例，baseUrl 和 Key 都绑定在这台服务器上。
 final apiProvider = Provider<HostboxApi?>((ref) {
   final server = ref.watch(activeServerProvider);
-  return server == null ? null : HostboxApi(server.address, server.apiKey);
+  return server == null ? null : HostboxApi(server.address, server.token);
 });
 
 /// 首页数据。面板通过 WebSocket 推最新数据时直接写入，不再重新请求。

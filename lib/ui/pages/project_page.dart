@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,8 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_toast.dart';
+import '../widgets/container_exec_sheet.dart';
 import '../widgets/skeletons.dart';
 import '../theme/app_icons.dart';
 import 'project_files_page.dart';
@@ -49,10 +53,20 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
   GraphNode? _dragNode;
   Offset? _dragStartWorld;
 
+  /// 截图用：HB_OPEN_SERVICE=true 打开后自动点开第一个服务的动作面板。
+  static const _autoService = bool.fromEnvironment('HB_OPEN_SERVICE');
+
   @override
   void initState() {
     super.initState();
     _load();
+    if (_autoService) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 2500));
+        final s = _detail?.services;
+        if (mounted && s != null && s.isNotEmpty) await _showServiceActions(s.first);
+      });
+    }
   }
 
   HostboxApi? get _api => ref.read(apiProvider);
@@ -87,8 +101,9 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     final indegree = {for (final n in d.nodes) n.id: 0};
     final children = <String, List<String>>{};
     for (final e in d.edges) {
-      if (!indegree.containsKey(e.source) || !indegree.containsKey(e.target))
+      if (!indegree.containsKey(e.source) || !indegree.containsKey(e.target)) {
         continue;
+      }
       children.putIfAbsent(e.source, () => []).add(e.target);
       indegree[e.target] = indegree[e.target]! + 1;
     }
@@ -589,7 +604,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 trailing: _StatePill(state: s.state),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _showLogs(s.name);
+                  _showServiceActions(s);
                 },
               ),
             if (services.isEmpty)
@@ -598,6 +613,192 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// 点服务进来：日志、在容器里执行命令、看数据库密码，手机上都能直接处理。
+  Future<void> _showServiceActions(ServiceState s) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    s.image.isEmpty
+                        ? s.type
+                        : '${s.image} · ${s.type == 'db' ? '数据库' : '应用'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            _ServiceAction(
+              icon: AppIcons.list,
+              label: '查看日志',
+              hint: '最近 200 行，支持下拉刷新',
+              onTap: () => Navigator.of(ctx).pop('logs'),
+            ),
+            _ServiceAction(
+              icon: AppIcons.terminal,
+              label: '执行命令',
+              hint: '在这个服务的容器里跑一条命令',
+              onTap: () => Navigator.of(ctx).pop('exec'),
+            ),
+            if (s.type == 'db')
+              _ServiceAction(
+                icon: AppIcons.keyOff,
+                label: '查看数据库密码',
+                hint: '存在项目的 .env 里，可复制',
+                onTap: () => Navigator.of(ctx).pop('password'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'logs':
+        await _showLogs(s.name);
+      case 'exec':
+        await _openExec(s.name);
+      case 'password':
+        await _showPassword(s.name);
+    }
+  }
+
+  Future<void> _openExec(String service) async {
+    final d = _detail;
+    if (d == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => ContainerExecSheet(
+        id: '',
+        name: widget.title,
+        projectId: widget.id,
+        services: [for (final s in d.services) s.name],
+        service: service,
+      ),
+    );
+  }
+
+  Future<void> _showPassword(String service) async {
+    String password;
+    try {
+      password = await _api!.projectPassword(widget.id, service);
+    } catch (e) {
+      if (mounted) AppToast.show(context, '$e');
+      return;
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$service 的密码',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                '只存在项目目录的 .env 里，改密码请改完重新部署',
+                style: TextStyle(fontSize: 11.5, color: AppColors.inkMuted),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF17171A),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: SelectableText(
+                  password.isEmpty ? '（还没有生成）' : password,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    height: 1.6,
+                    fontFamily: 'monospace',
+                    color: Color(0xFFD7D3CD),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              GestureDetector(
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: password));
+                  if (ctx.mounted) AppToast.show(ctx, '密码已复制');
+                },
+                child: Container(
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppColors.line),
+                    color: AppColors.glassSoft,
+                  ),
+                  child: const Text(
+                    '复制密码',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -936,4 +1137,60 @@ class _GraphPainter extends CustomPainter {
       oldDelegate.offset != offset ||
       oldDelegate.scale != scale ||
       oldDelegate.revision != revision;
+}
+
+/// 服务动作面板里的一行：图标 + 标题 + 一句说明。
+class _ServiceAction extends StatelessWidget {
+  const _ServiceAction({
+    required this.icon,
+    required this.label,
+    required this.hint,
+    required this.onTap,
+  });
+
+  final AppIconData icon;
+  final String label;
+  final String hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+        child: Row(
+          children: [
+            AppIcon(icon, size: 18, color: AppColors.accent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    hint,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const AppIcon(AppIcons.chevronRight, size: 13, color: AppColors.inkFaint),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -310,7 +310,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           borderRadius: BorderRadius.circular(13),
                         ),
                         child: const Text(
-                          '只有你一个人在用就不用加。加子账号后，对方用账号密码在网页端登录，App 也可以用自己的 API Key 连。',
+                          '只有你一个人在用就不用加。加子账号后，对方用账号密码在网页端或 App 里登录，权限按角色区分。',
                           style: TextStyle(
                             fontSize: 11.5,
                             height: 1.6,

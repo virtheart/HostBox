@@ -32,7 +32,7 @@ class _ServersPageState extends ConsumerState<ServersPage> {
     }
   }
 
-  /// 添加或编辑都用同一个底部抽屉：地址、名称、密钥在一屏里改完。
+  /// 添加或编辑都用同一个底部抽屉：地址、账号、密码、名称在一屏里改完。
   Future<void> _openEditor([ServerConfig? server]) async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -270,7 +270,7 @@ class _ServerCard extends StatelessWidget {
               ),
             ),
           ),
-          // 密钥过期或换了地址，都从这里改。
+          // 登录过期或换了地址，都从这里改。
           IconButton(
             tooltip: '编辑这台服务器',
             onPressed: onEdit,
@@ -335,34 +335,34 @@ class _ServerSheet extends ConsumerStatefulWidget {
 class _ServerSheetState extends ConsumerState<_ServerSheet> {
   late final TextEditingController _name;
   late final TextEditingController _address;
-  final _key = TextEditingController();
+  late final TextEditingController _user;
+  final _pass = TextEditingController();
   bool _testing = false;
   bool _saving = false;
-  bool _obscureKey = true;
+  bool _obscurePass = true;
   String? _testResult;
   String? _error;
 
   bool get _isEdit => widget.server != null;
-
-  /// 编辑时留空表示沿用原来的 Key。
-  String get _effectiveKey =>
-      _key.text.trim().isEmpty ? (widget.server?.apiKey ?? '') : _key.text.trim();
 
   @override
   void initState() {
     super.initState();
     _name = TextEditingController(text: widget.server?.name ?? '');
     _address = TextEditingController(text: widget.server?.address ?? '');
+    _user = TextEditingController(text: widget.server?.username ?? '');
   }
 
   @override
   void dispose() {
     _name.dispose();
     _address.dispose();
-    _key.dispose();
+    _user.dispose();
+    _pass.dispose();
     super.dispose();
   }
 
+  /// 测试连接 = 真的登录一次，能进来说明账号密码和地址都对。
   Future<void> _test() async {
     setState(() {
       _testing = true;
@@ -370,12 +370,15 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
       _error = null;
     });
     try {
-      final info = await HostboxApi(
+      final session = await HostboxApi.login(
         _address.text,
-        _effectiveKey,
-      ).systemInfo();
+        _user.text,
+        _pass.text,
+      );
+      final info = await HostboxApi(_address.text, session.token).systemInfo();
+      if (!mounted) return;
       setState(
-        () => _testResult = '连接成功：${info.name} · hostbox ${info.version}',
+        () => _testResult = '登录成功：${session.username} · ${info.name} · hostbox ${info.version}',
       );
     } catch (e) {
       setState(() => _error = '$e');
@@ -396,13 +399,15 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
           widget.server!.id,
           name: _name.text,
           address: _address.text,
-          apiKey: _effectiveKey,
+          username: _user.text,
+          password: _pass.text,
         );
       } else {
         await store.add(
           name: _name.text,
           address: _address.text,
-          apiKey: _key.text,
+          username: _user.text,
+          password: _pass.text,
         );
       }
       if (mounted) Navigator.of(context).pop(true);
@@ -460,8 +465,8 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
             ),
             Text(
               _isEdit
-                  ? '密钥过期或换了地址，在这里改完保存即可，不用重新添加一台。'
-                  : '在 Web 控制台的「设置 · 连接密钥」里建一个密钥，填到这里。',
+                  ? '登录过期或换了地址，在这里重新输入密码保存即可，不用重新添加一台。'
+                  : '用面板的账号密码登录，和网页端登录是同一个账号。',
               style: const TextStyle(
                 fontSize: 12,
                 height: 1.5,
@@ -483,14 +488,20 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
             ),
             const SizedBox(height: 10),
             _Field(
-              label: _isEdit ? 'API Key（留空不修改）' : 'API Key',
-              hint: _isEdit ? '密钥过期时把新密钥贴进来' : 'hb_…',
-              controller: _key,
-              obscure: _obscureKey,
+              label: '账号',
+              hint: 'admin',
+              controller: _user,
+            ),
+            const SizedBox(height: 10),
+            _Field(
+              label: _isEdit ? '密码（留空表示不重新登录）' : '密码',
+              hint: _isEdit ? '登录过期时重新输入密码' : '面板登录密码',
+              controller: _pass,
+              obscure: _obscurePass,
               trailing: IconButton(
-                onPressed: () => setState(() => _obscureKey = !_obscureKey),
+                onPressed: () => setState(() => _obscurePass = !_obscurePass),
                 icon: AppIcon(
-                  _obscureKey ? AppIcons.eye : AppIcons.eyeOff,
+                  _obscurePass ? AppIcons.eye : AppIcons.eyeOff,
                   size: 18,
                   color: AppColors.inkFaint,
                 ),
@@ -517,8 +528,8 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
                 Expanded(
                   child: _SheetButton(
                     label: _saving
-                        ? '保存中…'
-                        : (_isEdit ? '保存修改' : '保存并使用'),
+                        ? '登录中…'
+                        : (_isEdit ? '保存修改' : '登录并保存'),
                     primary: true,
                     onTap: _testing || _saving ? null : _save,
                   ),

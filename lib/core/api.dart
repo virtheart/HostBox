@@ -4,6 +4,20 @@ import 'package:dio/dio.dart';
 
 import 'models.dart';
 
+/// 登录成功后拿到的东西：会话令牌（存下来，之后每次请求用它当 Bearer）、
+/// 账号名和角色。令牌 7 天有效，过期后需要在服务器设置里重新登录。
+class LoginSession {
+  const LoginSession({
+    required this.token,
+    required this.username,
+    required this.role,
+  });
+
+  final String token;
+  final String username;
+  final String role;
+}
+
 /// 接口出错时带上后端给的中文提示，页面直接显示。
 class ApiException implements Exception {
   const ApiException(this.message, {this.status});
@@ -13,7 +27,7 @@ class ApiException implements Exception {
   /// HTTP 状态码；网络层失败（断网、超时）时为 null。
   final int? status;
 
-  /// 鉴权失败：密钥无效、过期或被吊销。页面要给出"去面板重新生成"的出路，而不是"检查网络"。
+  /// 鉴权失败：没登录或登录过期。页面要给出"重新登录"的出路，而不是"检查网络"。
   bool get isAuth => status == 401 || status == 403;
 
   @override
@@ -22,7 +36,7 @@ class ApiException implements Exception {
 
 /// 面板接口的薄封装：dio 负责连接、超时和统一错误，这里只描述有哪些接口。
 class HostboxApi {
-  HostboxApi(String address, this.apiKey) : base = _normalize(address) {
+  HostboxApi(String address, this.token) : base = _normalize(address) {
     _dio = Dio(
       BaseOptions(
         baseUrl: '$base/api/v1',
@@ -30,7 +44,7 @@ class HostboxApi {
         receiveTimeout: const Duration(seconds: 20),
         sendTimeout: const Duration(seconds: 20),
         responseType: ResponseType.json,
-        // 跟随重定向会把 API Key 带到别的域名上，关掉。
+        // 跟随重定向会把登录令牌带到别的域名上，关掉。
         followRedirects: false,
         validateStatus: (code) => code != null && code < 400,
       ),
@@ -38,7 +52,9 @@ class HostboxApi {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          options.headers['Authorization'] = 'Bearer $apiKey';
+          if (token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
           options.headers['Accept'] = 'application/json';
           handler.next(options);
         },
@@ -47,8 +63,35 @@ class HostboxApi {
   }
 
   final String base;
-  final String apiKey;
+
+  /// 会话令牌；登录前是空串，那时只会调 /auth/login。
+  final String token;
   late final Dio _dio;
+
+  /// 用账号密码登录拿令牌。地址、账号、密码都由用户在「添加服务器」里填。
+  static Future<LoginSession> login(
+    String address,
+    String username,
+    String password,
+  ) async {
+    final api = HostboxApi(address, '');
+    final data =
+        await api._send(
+              'POST',
+              '/auth/login',
+              body: {'username': username.trim(), 'password': password},
+            )
+            as Map;
+    final token = '${data['token'] ?? ''}';
+    if (token.isEmpty) {
+      throw const ApiException('服务器没有返回登录令牌，请检查面板版本');
+    }
+    return LoginSession(
+      token: token,
+      username: '${data['username'] ?? username}',
+      role: '${data['role'] ?? ''}',
+    );
+  }
 
   /// 接受 `https://panel.example.com`、`http://1.2.3.4:7170`，也接受不带协议的地址。
   static String _normalize(String address) {
@@ -86,13 +129,10 @@ class HostboxApi {
       return ApiException('${data['error']}', status: code);
     }
     if (code == 401) {
-      return const ApiException(
-        'API Key 无效或已过期，请在面板「设置 · 连接密钥」重新生成后回这里更新',
-        status: 401,
-      );
+      return const ApiException('登录已过期，请在服务器设置里重新输入密码登录', status: 401);
     }
     if (code == 403) {
-      return const ApiException('这个 API Key 没有权限做这件事', status: 403);
+      return const ApiException('当前账号没有权限做这件事', status: 403);
     }
     if (code != null) return ApiException('请求失败（$code）');
     switch (e.type) {
@@ -178,18 +218,33 @@ class HostboxApi {
     return (data['lines'] as List? ?? const []).map((e) => '$e').toList();
   }
 
-  /// 连接密钥列表。明文只有创建那一刻返回一次，这里只有前缀。
-  Future<List<ApiKey>> apiKeys() async {
-    final data = await _send('GET', '/settings/api-keys') as Map;
-    return (data['items'] as List? ?? const [])
-        .whereType<Map>()
-        .map((e) => ApiKey.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+  /// 在项目的某个服务容器里执行一条命令，返回输出。
+  Future<String> execProject(
+    int projectId, {
+    required String service,
+    required String command,
+  }) async {
+    final data =
+        await _send(
+              'POST',
+              '/projects/$projectId/exec',
+              body: {'service': service, 'command': command},
+              receiveTimeout: const Duration(minutes: 2),
+            )
+            as Map;
+    return '${data['output'] ?? ''}';
   }
 
-  /// 吊销一个连接密钥，立即失效。
-  Future<void> revokeApiKey(int id) =>
-      _send('DELETE', '/settings/api-keys/$id');
+  /// 读某个数据库服务的密码（存在项目 .env 里），只有数据库节点能查。
+  Future<String> projectPassword(int projectId, String service) async {
+    final data =
+        await _send(
+              'GET',
+              '/projects/$projectId/password?service=${Uri.encodeQueryComponent(service)}',
+            )
+            as Map;
+    return '${data['password'] ?? ''}';
+  }
 
   /// 检查更新：后端去拉更新源比对版本，没配更新源时 configured=false。
   Future<UpdateInfo> updateInfo() async => UpdateInfo.fromJson(

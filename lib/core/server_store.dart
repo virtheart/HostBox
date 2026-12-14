@@ -2,40 +2,52 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// 一台已配置的面板服务器。API Key 只存在系统钥匙串里，不进普通存储。
+/// 一台已配置的面板服务器。
+///
+/// 登录用的是账号密码，这里只存登录后拿到的会话令牌（7 天有效）和账号名，
+/// 密码本身不落盘。令牌过期时在「编辑服务器」里重新输入密码即可。
 class ServerConfig {
   const ServerConfig({
     required this.id,
     required this.name,
     required this.address,
-    required this.apiKey,
+    required this.token,
+    this.username = '',
   });
 
   final String id;
   final String name;
   final String address;
-  final String apiKey;
+  final String token;
+  final String username;
 
-  ServerConfig copyWith({String? name, String? address, String? apiKey}) =>
-      ServerConfig(
-        id: id,
-        name: name ?? this.name,
-        address: address ?? this.address,
-        apiKey: apiKey ?? this.apiKey,
-      );
+  ServerConfig copyWith({
+    String? name,
+    String? address,
+    String? token,
+    String? username,
+  }) => ServerConfig(
+    id: id,
+    name: name ?? this.name,
+    address: address ?? this.address,
+    token: token ?? this.token,
+    username: username ?? this.username,
+  );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'address': address,
-    'apiKey': apiKey,
+    'token': token,
+    'username': username,
   };
 
   factory ServerConfig.fromJson(Map<String, dynamic> j) => ServerConfig(
     id: '${j['id']}',
     name: '${j['name']}',
     address: '${j['address']}',
-    apiKey: '${j['apiKey']}',
+    token: '${j['token'] ?? ''}',
+    username: '${j['username'] ?? ''}',
   );
 
   static String newId() =>
