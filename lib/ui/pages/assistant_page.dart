@@ -45,7 +45,13 @@ const _argLabel = {
 
 String _argSummary(Map<String, dynamic> args) {
   const valueLabel = {
-    'range': {'30m': '近 30 分钟', '1h': '近 1 小时', '3h': '近 3 小时', '24h': '近 24 小时', '7d': '近 7 天'},
+    'range': {
+      '30m': '近 30 分钟',
+      '1h': '近 1 小时',
+      '3h': '近 3 小时',
+      '24h': '近 24 小时',
+      '7d': '近 7 天',
+    },
     'all': {'true': '包含已停止', 'false': '仅运行中'},
   };
   return args.entries
@@ -159,7 +165,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                   child: Stack(
                     children: [
                       Positioned.fill(child: _thread(s)),
-                      Positioned(left: 0, right: 0, bottom: 0, child: _floatingComposer(s)),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: _floatingComposer(s),
+                      ),
                     ],
                   ),
                 ),
@@ -167,6 +178,25 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 历史对话：底部抽屉列出全部会话。
+  void _showHistory() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => _HistorySheet(
+        onPick: (id) {
+          Navigator.of(ctx).pop();
+          _pickChat(id);
+        },
       ),
     );
   }
@@ -181,7 +211,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       barrierColor: AppColors.ink.withValues(alpha: 0.45),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (ctx) => _ConfirmSheet(pending: p),
     ).whenComplete(() {
       _sheetOpen = false;
@@ -208,13 +240,20 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                   'AI 助手',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.ink),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
                 ),
                 Text(
                   chatTitle ?? '一句话查看状态、排查问题',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.inkMuted,
+                  ),
                 ),
               ],
             ),
@@ -224,31 +263,10 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             onPressed: s.busy ? null : () => _pickChat(null),
             icon: const Icon(Icons.add_comment_outlined, color: AppColors.ink),
           ),
-          PopupMenuButton<String>(
-            tooltip: '最近对话',
-            enabled: !s.busy,
-            onSelected: _pickChat,
+          IconButton(
+            tooltip: '历史对话',
+            onPressed: s.busy ? null : _showHistory,
             icon: const Icon(Icons.history_rounded, color: AppColors.ink),
-            itemBuilder: (_) => [
-              PopupMenuItem<String>(
-                value: '',
-                child: Text(s.chatId == null ? '新对话（当前）' : '新对话', style: const TextStyle(fontSize: 13.5)),
-              ),
-              for (final c in s.chats.take(12))
-                PopupMenuItem<String>(
-                  value: c.id,
-                  child: Text(
-                    c.title.isEmpty ? '新对话' : c.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: c.id == s.chatId ? AppColors.accent : AppColors.ink,
-                      fontWeight: c.id == s.chatId ? FontWeight.w600 : FontWeight.w400,
-                    ),
-                  ),
-                ),
-            ],
           ),
         ],
       ),
@@ -264,19 +282,34 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           Container(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(18)),
-            child: const Icon(Icons.auto_awesome_rounded, size: 28, color: AppColors.onAccent),
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              size: 28,
+              color: AppColors.onAccent,
+            ),
           ),
           const SizedBox(height: 18),
           const Text(
             '有什么要处理的？',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.ink),
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
           ),
           const SizedBox(height: 8),
           const Text(
             '用一句话查看状态、排查问题，确认后还能替你部署。',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.5, height: 1.5, color: AppColors.inkMuted),
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.5,
+              color: AppColors.inkMuted,
+            ),
           ),
           const SizedBox(height: 28),
           Wrap(
@@ -297,7 +330,10 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     final all = s.all;
     final bottom = _composerH + 12;
     if (all.isEmpty) {
-      return Padding(padding: EdgeInsets.only(bottom: bottom), child: _welcome());
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: _welcome(),
+      );
     }
     return ListView.builder(
       controller: _scroll,
@@ -325,12 +361,18 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                 const SizedBox(
                   width: 14,
                   height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.accent,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   s.pending != null ? '等待你确认' : '正在思考…',
-                  style: const TextStyle(fontSize: 13, color: AppColors.inkMuted),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.inkMuted,
+                  ),
                 ),
               ],
             ),
@@ -367,7 +409,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             ),
             child: SelectableText(
               b.text,
-              style: const TextStyle(fontSize: 14.5, height: 1.45, color: AppColors.onAccent),
+              style: const TextStyle(
+                fontSize: 14.5,
+                height: 1.45,
+                color: AppColors.onAccent,
+              ),
             ),
           ),
         );
@@ -383,12 +429,36 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                   extensions: [
                     GptMarkdownThemeData(
                       brightness: Theme.of(context).brightness,
-                      h1: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w700, height: 1.35),
-                      h2: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.35),
-                      h3: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, height: 1.4),
-                      h4: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.4),
-                      h5: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.4),
-                      h6: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.4),
+                      h1: const TextStyle(
+                        fontSize: 18.5,
+                        fontWeight: FontWeight.w700,
+                        height: 1.35,
+                      ),
+                      h2: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        height: 1.35,
+                      ),
+                      h3: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                      ),
+                      h4: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                      ),
+                      h5: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                      ),
+                      h6: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                      ),
                       autoAddDividerLineAfterH1: false,
                       linkColor: AppColors.accent,
                       styleSheet: const GptMarkdownStyleSheet(
@@ -400,7 +470,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                 ),
                 child: GptMarkdown(
                   b.text,
-                  style: const TextStyle(fontSize: 14.5, height: 1.55, color: AppColors.ink),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    height: 1.55,
+                    color: AppColors.ink,
+                  ),
                 ),
               ),
             ),
@@ -408,7 +482,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         );
       case AiThinkBlock():
         return _StepTile(
-          icon: b.live ? Icons.hourglass_top_rounded : Icons.psychology_alt_rounded,
+          icon: b.live
+              ? Icons.hourglass_top_rounded
+              : Icons.psychology_alt_rounded,
           label: b.live ? '思考中…' : '思考过程',
           body: b.text,
         );
@@ -418,10 +494,10 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           icon: b.failed
               ? Icons.error_outline_rounded
               : b.result == null
-                  ? Icons.hourglass_top_rounded
-                  : b.name == 'web_search'
-                      ? Icons.travel_explore_rounded
-                      : Icons.build_circle_outlined,
+              ? Icons.hourglass_top_rounded
+              : b.name == 'web_search'
+              ? Icons.travel_explore_rounded
+              : Icons.build_circle_outlined,
           label: _toolLabel[b.name] ?? b.name,
           args: args.isEmpty ? null : args,
           body: b.result ?? '',
@@ -434,8 +510,15 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     return Container(
       width: 28,
       height: 28,
-      decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
-      child: const Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.onAccent),
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: const Icon(
+        Icons.auto_awesome_rounded,
+        size: 15,
+        color: AppColors.onAccent,
+      ),
     );
   }
 
@@ -449,7 +532,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     final canType = !busy && pending == null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final h = _composerKey.currentContext?.size?.height;
-      if (h != null && (h - _composerH).abs() > 1) setState(() => _composerH = h);
+      if (h != null && (h - _composerH).abs() > 1)
+        setState(() => _composerH = h);
     });
     return AnimatedPadding(
       duration: const Duration(milliseconds: 180),
@@ -472,7 +556,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(color: AppColors.line),
                   boxShadow: const [
-                    BoxShadow(color: Color(0x1A000000), blurRadius: 18, offset: Offset(0, 6)),
+                    BoxShadow(
+                      color: Color(0x1A000000),
+                      blurRadius: 18,
+                      offset: Offset(0, 6),
+                    ),
                   ],
                 ),
                 child: Row(
@@ -489,12 +577,23 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                         keyboardType: TextInputType.multiline,
                         onSubmitted: (_) => _send(_controller.text),
                         onChanged: (_) => setState(() {}),
-                        style: const TextStyle(fontSize: 15, color: AppColors.ink),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          color: AppColors.ink,
+                        ),
                         decoration: InputDecoration(
-                          hintText: pending != null ? '请先确认或取消这次操作' : '比如：看看演示站点为什么访问不了',
-                          hintStyle: const TextStyle(fontSize: 14.5, color: AppColors.inkMuted),
+                          hintText: pending != null
+                              ? '请先确认或取消这次操作'
+                              : '比如：看看演示站点为什么访问不了',
+                          hintStyle: const TextStyle(
+                            fontSize: 14.5,
+                            color: AppColors.inkMuted,
+                          ),
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           border: InputBorder.none,
                         ),
                       ),
@@ -506,21 +605,34 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                       child: busy
                           ? IconButton.filled(
                               tooltip: '停止',
-                              onPressed: () => ref.read(aiChatProvider.notifier).stop(),
-                              style: IconButton.styleFrom(backgroundColor: AppColors.inkFaint),
-                              icon: const Icon(Icons.stop_rounded, size: 20, color: AppColors.onAccent),
+                              onPressed: () =>
+                                  ref.read(aiChatProvider.notifier).stop(),
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppColors.inkFaint,
+                              ),
+                              icon: const Icon(
+                                Icons.stop_rounded,
+                                size: 20,
+                                color: AppColors.onAccent,
+                              ),
                             )
                           : IconButton.filled(
                               tooltip: '发送',
-                              onPressed: canType && _controller.text.trim().isNotEmpty
+                              onPressed:
+                                  canType && _controller.text.trim().isNotEmpty
                                   ? () => _send(_controller.text)
                                   : null,
                               style: IconButton.styleFrom(
                                 backgroundColor: AppColors.accent,
                                 disabledBackgroundColor: AppColors.accentSoft,
                               ),
-                              icon: Icon(Icons.arrow_upward_rounded,
-                                  size: 20, color: canType ? AppColors.onAccent : AppColors.inkMuted),
+                              icon: Icon(
+                                Icons.arrow_upward_rounded,
+                                size: 20,
+                                color: canType
+                                    ? AppColors.onAccent
+                                    : AppColors.inkMuted,
+                              ),
                             ),
                     ),
                   ],
@@ -534,26 +646,271 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   Widget _errorBanner(String message) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: AppColors.dangerFill, borderRadius: BorderRadius.circular(12)),
-        child: Row(
-          children: [
-            const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.dangerInk),
-            const SizedBox(width: 8),
-            Expanded(
-              child: SelectableText(message, style: const TextStyle(fontSize: 13, color: AppColors.dangerInk)),
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: AppColors.dangerFill,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.error_outline_rounded,
+          size: 18,
+          color: AppColors.dangerInk,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SelectableText(
+            message,
+            style: const TextStyle(fontSize: 13, color: AppColors.dangerInk),
+          ),
+        ),
+        InkWell(
+          onTap: () => ref.read(aiChatProvider.notifier).clearError(),
+          child: const Padding(
+            padding: EdgeInsets.all(4),
+            child: Icon(
+              Icons.close_rounded,
+              size: 16,
+              color: AppColors.dangerInk,
             ),
-            InkWell(
-              onTap: () => ref.read(aiChatProvider.notifier).clearError(),
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(Icons.close_rounded, size: 16, color: AppColors.dangerInk),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 历史对话抽屉。
+class _HistorySheet extends ConsumerWidget {
+  const _HistorySheet({required this.onPick});
+
+  final void Function(String id) onPick;
+
+  static String _when(DateTime t) {
+    final now = DateTime.now();
+    final d = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(t.year, t.month, t.day)).inDays;
+    final hm =
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    if (d == 0) return '今天 $hm';
+    if (d == 1) return '昨天 $hm';
+    return '${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} $hm';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chats = ref.watch(aiChatProvider.select((s) => s.chats));
+    final current = ref.watch(aiChatProvider.select((s) => s.chatId));
+    final maxH = MediaQuery.sizeOf(context).height * 0.72;
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      '历史对话',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${chats.length} 条',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    onPressed: () => onPick(''),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.accent,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text(
+                      '新对话',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: chats.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 36),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 34,
+                            color: AppColors.inkFaint,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            '还没有对话，问点什么吧',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      itemCount: chats.length,
+                      itemBuilder: (context, i) {
+                        final c = chats[i];
+                        final active = c.id == current;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 4),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? AppColors.accentSoft
+                                : AppColors.surface,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => onPick(c.id),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: active
+                                          ? AppColors.accent
+                                          : AppColors.canvas,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      Icons.auto_awesome_rounded,
+                                      size: 17,
+                                      color: active
+                                          ? AppColors.onAccent
+                                          : AppColors.inkMuted,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                c.title.isEmpty
+                                                    ? '新对话'
+                                                    : c.title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: active
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w500,
+                                                  color: AppColors.ink,
+                                                ),
+                                              ),
+                                            ),
+                                            if (active) ...[
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.accent,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: const Text(
+                                                  '当前',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    color: AppColors.onAccent,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          _when(c.updatedAt),
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            color: AppColors.inkMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: '删除',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () => ref
+                                        .read(aiChatProvider.notifier)
+                                        .deleteChat(c.id),
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 20,
+                                      color: AppColors.inkMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// 写操作确认抽屉：独立于对话流，从底部弹出。
@@ -577,7 +934,10 @@ class _ConfirmSheet extends ConsumerWidget {
               child: Container(
                 width: 36,
                 height: 4,
-                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(
+                  color: AppColors.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -586,44 +946,66 @@ class _ConfirmSheet extends ConsumerWidget {
               child: Container(
                 width: 48,
                 height: 48,
-                decoration: const BoxDecoration(color: AppColors.warnFill, shape: BoxShape.circle),
-                child: const Icon(Icons.warning_amber_rounded, size: 26, color: AppColors.warnInk),
+                decoration: const BoxDecoration(
+                  color: AppColors.warnFill,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  size: 26,
+                  color: AppColors.warnInk,
+                ),
               ),
             ),
             const SizedBox(height: 14),
             Text(
               pending.title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink),
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               pending.detail,
-              style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.inkMuted),
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: AppColors.inkMuted,
+              ),
             ),
             const SizedBox(height: 22),
             Row(
               children: [
                 Expanded(
-                  flex: 1,
-                  child: OutlinedButton(
+                  child: FilledButton(
                     onPressed: busy
                         ? null
                         : () {
                             Navigator.of(context).pop();
                             ref.read(aiChatProvider.notifier).confirm(false);
                           },
-                    style: OutlinedButton.styleFrom(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.canvas,
                       foregroundColor: AppColors.ink,
-                      side: const BorderSide(color: AppColors.line),
+                      overlayColor: AppColors.accent.withValues(alpha: 0.08),
                       minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                    child: const Text('取消', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    child: const Text(
+                      '取消',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  flex: 2,
                   child: FilledButton(
                     onPressed: busy
                         ? null
@@ -635,9 +1017,17 @@ class _ConfirmSheet extends ConsumerWidget {
                       backgroundColor: AppColors.accent,
                       foregroundColor: AppColors.onAccent,
                       minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                    child: const Text('确认执行', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    child: const Text(
+                      '确认执行',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -673,7 +1063,11 @@ class _Chip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.ink),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: AppColors.ink,
+          ),
         ),
       ),
     );
@@ -718,9 +1112,9 @@ class _StepTileState extends State<_StepTile> {
             onTap: empty
                 ? null
                 : () => setState(() {
-                      _open = !_open;
-                      HapticFeedback.selectionClick();
-                    }),
+                    _open = !_open;
+                    HapticFeedback.selectionClick();
+                  }),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
@@ -732,7 +1126,11 @@ class _StepTileState extends State<_StepTile> {
                       widget.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: color),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: color,
+                      ),
                     ),
                   ),
                   if (widget.args != null) ...[
@@ -742,13 +1140,22 @@ class _StepTileState extends State<_StepTile> {
                         widget.args!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppColors.inkFaint),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkFaint,
+                        ),
                       ),
                     ),
                   ],
                   if (!empty) ...[
                     const SizedBox(width: 6),
-                    Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16, color: AppColors.inkFaint),
+                    Icon(
+                      _open
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      size: 16,
+                      color: AppColors.inkFaint,
+                    ),
                   ],
                 ],
               ),
@@ -768,7 +1175,11 @@ class _StepTileState extends State<_StepTile> {
               child: SingleChildScrollView(
                 child: SelectableText(
                   widget.body,
-                  style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.inkMuted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: AppColors.inkMuted,
+                  ),
                 ),
               ),
             ),
