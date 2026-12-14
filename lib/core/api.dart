@@ -458,11 +458,33 @@ class HostboxApi {
   }
 
   Future<List<NotificationInfo>> notifications() async {
-    final data = await _send('GET', '/notifications') as Map;
-    return (data['items'] as List? ?? const [])
+    final page = await notificationsPage();
+    return page.items;
+  }
+
+  /// 按类型和"只看未读"取通知，顺带拿到各类型的总数与未读数。
+  Future<
+    ({List<NotificationInfo> items, int unread, NotificationCounts counts})
+  >
+  notificationsPage({String kind = '', bool unreadOnly = false}) async {
+    final qs = <String>[
+      if (kind.isNotEmpty) 'kind=$kind',
+      if (unreadOnly) 'unread=1',
+    ];
+    final path = qs.isEmpty ? '/notifications' : '/notifications?${qs.join('&')}';
+    final data = await _send('GET', path) as Map;
+    final items = (data['items'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => NotificationInfo.fromJson(Map<String, dynamic>.from(e)))
         .toList();
+    final rawCounts = data['counts'];
+    return (
+      items: items,
+      unread: (data['unread'] as num?)?.toInt() ?? 0,
+      counts: rawCounts is Map
+          ? NotificationCounts.fromJson(Map<String, dynamic>.from(rawCounts))
+          : const NotificationCounts(),
+    );
   }
 
   Future<void> markNotificationRead(int id) async {
@@ -471,6 +493,10 @@ class HostboxApi {
 
   Future<void> markAllNotificationsRead() async {
     await _send('POST', '/notifications/read-all');
+  }
+
+  Future<void> markNotificationUnread(int id) async {
+    await _send('POST', '/notifications/$id/unread');
   }
 
   /// 导出监控 CSV：返回原始字节，App 侧落盘后交给系统分享。

@@ -413,6 +413,49 @@ class GraphEdge {
   };
 }
 
+/// 通知的按类型统计：总数和未读数。
+class NotificationCount {
+  const NotificationCount({this.total = 0, this.unread = 0});
+
+  final int total;
+  final int unread;
+}
+
+class NotificationCounts {
+  const NotificationCounts({
+    this.all = const NotificationCount(),
+    this.byKind = const {},
+  });
+
+  final NotificationCount all;
+  final Map<String, NotificationCount> byKind;
+
+  NotificationCount of(String kind) =>
+      kind.isEmpty ? all : byKind[kind] ?? const NotificationCount();
+
+  factory NotificationCounts.fromJson(Map<String, dynamic> j) {
+    final byKind = <String, NotificationCount>{};
+    final raw = j['byKind'];
+    if (raw is Map) {
+      raw.forEach((k, v) {
+        if (v is Map) {
+          byKind['$k'] = NotificationCount(
+            total: _i(v['total']),
+            unread: _i(v['unread']),
+          );
+        }
+      });
+    }
+    final all = j['all'];
+    return NotificationCounts(
+      all: all is Map
+          ? NotificationCount(total: _i(all['total']), unread: _i(all['unread']))
+          : const NotificationCount(),
+      byKind: byKind,
+    );
+  }
+}
+
 class NotificationInfo {
   const NotificationInfo({
     required this.id,
