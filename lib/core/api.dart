@@ -473,6 +473,23 @@ class HostboxApi {
     await _send('POST', '/notifications/read-all');
   }
 
+  /// 导出监控 CSV：返回原始字节，App 侧落盘后交给系统分享。
+  Future<List<int>> exportMetrics(String range) async {
+    try {
+      final res = await _dio.request<List<int>>(
+        '/monitor/export.csv?range=$range',
+        options: Options(
+          method: 'GET',
+          responseType: ResponseType.bytes,
+          receiveTimeout: const Duration(seconds: 60),
+        ),
+      );
+      return res.data ?? const [];
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+  }
+
   Future<MonitorSeries> monitor({String range = '3h'}) async =>
       MonitorSeries.fromJson(
         Map<String, dynamic>.from(

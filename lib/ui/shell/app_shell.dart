@@ -18,6 +18,7 @@ import '../pages/api_keys_page.dart';
 import '../pages/alert_history_page.dart';
 import '../pages/domain_log_page.dart';
 import '../pages/domains_page.dart';
+import '../pages/monitor_page.dart';
 import '../pages/assistant_page.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_bottom_bar.dart';
@@ -81,11 +82,21 @@ class _AppShellState extends ConsumerState<AppShell>
       'alertHistory' => const AlertHistoryPage(),
       'domainLog' => const DomainLogPage(host: 'demo.hostbox.virtheart.com'),
       'domains' => const DomainsPage(),
+      'monitor' => const MonitorPage(),
       _ => null,
     };
     if (page == null) return;
     final target = page;
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));
+    // 调试直达时套一层透明 Scaffold：Tab 页平时有外壳撑着，
+    // 直接 push 上来会退化成 Flutter 的默认文字样式（黄下划线）。
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.transparent,
+          body: target,
+        ),
+      ),
+    );
   }
 
   @override

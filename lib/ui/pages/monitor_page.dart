@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/format.dart';
 import '../../core/models.dart';
@@ -22,10 +25,14 @@ class MonitorPage extends ConsumerStatefulWidget {
 }
 
 class _MonitorPageState extends ConsumerState<MonitorPage> {
+  /// `--dart-define=HB_MONITOR_RANGE=30d` 时直接打开某个区间，方便截图核对。
+  static const _startRange = String.fromEnvironment('HB_MONITOR_RANGE');
+
   MonitorSeries? _series;
-  String _range = '1h';
+  String _range = _startRange.isEmpty ? '1h' : _startRange;
   bool _loading = true;
   bool _inFlight = false;
+  bool _exporting = false;
   String? _error;
 
   @override
@@ -61,6 +68,40 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
     }
   }
 
+  /// 导出当前区间的 CSV：存到临时目录，再交给系统分享面板。
+  Future<void> _export() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final api = ref.read(apiProvider);
+      if (api == null) return;
+      final bytes = await api.exportMetrics(_range);
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/hostbox-metrics-$_range.csv');
+      await file.writeAsBytes(bytes, flush: true);
+      if (!mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'text/csv')],
+          subject: 'HostBox 监控 ${_rangeLabel(_range)}',
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('导出失败：$e'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(apiProvider, (prev, next) {
@@ -78,24 +119,58 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
       title: '监控',
       subtitle: _rangeLabel(_range),
       actions: [
-        SegmentedPills<String>(
-          value: _range,
-          options: const [
-            PillOption('1h', '1时'),
-            PillOption('3h', '3时'),
-            PillOption('24h', '24时'),
-            PillOption('7d', '7天'),
-          ],
-          onChanged: (range) {
-            setState(() => _range = range);
-            _load();
-          },
+        GestureDetector(
+          onTap: _export,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              children: [
+                Opacity(
+                  opacity: _exporting ? 0.45 : 1,
+                  child: AppIcon(
+                    AppIcons.download,
+                    size: 14,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  _exporting ? '导出中…' : '导出',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: _exporting ? AppColors.inkMuted : AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
       onRefresh: _load,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          SegmentedPills<String>(
+            value: _range,
+            options: const [
+              PillOption('1h', '1时'),
+              PillOption('3h', '3时'),
+              PillOption('24h', '24时'),
+              PillOption('7d', '7天'),
+              PillOption('30d', '30天'),
+            ],
+            onChanged: (range) {
+              setState(() => _range = range);
+              _load();
+            },
+          ),
+          const SizedBox(height: 12),
           if (_error != null)
             StateHint(message: _error!, onRetry: _load)
           else if (_loading && _series == null)
@@ -149,7 +224,10 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
             const SizedBox(height: 10),
             _AlertCard(last: last),
             const SizedBox(height: 10),
-            _ContainerUsage(series: _series),
+            _ContainerUsage(
+              series: _series,
+              longRange: _range == '7d' || _range == '30d',
+            ),
             const SizedBox(height: 8),
             Text(
               '每 ${_stepText(step)} 一个点，共 ${host.length} 个点',
@@ -166,6 +244,7 @@ String _rangeLabel(String range) => switch (range) {
   '3h' => '最近 3 小时',
   '24h' => '最近 24 小时',
   '7d' => '最近 7 天',
+  '30d' => '最近 30 天',
   _ => '最近 1 小时',
 };
 
@@ -668,9 +747,12 @@ class _AlertCard extends StatelessWidget {
 
 /// 每个容器的占用：CPU / 内存 / 网络。
 class _ContainerUsage extends StatelessWidget {
-  const _ContainerUsage({required this.series});
+  const _ContainerUsage({required this.series, required this.longRange});
 
   final MonitorSeries? series;
+
+  /// 7 天 / 30 天读的是落库的历史，只有主机指标，没有容器明细。
+  final bool longRange;
 
   @override
   Widget build(BuildContext context) {
@@ -707,9 +789,11 @@ class _ContainerUsage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (entries.isEmpty)
-            const Text(
-              '还没有容器数据。部署项目后这里会显示每个容器的占用。',
-              style: TextStyle(fontSize: 11, color: AppColors.inkMuted),
+            Text(
+              longRange
+                  ? '7 天和 30 天只保留主机指标；看容器占用切到 24 小时以内。'
+                  : '还没有容器数据。部署项目后这里会显示每个容器的占用。',
+              style: const TextStyle(fontSize: 11, color: AppColors.inkMuted),
             )
           else
             for (final e in entries) ...[
