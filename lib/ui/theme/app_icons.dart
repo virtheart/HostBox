@@ -18,6 +18,7 @@ abstract final class AppIcons {
   static const check = HugeIcons.strokeRoundedCheck;
   static const checkCircle = HugeIcons.strokeRoundedCheckmarkCircle02;
   static const more = HugeIcons.strokeRoundedMoreHorizontal;
+  static const info = HugeIcons.strokeRoundedInformationCircle;
   static const delete = HugeIcons.strokeRoundedDelete01;
 
   static const home = HugeIcons.strokeRoundedHome01;

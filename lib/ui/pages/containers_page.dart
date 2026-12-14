@@ -237,6 +237,207 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
     );
   }
 
+  /// 卡片「更多」：详情、日志、暂停/恢复、重建、删除收进一个动作面板，
+  /// 卡片本身只留高频的启停和日志。
+  Future<void> _openMore(ContainerInfo c) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => _MoreSheet(container: c),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'detail':
+        await _openDetail(c);
+      case 'logs':
+        await _openLogs(c);
+      case 'pause':
+      case 'unpause':
+        await _action(c, action);
+      case 'recreate':
+        await _recreate(c);
+      case 'delete':
+        await _delete(c);
+    }
+  }
+
+  Future<void> _recreate(ContainerInfo c) async {
+    final ok = await _ask(
+      title: '重建这个容器？',
+      message:
+          '会用同一份配置新建一个同名容器，端口、挂载和环境变量都保留，旧容器随后删除。'
+          '镜像有新版本时，这是让它生效的方式。',
+      confirmLabel: '开始重建',
+      icon: AppIcons.refresh,
+      danger: false,
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busyId = c.id;
+      _busyAction = 'recreate';
+    });
+    try {
+      await ref.read(apiProvider)!.recreateContainer(c.id);
+      if (!mounted) return;
+      _toast('${c.name}：已按原配置重建');
+      await _load();
+    } catch (e) {
+      if (mounted) _toast('${c.name}：$e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busyId = null;
+          _busyAction = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _delete(ContainerInfo c) async {
+    final ok = await _ask(
+      title: '删除这个容器？',
+      message: '删除不可恢复。容器里的临时数据会一起消失，挂载出来的目录不受影响。',
+      confirmLabel: '确认删除',
+      icon: AppIcons.delete,
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busyId = c.id;
+      _busyAction = 'delete';
+    });
+    try {
+      await ref.read(apiProvider)!.deleteContainer(c.id);
+      if (!mounted) return;
+      _toast('${c.name}：已删除');
+      await _load();
+    } catch (e) {
+      if (mounted) _toast('${c.name}：$e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busyId = null;
+          _busyAction = null;
+        });
+      }
+    }
+  }
+
+  /// 统一的二次确认弹窗：左侧图标块 + 标题 + 说明 + 通栏两枚按钮。
+  Future<bool?> _ask({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    required AppIconData icon,
+    bool danger = true,
+  }) => showDialog<bool>(
+    context: context,
+    barrierColor: AppColors.ink.withValues(alpha: 0.42),
+    builder: (ctx) => Dialog(
+      backgroundColor: AppColors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: danger ? AppColors.dangerFill : AppColors.accentSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: AppIcon(
+                    icon,
+                    size: 18,
+                    color: danger ? AppColors.dangerInk : AppColors.accent,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.6,
+                color: AppColors.inkMuted,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.canvas,
+                      foregroundColor: AppColors.ink,
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    child: const Text(
+                      '取消',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: danger
+                          ? AppColors.dangerInk
+                          : AppColors.accent,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    child: Text(
+                      confirmLabel,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   void _toast(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -297,7 +498,7 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
                 onAction: (action) => _action(_items[i], action),
                 onTap: () => _openDetail(_items[i]),
                 onLogs: () => _openLogs(_items[i]),
-                onMore: () => _openDetail(_items[i]),
+                onMore: () => _openMore(_items[i]),
               ),
               if (i != _items.length - 1) const SizedBox(height: 10),
             ],
@@ -682,6 +883,200 @@ class _LinkButton extends StatelessWidget {
             style: const TextStyle(fontSize: 11, color: AppColors.inkMuted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 容器「更多」动作面板：把低频但重要的操作收在一处，
+/// 危险操作（删除）单独用警示色，避免和常规操作长得一样。
+class _MoreSheet extends StatelessWidget {
+  const _MoreSheet({required this.container});
+
+  final ContainerInfo container;
+
+  @override
+  Widget build(BuildContext context) {
+    final running = container.running;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.line,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        container.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        container.statusText.isEmpty
+                            ? container.status
+                            : container.statusText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: running ? AppColors.okFill : AppColors.curtain,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    running ? '运行中' : '已停止',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: running ? AppColors.okInk : AppColors.inkMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _MoreItem(
+              icon: AppIcons.info,
+              label: '详情',
+              hint: '配置、挂载与端口',
+              onTap: () => Navigator.of(context).pop('detail'),
+            ),
+            _MoreItem(
+              icon: AppIcons.terminal,
+              label: '查看日志',
+              hint: '最近 200 行',
+              onTap: () => Navigator.of(context).pop('logs'),
+            ),
+            _MoreItem(
+              icon: running ? AppIcons.pause : AppIcons.play,
+              label: running ? '暂停' : '恢复',
+              hint: running ? '进程挂起，端口仍占用' : '让挂起的进程继续跑',
+              onTap: () =>
+                  Navigator.of(context).pop(running ? 'pause' : 'unpause'),
+            ),
+            _MoreItem(
+              icon: AppIcons.refresh,
+              label: '重建',
+              hint: '按原配置换一个新实例',
+              onTap: () => Navigator.of(context).pop('recreate'),
+            ),
+            const SizedBox(height: 4),
+            Container(height: 1, color: AppColors.line),
+            const SizedBox(height: 4),
+            _MoreItem(
+              icon: AppIcons.delete,
+              label: '删除容器',
+              hint: '删除后不能恢复',
+              danger: true,
+              onTap: () => Navigator.of(context).pop('delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreItem extends StatelessWidget {
+  const _MoreItem({
+    required this.icon,
+    required this.label,
+    required this.hint,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final AppIconData icon;
+  final String label;
+  final String hint;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = danger ? AppColors.dangerInk : AppColors.ink;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: danger ? AppColors.dangerFill : AppColors.canvas,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: AppIcon(icon, size: 17, color: ink),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    hint,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.inkFaint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const AppIcon(
+              AppIcons.chevronRight,
+              size: 16,
+              color: AppColors.inkFaint,
+            ),
+          ],
+        ),
       ),
     );
   }

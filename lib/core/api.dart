@@ -235,6 +235,15 @@ class HostboxApi {
   Future<Map<String, dynamic>> containerDetail(String id) async =>
       Map<String, dynamic>.from(await _send('GET', '/containers/$id') as Map);
 
+  /// 按原配置重建容器：名字、端口、挂载、网络别名都保留，换掉运行实例。
+  Future<void> recreateContainer(String id) async {
+    await _send(
+      'POST',
+      '/containers/$id/recreate',
+      receiveTimeout: const Duration(minutes: 2),
+    );
+  }
+
   /// 删除容器，force 为真时连运行中的一起删。
   Future<void> deleteContainer(String id) async {
     await _send('DELETE', '/containers/$id?force=1');
