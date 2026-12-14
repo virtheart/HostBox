@@ -499,6 +499,49 @@ class HostboxApi {
     await _send('POST', '/notifications/$id/unread');
   }
 
+  /// 修改内置管理员的登录密码，必须带上原密码。
+  Future<void> changePassword(String oldPassword, String newPassword) async {
+    await _send('POST', '/settings/password', body: <String, dynamic>{
+      'oldPassword': oldPassword,
+      'newPassword': newPassword,
+    });
+  }
+
+  /// 团队成员：owner 是内置管理员，items 是子账号。
+  Future<({List<MemberInfo> items, String owner, bool canWrite})>
+  members() async {
+    final data = await _send('GET', '/settings/members') as Map;
+    final items = (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => MemberInfo.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    return (
+      items: items,
+      owner: '${data['owner'] ?? ''}',
+      canWrite: data['canWrite'] == true,
+    );
+  }
+
+  Future<void> createMember(String username, String password, String role) async {
+    await _send('POST', '/settings/members', body: <String, dynamic>{
+      'username': username,
+      'password': password,
+      'role': role,
+    });
+  }
+
+  Future<void> deleteMember(String username) async {
+    await _send('DELETE', '/settings/members/${Uri.encodeComponent(username)}');
+  }
+
+  Future<void> resetMemberPassword(String username, String password) async {
+    await _send(
+      'PUT',
+      '/settings/members/${Uri.encodeComponent(username)}/password',
+      body: <String, dynamic>{'password': password},
+    );
+  }
+
   /// 下载整站备份（tar.gz 字节），App 侧落盘后交给系统分享。
   /// 备份里含项目目录、证书与数据库，体积可能上百 MB，超时要放宽。
   Future<List<int>> downloadBackup({

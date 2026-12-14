@@ -414,6 +414,30 @@ class GraphEdge {
 }
 
 /// 通知的按类型统计：总数和未读数。
+/// 面板子账号（团队协作里由管理员添加的账号）。
+class MemberInfo {
+  const MemberInfo({
+    required this.username,
+    required this.role,
+    this.createdAt,
+    this.lastLogin,
+  });
+
+  final String username;
+  final String role;
+  final DateTime? createdAt;
+  final DateTime? lastLogin;
+
+  bool get isAdmin => role == 'admin';
+
+  factory MemberInfo.fromJson(Map<String, dynamic> j) => MemberInfo(
+    username: _s(j['username']),
+    role: _s(j['role']),
+    createdAt: _maybeTime(j['createdAt']),
+    lastLogin: _maybeTime(j['lastLogin']),
+  );
+}
+
 class NotificationCount {
   const NotificationCount({this.total = 0, this.unread = 0});
 
@@ -1034,6 +1058,14 @@ DateTime _unix(dynamic v) {
 }
 
 String _s(dynamic v) => v == null ? '' : '$v';
+
+/// RFC3339 字符串转本地时间，空值或解析失败返回 null。
+DateTime? _maybeTime(dynamic v) {
+  if (v == null) return null;
+  final s = '$v';
+  if (s.isEmpty) return null;
+  return DateTime.tryParse(s)?.toLocal();
+}
 
 /// 环境只认 dev / test / prod，其余（含老数据空值）按开发处理。
 String _env(dynamic v) {

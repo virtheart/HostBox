@@ -19,6 +19,7 @@ import '../pages/alert_history_page.dart';
 import '../pages/domain_log_page.dart';
 import '../pages/domains_page.dart';
 import '../pages/monitor_page.dart';
+import '../pages/account_page.dart';
 import '../pages/backup_page.dart';
 import '../pages/notifications_page.dart';
 import '../pages/assistant_page.dart';
@@ -87,6 +88,7 @@ class _AppShellState extends ConsumerState<AppShell>
       'monitor' => const MonitorPage(),
       'notifications' => const NotificationsPage(),
       'backup' => const BackupPage(),
+      'account' => const AccountPage(),
       _ => null,
     };
     if (page == null) return;

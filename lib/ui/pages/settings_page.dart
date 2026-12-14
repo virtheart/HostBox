@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import 'account_page.dart';
 import 'backup_page.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
@@ -247,6 +248,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   title: '账号',
                   children: [
                     _SettingRow(
+                      icon: AppIcons.users,
+                      label: '账号与成员',
+                      value: '改登录密码、给同事开子账号',
+                      tone: _Tone.faint,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AccountPage(),
+                        ),
+                      ),
+                    ),
+                    _SettingRow(
                       icon: AppIcons.keyOff,
                       label: '连接密钥',
                       value: '查看与吊销 App、脚本用的密钥',
@@ -281,7 +293,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 const SizedBox(height: 18),
                 Center(
                   child: Text(
-                    'HostBox · 改密码与成员管理请在网页端设置',
+                    'HostBox · 手机上就能改密码、加成员和备份',
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppColors.inkFaint,
