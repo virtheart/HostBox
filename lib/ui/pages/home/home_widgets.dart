@@ -370,17 +370,13 @@ class QuickActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 间距交给 Row.spacing：用 Padding 会让第一块比后面三块宽。
     return Row(
+      spacing: _gap,
       children: [
-        for (var i = 0; i < actions.length; i++)
+        for (final action in actions)
           Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : _gap),
-              child: _ActionTile(
-                action: actions[i],
-                onTap: () => onTap(actions[i]),
-              ),
-            ),
+            child: _ActionTile(action: action, onTap: () => onTap(action)),
           ),
       ],
     );
