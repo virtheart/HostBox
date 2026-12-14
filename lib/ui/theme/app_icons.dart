@@ -46,6 +46,7 @@ abstract final class AppIcons {
   static const tool = HugeIcons.strokeRoundedTools;
 
   static const ai = HugeIcons.strokeRoundedAiMagic;
+  static const aiChat = HugeIcons.strokeRoundedAiChat01;
   static const think = HugeIcons.strokeRoundedAiBrain01;
   static const search = HugeIcons.strokeRoundedGlobalSearch;
   static const chat = HugeIcons.strokeRoundedBubbleChat;

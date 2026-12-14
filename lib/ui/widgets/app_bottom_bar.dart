@@ -236,7 +236,7 @@ class _AiButtonState extends State<_AiButton> {
             ],
           ),
           child: const AppIcon(
-            AppIcons.ai,
+            AppIcons.aiChat,
             size: 21,
             color: AppBottomBar.inkOnAccent,
           ),

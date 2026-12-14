@@ -96,7 +96,7 @@ class ClusterCard extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 4),
                                   const AppIcon(
-                                    AppIcons.ai,
+                                    AppIcons.aiChat,
                                     size: 11,
                                     color: AppColors.accentLight,
                                   ),

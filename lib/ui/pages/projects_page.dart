@@ -21,39 +21,15 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   Future<void> _create() async {
     final name = TextEditingController();
     final title = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('新建项目'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '项目标识（英文、小写）',
-                hintText: 'my-site',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: title,
-              decoration: const InputDecoration(labelText: '显示名称（可不填）'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('创建'),
-          ),
-        ],
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
+      builder: (ctx) => _CreateProjectSheet(name: name, title: title),
     );
     if (ok != true) return;
     try {
@@ -221,4 +197,158 @@ class _ProjectCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 新建项目：底部抽屉，与确认抽屉同一套视觉。
+class _CreateProjectSheet extends StatelessWidget {
+  const _CreateProjectSheet({required this.name, required this.title});
+
+  final TextEditingController name;
+  final TextEditingController title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.line,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                '新建项目',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                '项目标识用于目录和容器命名，创建后不可修改；显示名称随时可改。',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: AppColors.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 18),
+              TextField(
+                controller: name,
+                autofocus: true,
+                style: const TextStyle(fontSize: 15, color: AppColors.ink),
+                decoration: _field('项目标识', '英文、小写，例如 my-site'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: title,
+                style: const TextStyle(fontSize: 15, color: AppColors.ink),
+                decoration: _field('显示名称', '可不填，默认用项目标识'),
+                onSubmitted: (_) => _done(context),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.canvas,
+                        foregroundColor: AppColors.ink,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        '取消',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => _done(context),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.onAccent,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        '创建项目',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _done(BuildContext context) {
+    final v = name.text.trim().toLowerCase();
+    if (v.isEmpty || !RegExp(r'^[a-z0-9][a-z0-9-]*$').hasMatch(v)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('项目标识只能用小写英文、数字和 -，并以字母或数字开头'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
+  InputDecoration _field(String label, String hint) => InputDecoration(
+    labelText: label,
+    hintText: hint,
+    labelStyle: const TextStyle(fontSize: 13, color: AppColors.inkMuted),
+    hintStyle: const TextStyle(fontSize: 13, color: AppColors.inkFaint),
+    filled: true,
+    fillColor: AppColors.canvas,
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide.none,
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide.none,
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
+    ),
+  );
 }
