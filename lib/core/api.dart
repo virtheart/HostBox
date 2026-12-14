@@ -158,6 +158,18 @@ class HostboxApi {
         .toList();
   }
 
+  /// 一次拿全部容器的实时占用，列表页定时刷新用，别为每个容器单独发请求。
+  Future<Map<String, ContainerStat>> containerStats({bool all = true}) async {
+    final data =
+        await _send('GET', '/containers/stats?all=${all ? '1' : '0'}') as Map;
+    final out = <String, ContainerStat>{};
+    for (final e in (data['items'] as List? ?? const []).whereType<Map>()) {
+      final stat = ContainerStat.fromJson(Map<String, dynamic>.from(e));
+      out[stat.id] = stat;
+    }
+    return out;
+  }
+
   Future<void> containerAction(String id, String action) async {
     await _send('POST', '/containers/$id/$action');
   }

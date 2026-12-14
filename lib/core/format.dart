@@ -16,6 +16,12 @@ String formatBytes(num? bytes) {
 
 String formatPercent(double value) => '${(value * 100).clamp(0, 100).round()}%';
 
+/// 带一位小数的百分比，监控页的大字当前值用它，12.4% 比 12% 更能看出变化。
+String formatPercent1(double value) => '${(value * 100).clamp(0, 100).toStringAsFixed(1)}%';
+
+/// 网络和磁盘 IO 的速率：字节/秒。
+String formatRate(num? bytesPerSec) => '${formatBytes(bytesPerSec)}/s';
+
 /// 把后端的 RFC3339 时间改成「x 分钟前」这种短文案，解析失败就原样返回。
 String relativeTime(String? raw) {
   if (raw == null || raw.isEmpty) return '—';

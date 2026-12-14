@@ -277,6 +277,8 @@ class HomePage extends ConsumerWidget {
       cpu: usage?.cpu ?? 0,
       memory: usage?.mem ?? 0,
       storage: usage?.disk ?? 0,
+      netRx: usage?.netRx ?? 0,
+      netTx: usage?.netTx ?? 0,
       actions: const [
         QuickAction(label: '部署应用', icon: AppAssets.actionDeploy),
         QuickAction(label: '新建项目', icon: AppAssets.actionProject),

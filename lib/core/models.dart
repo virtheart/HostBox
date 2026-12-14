@@ -51,6 +51,13 @@ class Usage {
     required this.disk,
     required this.diskUsed,
     required this.diskTotal,
+    this.netRx = 0,
+    this.netTx = 0,
+    this.diskRead = 0,
+    this.diskWrite = 0,
+    this.load1 = 0,
+    this.load5 = 0,
+    this.load15 = 0,
   });
 
   final double cpu;
@@ -61,6 +68,17 @@ class Usage {
   final int diskUsed;
   final int diskTotal;
 
+  /// 网络与磁盘 IO 速率（字节/秒），老后端没有这几个字段时按 0 处理。
+  final double netRx;
+  final double netTx;
+  final double diskRead;
+  final double diskWrite;
+
+  /// 平均负载（1/5/15 分钟）。
+  final double load1;
+  final double load5;
+  final double load15;
+
   factory Usage.fromJson(Map<String, dynamic> j) => Usage(
     cpu: _d(j['cpu']),
     mem: _d(j['mem']),
@@ -69,6 +87,13 @@ class Usage {
     disk: _d(j['disk']),
     diskUsed: _i(j['diskUsed']),
     diskTotal: _i(j['diskTotal']),
+    netRx: _d(j['netRx']),
+    netTx: _d(j['netTx']),
+    diskRead: _d(j['diskRead']),
+    diskWrite: _d(j['diskWrite']),
+    load1: _d(j['load1']),
+    load5: _d(j['load5']),
+    load15: _d(j['load15']),
   );
 }
 
@@ -125,6 +150,8 @@ class ContainerInfo {
     required this.status,
     required this.statusText,
     required this.ports,
+    this.ip = '',
+    this.projectName = '',
   });
 
   final String id;
@@ -139,7 +166,14 @@ class ContainerInfo {
   final String statusText;
   final List<PortInfo> ports;
 
+  /// 容器在 Docker 网络里的地址。
+  final String ip;
+
+  /// 容器所属的项目名，不属于 HostBox 项目时为空。
+  final String projectName;
+
   bool get running => state == 'running';
+  bool get paused => state == 'paused';
 
   factory ContainerInfo.fromJson(Map<String, dynamic> j) => ContainerInfo(
     id: _s(j['id']),
@@ -148,6 +182,8 @@ class ContainerInfo {
     state: _s(j['state']),
     status: _s(j['status']),
     statusText: _s(j['statusText']),
+    ip: _s(j['ip']),
+    projectName: _s(j['projectName']),
     ports: (j['ports'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => PortInfo.fromJson(Map<String, dynamic>.from(e)))
@@ -536,21 +572,89 @@ class ProjectDetail {
 }
 
 class SeriesPoint {
-  const SeriesPoint({required this.t, required this.cpu, required this.mem});
+  const SeriesPoint({
+    required this.t,
+    required this.cpu,
+    required this.mem,
+    this.disk = 0,
+    this.netRx = 0,
+    this.netTx = 0,
+    this.diskRead = 0,
+    this.diskWrite = 0,
+    this.load1 = 0,
+    this.load5 = 0,
+    this.load15 = 0,
+  });
 
   final int t;
   final double cpu;
   final double mem;
+  final double disk;
 
-  factory SeriesPoint.fromJson(Map<String, dynamic> j) =>
-      SeriesPoint(t: _i(j['t']), cpu: _d(j['cpu']), mem: _d(j['mem']));
+  /// 网络与磁盘 IO 速率（字节/秒）。
+  final double netRx;
+  final double netTx;
+  final double diskRead;
+  final double diskWrite;
+  final double load1;
+  final double load5;
+  final double load15;
+
+  factory SeriesPoint.fromJson(Map<String, dynamic> j) => SeriesPoint(
+    t: _i(j['t']),
+    cpu: _d(j['cpu']),
+    mem: _d(j['mem']),
+    disk: _d(j['disk']),
+    netRx: _d(j['netRx']),
+    netTx: _d(j['netTx']),
+    diskRead: _d(j['diskRead']),
+    diskWrite: _d(j['diskWrite']),
+    load1: _d(j['load1']),
+    load5: _d(j['load5']),
+    load15: _d(j['load15']),
+  );
+}
+
+/// 容器列表的实时占用，来自 `/containers/stats`。
+class ContainerStat {
+  const ContainerStat({
+    required this.id,
+    required this.cpu,
+    required this.mem,
+    required this.memLimit,
+    required this.netRx,
+    required this.netTx,
+  });
+
+  final String id;
+  final double cpu;
+  final int mem;
+  final int memLimit;
+  final double netRx;
+  final double netTx;
+
+  factory ContainerStat.fromJson(Map<String, dynamic> j) => ContainerStat(
+    id: _s(j['id']),
+    cpu: _d(j['cpu']),
+    mem: _i(j['mem']),
+    memLimit: _i(j['memLimit']),
+    netRx: _d(j['netRx']),
+    netTx: _d(j['netTx']),
+  );
 }
 
 class MonitorSeries {
-  const MonitorSeries({required this.host, required this.containers});
+  const MonitorSeries({
+    required this.host,
+    required this.containers,
+    this.step = 5,
+  });
 
   final List<SeriesPoint> host;
   final Map<String, List<SeriesPoint>> containers;
+
+  /// 相邻两点的间隔（秒）：1 小时是 5 秒，24 小时是 1 分钟，7 天是 15 分钟。
+  final int step;
 
   factory MonitorSeries.fromJson(Map<String, dynamic> j) {
     final containers = <String, List<SeriesPoint>>{};
@@ -562,6 +666,7 @@ class MonitorSeries {
           .toList();
     });
     return MonitorSeries(
+      step: _i(j['step']) > 0 ? _i(j['step']) : 5,
       host: (j['host'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => SeriesPoint.fromJson(Map<String, dynamic>.from(e)))

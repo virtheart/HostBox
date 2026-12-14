@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
@@ -17,6 +18,7 @@ class ContainersPage extends ConsumerStatefulWidget {
 
 class _ContainersPageState extends ConsumerState<ContainersPage> {
   List<ContainerInfo> _items = [];
+  Map<String, ContainerStat> _stats = const {};
   bool _loading = true;
   bool _all = true;
   bool _inFlight = false;
@@ -42,10 +44,17 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
     try {
       final api = ref.read(apiProvider);
       if (api == null) return;
-      final items = await api.containers(all: _all);
+      // 列表和实时占用并发拉，两个请求都失败才算失败。
+      final results = await Future.wait<Object?>([
+        api.containers(all: _all),
+        api
+            .containerStats(all: _all)
+            .catchError((_) => <String, ContainerStat>{}),
+      ]);
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _items = results[0]! as List<ContainerInfo>;
+        _stats = results[1]! as Map<String, ContainerStat>;
         _error = null;
       });
     } catch (e) {
@@ -143,6 +152,7 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
             for (var i = 0; i < _items.length; i++) ...[
               _ContainerCard(
                 item: _items[i],
+                stat: _stats[_items[i].id],
                 busy: _busyId == _items[i].id,
                 onAction: (action) => _action(_items[i], action),
                 onTap: () => _openDetail(_items[i]),
@@ -158,12 +168,16 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
 class _ContainerCard extends StatelessWidget {
   const _ContainerCard({
     required this.item,
+    required this.stat,
     required this.busy,
     required this.onAction,
     required this.onTap,
   });
 
   final ContainerInfo item;
+
+  /// 实时占用，后端暂时拿不到时为 null。
+  final ContainerStat? stat;
   final bool busy;
   final VoidCallback onTap;
   final ValueChanged<String> onAction;
@@ -234,6 +248,20 @@ class _ContainerCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
             ),
+            if (stat != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'CPU ${formatPercent(stat!.cpu)} · 内存 ${formatBytes(stat!.mem)} · ↑ ${formatRate(stat!.netTx)} ↓ ${formatRate(stat!.netRx)}',
+                style: const TextStyle(fontSize: 10, color: AppColors.inkMuted),
+              ),
+            ],
+            if (item.ip.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(
+                item.ip,
+                style: const TextStyle(fontSize: 10, color: AppColors.inkFaint),
+              ),
+            ],
             if (item.ports.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(

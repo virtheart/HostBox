@@ -14,6 +14,8 @@ class HomeSnapshot {
     required this.cpu,
     required this.memory,
     required this.storage,
+    required this.netRx,
+    required this.netTx,
     required this.actions,
     required this.cloudApps,
     required this.activities,
@@ -33,6 +35,10 @@ class HomeSnapshot {
   final double cpu;
   final double memory;
   final double storage;
+
+  /// 当前的网络下行 / 上行速率，字节/秒。
+  final double netRx;
+  final double netTx;
 
   final List<QuickAction> actions;
   final List<CloudApp> cloudApps;
@@ -94,6 +100,8 @@ const demoHome = HomeSnapshot(
   cpu: 0.38,
   memory: 0.62,
   storage: 0.45,
+  netRx: 0,
+  netTx: 0,
   actions: [
     QuickAction(label: '部署应用', icon: AppAssets.actionDeploy),
     QuickAction(label: '新建项目', icon: AppAssets.actionProject),

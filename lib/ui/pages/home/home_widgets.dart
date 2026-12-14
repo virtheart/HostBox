@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format.dart';
 import '../../theme/app_assets.dart';
 import '../../theme/app_colors.dart';
 import 'home_data.dart';
@@ -150,11 +151,71 @@ class ClusterCard extends StatelessWidget {
                     _Gauge(value: snapshot.storage, label: '存储'),
                   ],
                 ),
+                const SizedBox(height: 10),
+                // 网络吞吐：上下行分开写，和监控页的口径一致。
+                Row(
+                  children: [
+                    Expanded(
+                      child: _NetStat(
+                        icon: AppIcons.arrowUp,
+                        color: AppColors.accent,
+                        label: '上行',
+                        value: snapshot.netTx,
+                      ),
+                    ),
+                    Expanded(
+                      child: _NetStat(
+                        icon: AppIcons.arrowDown,
+                        color: AppColors.infoInk,
+                        label: '下行',
+                        value: snapshot.netRx,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 网络单项：箭头 + 速率 + 标签，底色比资源环更淡，作为补充信息。
+class _NetStat extends StatelessWidget {
+  const _NetStat({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+  });
+
+  final AppIconData icon;
+  final Color color;
+  final String label;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        AppIcon(icon, size: 11, color: color),
+        const SizedBox(width: 4),
+        Text(
+          formatRate(value),
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 9.5, color: AppColors.inkFaint),
+        ),
+      ],
     );
   }
 }
