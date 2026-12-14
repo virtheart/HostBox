@@ -146,6 +146,7 @@ class ClusterCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
+                    _Gauge(value: snapshot.load, label: '负载'),
                     _Gauge(value: snapshot.cpu, label: 'CPU'),
                     _Gauge(value: snapshot.memory, label: '内存'),
                     _Gauge(value: snapshot.storage, label: '存储'),
@@ -332,6 +333,7 @@ class _GaugePainter extends CustomPainter {
         ..color = AppColors.gaugeTrack,
     );
 
+    // 负载可能超过 100%（排队中），环画满即可，数字仍照实显示。
     final sweep = math.pi * 2 * progress.clamp(0.0, 1.0);
     if (sweep < 0.01) return;
 

@@ -299,6 +299,13 @@ class _HomePageState extends ConsumerState<HomePage> {
       );
   }
 
+  /// 1 分钟负载换算成「占几核」的比例：负载 2.0 在 4 核机上就是 50%。
+  double _loadRatio(Overview? overview) {
+    final cores = overview?.server.cpuCores ?? 0;
+    if (cores <= 0) return 0;
+    return (overview?.usage.load1 ?? 0) / cores;
+  }
+
   HomeSnapshot _snapshot(
     Overview? overview,
     List<ProjectSummary> projects,
@@ -343,6 +350,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       projectCount: counts?.projects ?? 0,
       containerCount: counts?.running ?? 0,
       domainCount: counts?.domains ?? 0,
+      load: _loadRatio(overview),
       cpu: usage?.cpu ?? 0,
       memory: usage?.mem ?? 0,
       storage: usage?.disk ?? 0,

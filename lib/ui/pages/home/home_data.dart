@@ -11,6 +11,7 @@ class HomeSnapshot {
     required this.projectCount,
     required this.containerCount,
     required this.domainCount,
+    required this.load,
     required this.cpu,
     required this.memory,
     required this.storage,
@@ -30,6 +31,9 @@ class HomeSnapshot {
   final int projectCount;
   final int containerCount;
   final int domainCount;
+
+  /// 1 分钟负载 / CPU 核数，1.0 表示刚好跑满，超过 1 就是排队。
+  final double load;
 
   /// 0..1，环图按这个比例画。
   final double cpu;
@@ -97,6 +101,7 @@ const demoHome = HomeSnapshot(
   projectCount: 8,
   containerCount: 36,
   domainCount: 12,
+  load: 0.12,
   cpu: 0.38,
   memory: 0.62,
   storage: 0.45,
