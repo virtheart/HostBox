@@ -1149,3 +1149,81 @@ class AlertLive {
     lastFired: _i(j['lastFired']),
   );
 }
+
+/// 项目目录里的一个条目（目录或文件）。
+class ProjectFile {
+  const ProjectFile({
+    required this.name,
+    required this.isDir,
+    required this.size,
+    this.modTime,
+  });
+
+  final String name;
+  final bool isDir;
+  final int size;
+  final DateTime? modTime;
+
+  factory ProjectFile.fromJson(Map<String, dynamic> j) => ProjectFile(
+    name: '${j['name']}',
+    isDir: j['isDir'] == true,
+    size: (j['size'] as num?)?.toInt() ?? 0,
+    modTime: DateTime.tryParse('${j['modTime']}')?.toLocal(),
+  );
+}
+
+/// 一条操作记录：谁在什么时候做了什么。
+class AuditEntry {
+  const AuditEntry({
+    required this.id,
+    required this.actor,
+    required this.action,
+    required this.target,
+    required this.detail,
+    this.createdAt,
+  });
+
+  final int id;
+  final String actor;
+  final String action;
+  final String target;
+  final String detail;
+  final DateTime? createdAt;
+
+  factory AuditEntry.fromJson(Map<String, dynamic> j) => AuditEntry(
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    actor: '${j['actor'] ?? ''}',
+    action: '${j['action'] ?? ''}',
+    target: '${j['target'] ?? ''}',
+    detail: '${j['detail'] ?? ''}',
+    createdAt: DateTime.tryParse('${j['createdAt']}')?.toLocal(),
+  );
+}
+
+/// 「检查更新」的结果：没配更新源时 configured 为 false。
+class UpdateInfo {
+  const UpdateInfo({
+    required this.configured,
+    required this.current,
+    required this.latest,
+    required this.notes,
+    required this.url,
+    required this.available,
+  });
+
+  final bool configured;
+  final String current;
+  final String latest;
+  final String notes;
+  final String url;
+  final bool available;
+
+  factory UpdateInfo.fromJson(Map<String, dynamic> j) => UpdateInfo(
+    configured: j['configured'] == true,
+    current: '${j['current'] ?? ''}',
+    latest: '${j['latest'] ?? ''}',
+    notes: '${j['notes'] ?? ''}',
+    url: '${j['url'] ?? ''}',
+    available: j['available'] == true,
+  );
+}

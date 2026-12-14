@@ -178,6 +178,59 @@ class HostboxApi {
     return (data['lines'] as List? ?? const []).map((e) => '$e').toList();
   }
 
+  /// 检查更新：后端去拉更新源比对版本，没配更新源时 configured=false。
+  Future<UpdateInfo> updateInfo() async => UpdateInfo.fromJson(
+    Map<String, dynamic>.from(await _send('GET', '/system/update') as Map),
+  );
+
+  /// 保存更新源；传空字符串表示关闭自动检查。
+  Future<void> setUpdateSource(String manifest) =>
+      _send('PUT', '/system/update', body: {'manifest': manifest});
+
+  /// 重启面板服务，几秒后面板重新可用。
+  Future<void> restartPanel() =>
+      _send('POST', '/system/restart', body: const <String, dynamic>{});
+
+  /// 操作记录，最新的在前。
+  Future<List<AuditEntry>> audit({int limit = 200}) async {
+    final data = await _send('GET', '/audit?limit=$limit') as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AuditEntry.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// 项目目录下的一层条目；path 为空表示项目根目录。
+  Future<List<ProjectFile>> projectFiles(int id, String path) async {
+    final data =
+        await _send(
+              'GET',
+              '/projects/$id/files?path=${Uri.encodeQueryComponent(path)}',
+            )
+            as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => ProjectFile.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// 读一个文本文件；后端限制在项目目录内、单文件 2MB。
+  Future<String> readProjectFile(int id, String path) async {
+    final data =
+        await _send(
+              'GET',
+              '/projects/$id/files/read?path=${Uri.encodeQueryComponent(path)}',
+            )
+            as Map;
+    return '${data['content'] ?? ''}';
+  }
+
+  Future<void> writeProjectFile(int id, String path, String content) => _send(
+    'PUT',
+    '/projects/$id/files/write',
+    body: {'path': path, 'content': content},
+  );
+
   Future<List<ContainerInfo>> containers({bool all = true}) async {
     final data =
         await _send('GET', '/containers?all=${all ? '1' : '0'}') as Map;

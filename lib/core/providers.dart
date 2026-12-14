@@ -12,8 +12,34 @@ final serverStoreProvider = Provider<ServerStore>((ref) => ServerStore());
 class Servers extends AsyncNotifier<List<ServerConfig>> {
   ServerStore get _store => ref.read(serverStoreProvider);
 
+  /// 调试便利：iOS 模拟器每次重装都要手填地址和 Key。
+  /// 用 `--dart-define=HB_SEED_ADDRESS=... --dart-define=HB_SEED_KEY=...`
+  /// 预置一台；release 构建不带这两个宏，就完全不会有影响。
+  static const _seedAddress = String.fromEnvironment('HB_SEED_ADDRESS');
+  static const _seedKey = String.fromEnvironment('HB_SEED_KEY');
+
   @override
-  Future<List<ServerConfig>> build() => _store.load();
+  Future<List<ServerConfig>> build() async {
+    final saved = await _store.load();
+    if (saved.isNotEmpty || _seedAddress.isEmpty || _seedKey.isEmpty) {
+      return saved;
+    }
+    var name = _seedAddress;
+    try {
+      name = (await HostboxApi(_seedAddress, _seedKey).systemInfo()).name;
+    } catch (_) {
+      // 连不上就把地址当名字，进页面后用户可以自己改
+    }
+    final seed = ServerConfig(
+      id: ServerConfig.newId(),
+      name: name,
+      address: _seedAddress,
+      apiKey: _seedKey,
+    );
+    await _store.save([seed]);
+    await _store.setActive(seed.id);
+    return [seed];
+  }
 
   /// 先用填写的地址和 Key 读一次系统信息，连不上就不保存。
   Future<void> add({

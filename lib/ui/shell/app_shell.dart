@@ -4,11 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter/foundation.dart';
+
 import '../../core/providers.dart';
 import '../../core/realtime.dart';
 import '../navigation/app_tab.dart';
 import '../navigation/tab_scope.dart';
 import '../pages/servers_page.dart';
+import '../pages/settings_page.dart';
+import '../pages/system_page.dart';
+import '../pages/project_files_page.dart';
 import '../pages/assistant_page.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_bottom_bar.dart';
@@ -33,6 +38,47 @@ class _AppShellState extends ConsumerState<AppShell>
   AppTab _current = AppTab.home;
   Timer? _heartbeatTimer;
   DateTime? _lastBack;
+
+  /// 调试直达：iOS 模拟器没法脚本点击，用
+  /// `--dart-define=HB_START_PAGE=settings|system|audit` 直接打开某一页截图。
+  /// 只在 debug 构建生效，release 里是空字符串，什么都不做。
+  static const _startPage = String.fromEnvironment('HB_START_PAGE');
+  bool _jumped = false;
+
+  Future<void> _jumpIfAsked() async {
+    if (_jumped || !kDebugMode || _startPage.isEmpty) return;
+    _jumped = true;
+    if (_startPage == 'files') {
+      final api = ref.read(apiProvider);
+      if (api == null) return;
+      try {
+        final list = await api.projects();
+        if (list.isEmpty || !mounted) return;
+        final p = list.first;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ProjectFilesPage(
+              projectId: p.id,
+              projectName: p.name,
+              projectTitle: p.title,
+            ),
+          ),
+        );
+      } catch (_) {
+        // 调试入口失败不影响正常使用
+      }
+      return;
+    }
+    final Widget? page = switch (_startPage) {
+      'settings' => const SettingsPage(),
+      'system' => const SystemPage(),
+      'audit' => const AuditPage(),
+      _ => null,
+    };
+    if (page == null) return;
+    final target = page;
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));
+  }
 
   @override
   void initState() {
@@ -97,6 +143,9 @@ class _AppShellState extends ConsumerState<AppShell>
       }
     });
     final servers = ref.watch(serversProvider);
+    if (servers.valueOrNull?.isNotEmpty ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _jumpIfAsked());
+    }
     return servers.when(
       loading: () => const Scaffold(
         backgroundColor: Colors.transparent,

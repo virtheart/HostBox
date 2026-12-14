@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/skeletons.dart';
+import 'system_page.dart';
 
 /// 设置页：把网页端设置里的东西搬到手机上，按「告警 → 通知 → Docker」排，
 /// 每一项点开都是从底部升起的抽屉，改完直接保存，不在这里堆长表单。
@@ -24,6 +25,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Map<String, AlertLive> _live = const {};
   DockerConf? _docker;
   EmailConf? _email;
+  ServerInfo? _info;
   bool _hasPassword = false;
   bool _loading = true;
   String? _error;
@@ -44,6 +46,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         api.alerts(),
         api.dockerConfig(),
         api.emailConfig(),
+        api.systemInfo(),
       ]);
       if (!mounted) return;
       final alerts =
@@ -53,6 +56,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _alerts = alerts.conf;
         _live = alerts.live;
         _docker = results[1] as DockerConf;
+        _info = results[3] as ServerInfo;
         _email = email.conf;
         _hasPassword = email.hasPassword;
         _loading = false;
@@ -78,6 +82,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
         ),
       );
+  }
+
+  void _openSystem() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SystemPage()));
+  }
+
+  void _openAudit() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AuditPage()));
   }
 
   Future<void> _openAlerts() async {
@@ -186,6 +200,30 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                     ],
                   ),
+                const SizedBox(height: 12),
+                _SettingsGroup(
+                  title: '系统',
+                  children: [
+                    _SettingRow(
+                      icon: AppIcons.server,
+                      label: '版本与更新',
+                      value: _info == null
+                          ? '正在读取…'
+                          : 'v${_info!.version} · ${_info!.dockerOk ? 'Docker 正常' : 'Docker 不可用'}',
+                      tone: _info == null
+                          ? _Tone.faint
+                          : (_info!.dockerOk ? _Tone.ok : _Tone.warn),
+                      onTap: _openSystem,
+                    ),
+                    _SettingRow(
+                      icon: AppIcons.history,
+                      label: '操作记录',
+                      value: '部署、改配置、删除都留痕',
+                      tone: _Tone.faint,
+                      onTap: _openAudit,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 _SettingsGroup(
                   title: '账号',

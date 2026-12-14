@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
 import '../widgets/skeletons.dart';
 import '../theme/app_icons.dart';
+import 'project_files_page.dart';
 
 /// 项目画布：节点可拖动、画布可缩放平移，右上角部署、停止、保存。
 ///
@@ -270,24 +271,32 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
             ),
           ),
           IconButton(
+            tooltip: '项目文件',
+            onPressed: _openFiles,
+            icon: const AppIcon(
+              AppIcons.folder,
+              color: AppColors.ink,
+              size: 21,
+            ),
+          ),
+          IconButton(
             tooltip: '服务列表',
             onPressed: _detail == null ? null : _showServices,
             icon: const AppIcon(AppIcons.list, color: AppColors.ink, size: 21),
           ),
-          IconButton(
-            tooltip: '保存画布',
-            onPressed: !_dirty || _saving ? null : _save,
-            icon: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : AppIcon(
-                    AppIcons.save,
-                    color: _dirty ? AppColors.accent : AppColors.inkFaint,
-                  ),
-          ),
+          // 画布没改动时不占位置：手机上这一行图标本来就很挤。
+          if (_saving || _dirty)
+            IconButton(
+              tooltip: '保存画布',
+              onPressed: !_dirty || _saving ? null : _save,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const AppIcon(AppIcons.save, color: AppColors.accent),
+            ),
           IconButton(
             tooltip: '停止项目',
             onPressed: _busy
@@ -493,7 +502,9 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
             if (service != null)
               _kv(
                 '状态',
-                service.statusText.isNotEmpty ? service.statusText : (service.status.isEmpty ? service.state : service.status),
+                service.statusText.isNotEmpty
+                    ? service.statusText
+                    : (service.status.isEmpty ? service.state : service.status),
               ),
             const SizedBox(height: 14),
             if (service != null)
@@ -515,6 +526,19 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _openFiles() {
+    final d = _detail;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProjectFilesPage(
+          projectId: widget.id,
+          projectName: d?.name ?? widget.title,
+          projectTitle: widget.title,
         ),
       ),
     );

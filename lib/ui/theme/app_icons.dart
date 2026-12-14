@@ -23,6 +23,7 @@ abstract final class AppIcons {
 
   static const home = HugeIcons.strokeRoundedHome01;
   static const folder = HugeIcons.strokeRoundedFolder01;
+  static const file = HugeIcons.strokeRoundedFile01;
   static const container = HugeIcons.strokeRoundedBox;
   static const monitor = HugeIcons.strokeRoundedActivity05;
   static const monitorActive = HugeIcons.strokeRoundedPulse01;
