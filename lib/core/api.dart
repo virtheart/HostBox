@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
 
@@ -60,6 +61,8 @@ class HostboxApi {
             options.headers['Authorization'] = 'Bearer $token';
           }
           options.headers['Accept'] = 'application/json';
+          // 「登录设备」列表靠它认出是手机 App，而不是某个浏览器。
+          options.headers['User-Agent'] = _userAgent;
           handler.next(options);
         },
       ),
@@ -67,6 +70,21 @@ class HostboxApi {
   }
 
   final String base;
+
+  static final String _userAgent = 'HostBox/0.1.0 (${_osName()})';
+
+  static String _osName() {
+    switch (Platform.operatingSystem) {
+      case 'ios':
+        return 'iOS';
+      case 'android':
+        return 'Android';
+      case 'macos':
+        return 'macOS';
+      default:
+        return Platform.operatingSystem;
+    }
+  }
 
   /// 会话令牌；登录前是空串，那时只会调 /auth/login。
   final String token;
@@ -657,6 +675,23 @@ class HostboxApi {
       'newPassword': newPassword,
     });
   }
+
+  /// 账号正在哪些设备上登录着。
+  Future<List<DeviceSession>> sessions() async {
+    final data = await _send('GET', '/settings/sessions') as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => DeviceSession.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// 让某一台设备退出登录（当前设备除外，那个用退出登录）。
+  Future<void> revokeSession(String id) =>
+      _send('DELETE', '/settings/sessions/${Uri.encodeComponent(id)}');
+
+  /// 一次退掉除当前设备以外的所有会话。
+  Future<void> revokeOtherSessions() =>
+      _send('POST', '/settings/sessions/revoke-others');
 
   /// 团队成员：owner 是内置管理员，items 是子账号。
   Future<({List<MemberInfo> items, String owner, bool canWrite})>

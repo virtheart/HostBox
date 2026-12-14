@@ -148,11 +148,15 @@ class SkeletonRows extends StatelessWidget {
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          SkBox(width: 132, height: 12),
-                          SizedBox(height: 8),
-                          SkBox(width: 208, height: 10),
+                        children: [
+                          const SkBox(width: 132, height: 12),
+                          // 行高不够时只留一行，避免骨架把小尺寸行撑破
+                          if (height - 26 >= 34) ...[
+                            const SizedBox(height: 8),
+                            const SkBox(width: 208, height: 10),
+                          ],
                         ],
                       ),
                     ),

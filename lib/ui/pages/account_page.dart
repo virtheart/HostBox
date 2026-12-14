@@ -32,10 +32,16 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   bool _loading = true;
   String? _error;
 
+  List<DeviceSession> _devices = const [];
+  bool _devicesLoading = true;
+  String? _devicesError;
+  String? _dropping;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadDevices();
   }
 
   @override
@@ -65,6 +71,119 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   }
 
   void _toast(String msg) => AppToast.show(context, msg);
+
+  /// 「登录设备」跟成员是两件事，各自失败各自重试，不要互相拖累。
+  Future<void> _loadDevices() async {
+    final api = ref.read(apiProvider);
+    if (api == null) return;
+    try {
+      final list = await api.sessions();
+      if (!mounted) return;
+      setState(() {
+        _devices = list;
+        _devicesError = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _devicesError = '$e');
+    } finally {
+      if (mounted) setState(() => _devicesLoading = false);
+    }
+  }
+
+  Future<bool> _confirmDrop(String title, String note) async {
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              note,
+              style: const TextStyle(
+                fontSize: 11.5,
+                height: 1.6,
+                color: AppColors.inkMuted,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _Button(
+                    label: '取消',
+                    onTap: () => Navigator.of(ctx).pop(false),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _Button(
+                    label: '退出登录',
+                    accent: true,
+                    onTap: () => Navigator.of(ctx).pop(true),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    return ok ?? false;
+  }
+
+  Future<void> _dropDevice(DeviceSession d) async {
+    if (!await _confirmDrop(
+      '让「${d.device}」退出登录？',
+      '那台设备上的登录会立刻失效，需要重新输入账号密码才能再进来。',
+    )) {
+      return;
+    }
+    setState(() => _dropping = d.id);
+    try {
+      await ref.read(apiProvider)?.revokeSession(d.id);
+      if (!mounted) return;
+      _toast('已让「${d.device}」退出登录');
+      await _loadDevices();
+    } catch (e) {
+      if (mounted) _toast('$e');
+    } finally {
+      if (mounted) setState(() => _dropping = null);
+    }
+  }
+
+  Future<void> _dropOthers() async {
+    final others = _devices.where((d) => !d.current).length;
+    if (!await _confirmDrop(
+      '退出其他 $others 台设备？',
+      '只保留当前这台，其他设备都要重新登录。',
+    )) {
+      return;
+    }
+    try {
+      await ref.read(apiProvider)?.revokeOtherSessions();
+      if (!mounted) return;
+      _toast('其他设备已全部退出');
+      await _loadDevices();
+    } catch (e) {
+      if (mounted) _toast('$e');
+    }
+  }
 
   Future<void> _savePassword() async {
     final old = _old.text;
@@ -264,6 +383,37 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     busy: _savingPwd,
                     onTap: _savingPwd ? null : _savePassword,
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _Card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _CardTitle(
+                    icon: AppIcons.devices,
+                    title: '登录设备',
+                    hint: _devicesLoading || _devicesError != null
+                        ? '账号正登录在哪台设备上。用着的会话会自动续期，闲置 30 天才过期。'
+                        : '${_devices.length} 台设备在用，用着的会自动续期，闲置 30 天才过期。',
+                  ),
+                  if (_devicesLoading)
+                    const SkeletonRows(count: 2, height: 44, icon: false)
+                  else if (_devicesError != null)
+                    StateHint(message: _devicesError!, onRetry: _loadDevices)
+                  else ...[
+                    for (final d in _devices)
+                      _DeviceRow(
+                        device: d,
+                        busy: _dropping == d.id,
+                        onDrop: () => _dropDevice(d),
+                      ),
+                    if (_devices.where((d) => !d.current).isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _Button(label: '退出其他设备', onTap: _dropOthers),
+                    ],
+                  ],
                 ],
               ),
             ),
@@ -636,6 +786,114 @@ class _MemberRow extends StatelessWidget {
             const SizedBox(width: 6),
             _MiniAction(label: '删除', danger: true, onTap: onDelete),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 「登录设备」里的一行：哪台设备、IP、最近什么时候用过。
+class _DeviceRow extends StatelessWidget {
+  const _DeviceRow({
+    required this.device,
+    required this.busy,
+    required this.onDrop,
+  });
+
+  final DeviceSession device;
+  final bool busy;
+  final VoidCallback onDrop;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = [
+      if (device.ip.isNotEmpty) device.ip,
+      '最近使用 ${relativeTime(device.lastSeen?.toIso8601String())}',
+    ].join(' · ');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: AppColors.canvas,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: device.current ? AppColors.accentSoft : AppColors.glassSoft,
+              shape: BoxShape.circle,
+            ),
+            child: AppIcon(
+              AppIcons.devices,
+              size: 15,
+              color: device.current ? AppColors.accent : AppColors.inkMuted,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        device.device,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    if (device.current) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentSoft,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          '当前设备',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.inkFaint,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!device.current)
+            _MiniAction(
+              label: busy ? '退出中…' : '退出',
+              danger: true,
+              onTap: busy ? null : onDrop,
+            ),
         ],
       ),
     );

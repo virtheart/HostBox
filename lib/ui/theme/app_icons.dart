@@ -37,6 +37,7 @@ abstract final class AppIcons {
   static const wifiOff = HugeIcons.strokeRoundedWifiOff01;
   static const keyOff = HugeIcons.strokeRoundedLockKey;
   static const users = HugeIcons.strokeRoundedUserMultiple;
+  static const devices = HugeIcons.strokeRoundedComputer;
   static const edit = HugeIcons.strokeRoundedPencilEdit01;
   static const eye = HugeIcons.strokeRoundedView;
   static const eyeOff = HugeIcons.strokeRoundedViewOff;

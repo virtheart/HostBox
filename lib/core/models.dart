@@ -467,6 +467,41 @@ class MemberInfo {
   );
 }
 
+/// 一条登录会话：账号正登录在哪台设备上。
+class DeviceSession {
+  const DeviceSession({
+    required this.id,
+    required this.device,
+    required this.ip,
+    required this.current,
+    this.createdAt,
+    this.lastSeen,
+    this.expiresAt,
+  });
+
+  final String id;
+
+  /// 后端按 User-Agent 翻好的名字，例如「HostBox App · iOS」「Chrome · macOS」。
+  final String device;
+  final String ip;
+
+  /// 是不是当前这台设备（是的话不能在列表里踢掉自己）。
+  final bool current;
+  final DateTime? createdAt;
+  final DateTime? lastSeen;
+  final DateTime? expiresAt;
+
+  factory DeviceSession.fromJson(Map<String, dynamic> j) => DeviceSession(
+    id: _s(j['id']),
+    device: _s(j['device']),
+    ip: _s(j['ip']),
+    current: j['current'] == true,
+    createdAt: _maybeTime(j['createdAt']),
+    lastSeen: _maybeTime(j['lastSeen']),
+    expiresAt: _maybeTime(j['expiresAt']),
+  );
+}
+
 class NotificationCount {
   const NotificationCount({this.total = 0, this.unread = 0});
 
