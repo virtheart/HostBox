@@ -64,6 +64,8 @@ abstract final class AppIcons {
   static const chat = HugeIcons.strokeRoundedBubbleChat;
   static const chatAdd = HugeIcons.strokeRoundedChatAdd01;
   static const refresh = HugeIcons.strokeRoundedRefresh;
+  static const layers = HugeIcons.strokeRoundedLayers01;
+  static const download = HugeIcons.strokeRoundedDownload01;
   static const stop = HugeIcons.strokeRoundedStop;
   static const stopCircle = HugeIcons.strokeRoundedStopCircle;
 

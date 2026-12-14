@@ -621,6 +621,40 @@ class SeriesPoint {
 }
 
 /// 容器列表的实时占用，来自 `/containers/stats`。
+/// 镜像列表的一项。悬空镜像没有 tag，是重新构建后留下的旧层。
+class DockerImage {
+  const DockerImage({
+    required this.id,
+    required this.tags,
+    required this.created,
+    required this.size,
+    required this.dangling,
+    required this.inUse,
+  });
+
+  final String id;
+  final List<String> tags;
+  final int created;
+  final int size;
+  final bool dangling;
+  final bool inUse;
+
+  /// 界面上显示的主标题：有 tag 用 tag，悬空镜像给一句话。
+  String get title => tags.isEmpty ? '悬空镜像' : tags.first;
+
+  factory DockerImage.fromJson(Map<String, dynamic> j) => DockerImage(
+    id: _s(j['id']),
+    tags: (j['tags'] as List? ?? const [])
+        .map((e) => '$e')
+        .where((e) => e.isNotEmpty)
+        .toList(),
+    created: _i(j['created']),
+    size: _i(j['size']),
+    dangling: j['dangling'] == true,
+    inUse: j['inUse'] == true,
+  );
+}
+
 class ContainerStat {
   const ContainerStat({
     required this.id,

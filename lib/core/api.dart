@@ -59,13 +59,18 @@ class HostboxApi {
     return a.replaceFirst(RegExp(r'/+$'), '');
   }
 
-  Future<dynamic> _send(String method, String path, {Object? body}) async {
+  Future<dynamic> _send(
+    String method,
+    String path, {
+    Object? body,
+    Duration? receiveTimeout,
+  }) async {
     Response<dynamic> res;
     try {
       res = await _dio.request<dynamic>(
         path,
         data: body,
-        options: Options(method: method),
+        options: Options(method: method, receiveTimeout: receiveTimeout),
       );
     } on DioException catch (e) {
       throw _translate(e);
@@ -196,6 +201,34 @@ class HostboxApi {
 
   Future<void> containerAction(String id, String action) async {
     await _send('POST', '/containers/$id/$action');
+  }
+
+  Future<List<DockerImage>> images() async {
+    final data = await _send('GET', '/images') as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => DockerImage.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// 拉取镜像。镜像可能有几百 MB，单独放宽接收超时，别让 20 秒把它掐断。
+  Future<void> pullImage(String ref) async {
+    await _send(
+      'POST',
+      '/images/pull',
+      body: {'ref': ref},
+      receiveTimeout: const Duration(minutes: 10),
+    );
+  }
+
+  Future<void> removeImage(String id) async {
+    await _send('DELETE', '/images/$id');
+  }
+
+  /// 清理悬空镜像，返回释放的字节数。
+  Future<int> pruneImages() async {
+    final data = await _send('POST', '/images/prune') as Map;
+    return (data['reclaimed'] as num?)?.toInt() ?? 0;
   }
 
   /// 容器详情：配置、实时占用和最近日志。

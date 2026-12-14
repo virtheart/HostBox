@@ -11,6 +11,7 @@ import '../widgets/container_sheet.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/segmented_pills.dart';
 import '../widgets/skeletons.dart';
+import 'images_page.dart';
 
 /// 容器：三层信息（身份状态 / 实时占用 / 网络与生命周期），操作按风险分级。
 class ContainersPage extends ConsumerStatefulWidget {
@@ -260,6 +261,13 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
       title: '容器',
       subtitle: _all ? '共 ${_items.length} 个，$running 个运行中' : '$running 个运行中',
       actions: [
+        IconButton(
+          tooltip: '镜像',
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const ImagesPage())),
+          icon: const AppIcon(AppIcons.layers, color: AppColors.ink),
+        ),
         SegmentedPills<bool>(
           value: _all,
           options: const [PillOption(true, '全部'), PillOption(false, '运行中')],
@@ -299,9 +307,7 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
   }
 }
 
-const _num = TextStyle(
-  fontFeatures: [FontFeature.tabularFigures()],
-);
+const _num = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
 
 class _ContainerCard extends StatelessWidget {
   const _ContainerCard({
@@ -512,14 +518,13 @@ class _MetricBar extends StatelessWidget {
         children: [
           _cell('CPU', s == null ? '—' : formatPercent(s.cpu)),
           _divider(),
-          _cell(
-            '内存',
-            s == null ? '—' : formatBytes(s.mem),
-          ),
+          _cell('内存', s == null ? '—' : formatBytes(s.mem)),
           _divider(),
           _cell(
             '网络',
-            s == null ? '—' : '↑${formatRate(s.netTx)}  ↓${formatRate(s.netRx)}',
+            s == null
+                ? '—'
+                : '↑${formatRate(s.netTx)}  ↓${formatRate(s.netRx)}',
             flex: 2,
           ),
         ],
@@ -560,11 +565,7 @@ class _MetricBar extends StatelessWidget {
 }
 
 class _MetaRow extends StatelessWidget {
-  const _MetaRow({
-    required this.icon,
-    required this.text,
-    this.mono = false,
-  });
+  const _MetaRow({required this.icon, required this.text, this.mono = false});
 
   final AppIconData icon;
   final String text;
