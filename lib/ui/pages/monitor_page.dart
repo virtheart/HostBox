@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/page_scaffold.dart';
+import '../widgets/segmented_pills.dart';
 import '../widgets/skeletons.dart';
 
 /// 监控：主机 CPU / 内存 / 磁盘 / 网络 / 磁盘 IO / 负载，以及每个容器的占用。
@@ -77,22 +78,16 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
       title: '监控',
       subtitle: _rangeLabel(_range),
       actions: [
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            selectedBackgroundColor: AppColors.accent,
-            selectedForegroundColor: Colors.white,
-          ),
-          segments: const [
-            ButtonSegment(value: '1h', label: Text('1时')),
-            ButtonSegment(value: '3h', label: Text('3时')),
-            ButtonSegment(value: '24h', label: Text('24时')),
-            ButtonSegment(value: '7d', label: Text('7天')),
+        SegmentedPills<String>(
+          value: _range,
+          options: const [
+            PillOption('1h', '1时'),
+            PillOption('3h', '3时'),
+            PillOption('24h', '24时'),
+            PillOption('7d', '7天'),
           ],
-          selected: {_range},
-          onSelectionChanged: (set) {
-            setState(() => _range = set.first);
+          onChanged: (range) {
+            setState(() => _range = range);
             _load();
           },
         ),

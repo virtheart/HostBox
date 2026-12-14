@@ -9,6 +9,7 @@ import '../theme/app_icons.dart';
 import '../widgets/container_logs_sheet.dart';
 import '../widgets/container_sheet.dart';
 import '../widgets/page_scaffold.dart';
+import '../widgets/segmented_pills.dart';
 import '../widgets/skeletons.dart';
 
 /// 容器：三层信息（身份状态 / 实时占用 / 网络与生命周期），操作按风险分级。
@@ -259,8 +260,9 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
       title: '容器',
       subtitle: _all ? '共 ${_items.length} 个，$running 个运行中' : '$running 个运行中',
       actions: [
-        _FilterToggle(
-          all: _all,
+        SegmentedPills<bool>(
+          value: _all,
+          options: const [PillOption(true, '全部'), PillOption(false, '运行中')],
           onChanged: (all) {
             setState(() => _all = all);
             _load();
@@ -295,63 +297,6 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
       ),
     );
   }
-}
-
-/// 顶部「全部 / 运行中」：柔和胶囊，不做黑色描边。
-class _FilterToggle extends StatelessWidget {
-  const _FilterToggle({required this.all, required this.onChanged});
-
-  final bool all;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: AppColors.glassSoft,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x0F000000)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _seg('全部', all, () => onChanged(true)),
-          _seg('运行中', !all, () => onChanged(false)),
-        ],
-      ),
-    );
-  }
-
-  Widget _seg(String label, bool selected, VoidCallback onTap) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: selected ? AppColors.surface : Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: selected
-            ? const [
-                BoxShadow(
-                  color: Color(0x122B241B),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ]
-            : null,
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-          color: selected ? AppColors.ink : AppColors.inkMuted,
-        ),
-      ),
-    ),
-  );
 }
 
 const _num = TextStyle(
