@@ -13,6 +13,7 @@ import '../shell/app_shell.dart';
 import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_refresh.dart';
 import '../widgets/server_offline.dart';
 import 'domains_page.dart';
 import 'notifications_page.dart';
@@ -88,22 +89,20 @@ class HomePage extends ConsumerWidget {
         children: [
           SafeArea(
             bottom: false,
-            child: RefreshIndicator(
+            child: AppRefresh(
               onRefresh: () async {
                 await Future.wait([
                   ref.refresh(overviewProvider.future),
                   ref.refresh(projectsProvider.future),
                 ]);
               },
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  22,
-                  6,
-                  22,
-                  MediaQuery.paddingOf(context).bottom + 96,
-                ),
-                child: Column(
+              padding: EdgeInsets.fromLTRB(
+                22,
+                6,
+                22,
+                MediaQuery.paddingOf(context).bottom + 96,
+              ),
+              child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _HomeHeader(
@@ -173,7 +172,6 @@ class HomePage extends ConsumerWidget {
                   ],
                 ),
               ),
-            ),
           ),
           // 内容滚到状态栏下面时淡出，别和状态栏图标叠在一起。
           Positioned(

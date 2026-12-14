@@ -12,6 +12,7 @@ import '../pages/servers_page.dart';
 import '../pages/assistant_page.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/app_toast.dart';
 import 'pinhole_switcher.dart';
 
 /// 全应用唯一的页面容器：底栏 + 页面栈 + AI 面板入口。
@@ -31,6 +32,7 @@ class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   AppTab _current = AppTab.home;
   Timer? _heartbeatTimer;
+  DateTime? _lastBack;
 
   @override
   void initState() {
@@ -117,22 +119,38 @@ class _AppShellState extends ConsumerState<AppShell>
       ),
       data: (list) {
         if (list.isEmpty) return const ServersPage();
-        return Scaffold(
-          backgroundColor: Colors.transparent,
-          extendBody: true,
-          body: TabScope(
-            select: _select,
-            child: PinholeSwitcher(
-              index: _current.index,
-              children: [for (final tab in AppTab.values) tab.page],
+        // 已经在首页这一层了，返回手势不该一下就把应用退到桌面：
+        // 第一次只提示，2 秒内再返回一次才真正退出。
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            final now = DateTime.now();
+            final last = _lastBack;
+            _lastBack = now;
+            if (last != null && now.difference(last).inMilliseconds < 2000) {
+              SystemNavigator.pop();
+              return;
+            }
+            AppToast.show(context, '再返回一次退出应用');
+          },
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            extendBody: true,
+            body: TabScope(
+              select: _select,
+              child: PinholeSwitcher(
+                index: _current.index,
+                children: [for (final tab in AppTab.values) tab.page],
+              ),
             ),
-          ),
-          bottomNavigationBar: SafeArea(
-            top: false,
-            child: AppBottomBar(
-              current: _current,
-              onSelected: _select,
-              onAi: _openAi,
+            bottomNavigationBar: SafeArea(
+              top: false,
+              child: AppBottomBar(
+                current: _current,
+                onSelected: _select,
+                onAi: _openAi,
+              ),
             ),
           ),
         );

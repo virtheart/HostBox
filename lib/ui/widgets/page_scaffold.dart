@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import 'app_background.dart';
+import 'app_refresh.dart';
 
 /// 四个 Tab 页共用的外壳：统一背景、安全区、大标题和右侧操作。
 class TabPage extends StatelessWidget {
@@ -68,15 +69,13 @@ class TabPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        showBack ? 18 : 22,
-        showBack ? 10 : 18,
-        showBack ? 18 : 22,
-        MediaQuery.paddingOf(context).bottom + 96,
-      ),
-      child: Column(
+    final contentPadding = EdgeInsets.fromLTRB(
+      showBack ? 18 : 22,
+      showBack ? 10 : 18,
+      showBack ? 18 : 22,
+      MediaQuery.paddingOf(context).bottom + 96,
+    );
+    final body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showBack)
@@ -117,15 +116,18 @@ class TabPage extends StatelessWidget {
           const SizedBox(height: 18),
           child,
         ],
-      ),
     );
 
     return AppBackground(
       child: SafeArea(
         bottom: false,
         child: onRefresh == null
-            ? content
-            : RefreshIndicator(onRefresh: onRefresh!, child: content),
+            ? SingleChildScrollView(padding: contentPadding, child: body)
+            : AppRefresh(
+                onRefresh: onRefresh!,
+                padding: contentPadding,
+                child: body,
+              ),
       ),
     );
   }

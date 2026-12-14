@@ -124,9 +124,7 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
               )
             : _items.isEmpty
             ? const StateHint(message: '还没有绑定域名。到项目画布里添加域名节点，就能用 HTTPS 访问应用。')
-            : RefreshIndicator(
-                onRefresh: _load,
-                child: ListView.separated(
+            : ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _items.length,
@@ -140,7 +138,6 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
                     );
                   },
                 ),
-              ),
       ),
     );
   }
