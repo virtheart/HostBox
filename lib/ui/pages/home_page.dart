@@ -26,11 +26,34 @@ import '../theme/app_icons.dart';
 /// 首页：当前服务器概览 + 快捷操作 + 我的应用 + 最近动态。
 ///
 /// 数据来自面板的 `/overview` 和 `/projects`，切换服务器后跟着刷新。
-class HomePage extends ConsumerWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  /// 顶部状态栏遮罩的不透明度：内容没往上滚时是 0，
+  /// 让桃色渐变一直铺到状态栏，和其他页面（项目/容器/监控）保持一致；
+  /// 滚动后才淡入，避免内容贴着状态栏图标。
+  final ValueNotifier<double> _scrim = ValueNotifier<double>(0);
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    final next = (n.metrics.pixels / 48).clamp(0.0, 1.0);
+    if ((next - _scrim.value).abs() > 0.02) _scrim.value = next;
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _scrim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final overviewAsync = ref.watch(overviewProvider);
     final projectsAsync = ref.watch(projectsProvider);
     final active = ref.watch(activeServerProvider);
@@ -98,24 +121,26 @@ class HomePage extends ConsumerWidget {
     }
 
     return AppBackground(
-      child: Stack(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: AppRefresh(
-              onRefresh: () async {
-                await Future.wait([
-                  ref.refresh(overviewProvider.future),
-                  ref.refresh(projectsProvider.future),
-                ]);
-              },
-              padding: EdgeInsets.fromLTRB(
-                22,
-                6,
-                22,
-                MediaQuery.paddingOf(context).bottom + 96,
-              ),
-              child: Column(
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: Stack(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: AppRefresh(
+                onRefresh: () async {
+                  await Future.wait([
+                    ref.refresh(overviewProvider.future),
+                    ref.refresh(projectsProvider.future),
+                  ]);
+                },
+                padding: EdgeInsets.fromLTRB(
+                  22,
+                  6,
+                  22,
+                  MediaQuery.paddingOf(context).bottom + 96,
+                ),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _HomeHeader(
@@ -181,9 +206,17 @@ class HomePage extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SkBox(width: double.infinity, height: 42, radius: 12),
+                            SkBox(
+                              width: double.infinity,
+                              height: 42,
+                              radius: 12,
+                            ),
                             SizedBox(height: 8),
-                            SkBox(width: double.infinity, height: 42, radius: 12),
+                            SkBox(
+                              width: double.infinity,
+                              height: 42,
+                              radius: 12,
+                            ),
                           ],
                         ),
                       )
@@ -200,27 +233,35 @@ class HomePage extends ConsumerWidget {
                   ],
                 ),
               ),
-          ),
-          // 内容滚到状态栏下面时淡出，别和状态栏图标叠在一起。
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Container(
-                height: MediaQuery.paddingOf(context).top + 12,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xF7FBF0E2), Color(0x00FBF0E2)],
-                    stops: [0.55, 1],
+            ),
+            // 内容滚到状态栏下面时才淡入，别和状态栏图标叠在一起；
+            // 停在顶部时这层是透明的，顶部背景和项目页一样直接铺到状态栏。
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _scrim,
+                  builder: (_, opacity, _) => Opacity(
+                    opacity: opacity,
+                    child: Container(
+                      height: MediaQuery.paddingOf(context).top + 12,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xF7FBF0E2), Color(0x00FBF0E2)],
+                          stops: [0.55, 1],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
