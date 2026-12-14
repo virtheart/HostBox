@@ -696,6 +696,8 @@ class AiCallBlock extends AiBlock {
 }
 
 String _contentText(dynamic content) {
+  // 用户消息的 content 是纯字符串；模型输出的 content 是 [{type, text}] 数组。
+  if (content is String) return content;
   if (content is! List) return '';
   return content.whereType<Map>().map((c) => _s(c['text'])).join();
 }

@@ -136,6 +136,9 @@ class AiChatController extends StateNotifier<AiChatState> {
 
   void clearError() => state = state.copyWith(error: null);
 
+  AiPending? get pending => state.pending;
+  bool get busy => state.busy;
+
   /// 用户点停止：中断请求，已经输出到的内容保留在页面上。
   void stop() => _cancel?.cancel('stopped');
 

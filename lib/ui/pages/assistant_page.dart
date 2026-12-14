@@ -115,6 +115,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   @override
   Widget build(BuildContext context) {
     ref.listen(aiChatProvider, (prev, next) {
+      final p = next.pending;
+      final justOpened = p != null && prev?.pending?.id != p.id;
+      final streamEnded = prev?.busy == true && !next.busy;
+      if (p != null && !_sheetOpen && (justOpened || streamEnded)) {
+        _showConfirmSheet(p);
+      }
       if (prev?.all.length != next.all.length ||
           prev?.pending != next.pending ||
           prev?.busy != next.busy) {
@@ -133,7 +139,13 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     return PopScope(
       canPop: !s.busy,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) ref.read(aiChatProvider.notifier).stop();
+        if (didPop) return;
+        final ctl = ref.read(aiChatProvider.notifier);
+        if (s.pending != null) {
+          ctl.confirm(false);
+        } else {
+          ctl.stop();
+        }
       },
       child: Material(
         type: MaterialType.transparency,
@@ -143,14 +155,39 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             child: Column(
               children: [
                 _header(current?.title ?? (s.chatId == null ? null : '对话')),
-                Expanded(child: s.all.isEmpty ? _welcome() : _thread(s)),
-                _composer(s),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: _thread(s)),
+                      Positioned(left: 0, right: 0, bottom: 0, child: _floatingComposer(s)),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  bool _sheetOpen = false;
+
+  /// 写操作确认：独立底部抽屉，下滑或点遮罩视为取消。
+  void _showConfirmSheet(AiPending p) {
+    _sheetOpen = true;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => _ConfirmSheet(pending: p),
+    ).whenComplete(() {
+      _sheetOpen = false;
+      final ctl = ref.read(aiChatProvider.notifier);
+      if (ctl.pending?.id == p.id && !ctl.busy) ctl.confirm(false);
+    });
   }
 
   Widget _header(String? chatTitle) {
@@ -258,9 +295,13 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   Widget _thread(AiChatState s) {
     final all = s.all;
+    final bottom = _composerH + 12;
+    if (all.isEmpty) {
+      return Padding(padding: EdgeInsets.only(bottom: bottom), child: _welcome());
+    }
     return ListView.builder(
       controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      padding: EdgeInsets.fromLTRB(14, 10, 14, bottom),
       itemCount: all.length + 1,
       itemBuilder: (context, i) {
         if (i == all.length) return _tail(s);
@@ -294,7 +335,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
               ],
             ),
           ),
-        if (s.usage != null && !s.busy)
+        if (s.usage != null && !s.busy && s.pending == null)
           Padding(
             padding: const EdgeInsets.fromLTRB(38, 4, 12, 0),
             child: Text(
@@ -398,86 +439,95 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     );
   }
 
-  Widget _composer(AiChatState s) {
+  final _composerKey = GlobalKey();
+  double _composerH = 84;
+
+  /// 悬浮输入栏：像底部导航一样浮在对话上方，键盘弹起时贴在键盘上面。
+  Widget _floatingComposer(AiChatState s) {
     final busy = s.busy;
     final pending = s.pending;
     final canType = !busy && pending == null;
-    return Padding(
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final h = _composerKey.currentContext?.size?.height;
+      if (h != null && (h - _composerH).abs() > 1) setState(() => _composerH = h);
+    });
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.line)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (s.error != null) _errorBanner(s.error!),
-            if (pending != null) _pendingCard(pending, busy),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _inputFocus,
-                    enabled: canType,
-                    minLines: 1,
-                    maxLines: 5,
-                    textInputAction: TextInputAction.newline,
-                    keyboardType: TextInputType.multiline,
-                    onSubmitted: (_) => _send(_controller.text),
-                    onChanged: (_) => setState(() {}),
-                    style: const TextStyle(fontSize: 15, color: AppColors.ink),
-                    decoration: InputDecoration(
-                      hintText: pending != null ? '请先确认或取消上面的操作' : '比如：看看演示站点为什么访问不了',
-                      hintStyle: const TextStyle(fontSize: 14.5, color: AppColors.inkMuted),
-                      filled: true,
-                      fillColor: AppColors.canvas,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22),
-                        borderSide: BorderSide.none,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          key: _composerKey,
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (s.error != null) _errorBanner(s.error!),
+              Container(
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: AppColors.line),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x1A000000), blurRadius: 18, offset: Offset(0, 6)),
+                  ],
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _inputFocus,
+                        enabled: canType,
+                        minLines: 1,
+                        maxLines: 5,
+                        textInputAction: TextInputAction.newline,
+                        keyboardType: TextInputType.multiline,
+                        onSubmitted: (_) => _send(_controller.text),
+                        onChanged: (_) => setState(() {}),
+                        style: const TextStyle(fontSize: 15, color: AppColors.ink),
+                        decoration: InputDecoration(
+                          hintText: pending != null ? '请先确认或取消这次操作' : '比如：看看演示站点为什么访问不了',
+                          hintStyle: const TextStyle(fontSize: 14.5, color: AppColors.inkMuted),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          border: InputBorder.none,
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 4),
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: busy
+                          ? IconButton.filled(
+                              tooltip: '停止',
+                              onPressed: () => ref.read(aiChatProvider.notifier).stop(),
+                              style: IconButton.styleFrom(backgroundColor: AppColors.inkFaint),
+                              icon: const Icon(Icons.stop_rounded, size: 20, color: AppColors.onAccent),
+                            )
+                          : IconButton.filled(
+                              tooltip: '发送',
+                              onPressed: canType && _controller.text.trim().isNotEmpty
+                                  ? () => _send(_controller.text)
+                                  : null,
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppColors.accent,
+                                disabledBackgroundColor: AppColors.accentSoft,
+                              ),
+                              icon: Icon(Icons.arrow_upward_rounded,
+                                  size: 20, color: canType ? AppColors.onAccent : AppColors.inkMuted),
+                            ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 46,
-                  height: 46,
-                  child: busy
-                      ? IconButton.filled(
-                          tooltip: '停止',
-                          onPressed: () => ref.read(aiChatProvider.notifier).stop(),
-                          style: IconButton.styleFrom(backgroundColor: AppColors.inkFaint),
-                          icon: const Icon(Icons.stop_rounded, size: 20, color: AppColors.onAccent),
-                        )
-                      : IconButton.filled(
-                          tooltip: '发送',
-                          onPressed: canType && _controller.text.trim().isNotEmpty
-                              ? () => _send(_controller.text)
-                              : null,
-                          style: IconButton.styleFrom(
-                            backgroundColor: AppColors.accent,
-                            disabledBackgroundColor: AppColors.accentSoft,
-                          ),
-                          icon: Icon(Icons.arrow_upward_rounded,
-                              size: 20, color: canType ? AppColors.onAccent : AppColors.inkMuted),
-                        ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'AI 会先读取真实数据再回答；部署、停止、重启需要你确认后才会执行。',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: AppColors.inkFaint),
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -504,57 +554,99 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           ],
         ),
       );
+}
 
-  Widget _pendingCard(AiPending p, bool busy) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: AppColors.warnFill,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.warnInk.withValues(alpha: 0.35)),
-        ),
+/// 写操作确认抽屉：独立于对话流，从底部弹出。
+class _ConfirmSheet extends ConsumerWidget {
+  const _ConfirmSheet({required this.pending});
+
+  final AiPending pending;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final busy = ref.watch(aiChatProvider.select((s) => s.busy));
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.warning_amber_rounded, size: 20, color: AppColors.warnInk),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    p.title,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink),
-                  ),
-                ),
-              ],
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)),
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(color: AppColors.warnFill, shape: BoxShape.circle),
+                child: const Icon(Icons.warning_amber_rounded, size: 26, color: AppColors.warnInk),
+              ),
+            ),
+            const SizedBox(height: 14),
             Text(
-              p.detail,
-              style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.inkMuted),
+              pending.title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            Text(
+              pending.detail,
+              style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.inkMuted),
+            ),
+            const SizedBox(height: 22),
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(
-                  onPressed: busy ? null : () => ref.read(aiChatProvider.notifier).confirm(false),
-                  child: const Text('取消'),
-                ),
-                const SizedBox(width: 6),
-                FilledButton(
-                  onPressed: busy ? null : () => ref.read(aiChatProvider.notifier).confirm(true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.onAccent,
+                Expanded(
+                  flex: 1,
+                  child: OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () {
+                            Navigator.of(context).pop();
+                            ref.read(aiChatProvider.notifier).confirm(false);
+                          },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.ink,
+                      side: const BorderSide(color: AppColors.line),
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: const Text('取消', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   ),
-                  child: const Text('确认执行'),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(
+                    onPressed: busy
+                        ? null
+                        : () {
+                            Navigator.of(context).pop();
+                            ref.read(aiChatProvider.notifier).confirm(true);
+                          },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: AppColors.onAccent,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: const Text('确认执行', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  ),
                 ),
               ],
             ),
           ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// 快捷问题胶囊。
