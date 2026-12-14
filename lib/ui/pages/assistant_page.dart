@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
@@ -70,10 +71,16 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   final _scroll = ScrollController();
   final _inputFocus = FocusNode();
 
+  /// 调试用：HB_OPEN_HISTORY=1 时进页面自动弹出历史对话，方便截图。
+  static const _openHistory = bool.fromEnvironment('HB_OPEN_HISTORY');
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_trackBottom);
+    if (kDebugMode && _openHistory) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showHistory());
+    }
   }
 
   @override
@@ -674,10 +681,23 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 }
 
 /// 历史对话抽屉。
-class _HistorySheet extends ConsumerWidget {
+class _HistorySheet extends ConsumerStatefulWidget {
   const _HistorySheet({required this.onPick});
 
   final void Function(String id) onPick;
+
+  @override
+  ConsumerState<_HistorySheet> createState() => _HistorySheetState();
+}
+
+class _HistorySheetState extends ConsumerState<_HistorySheet> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
 
   static String _when(DateTime t) {
     final now = DateTime.now();
@@ -694,9 +714,13 @@ class _HistorySheet extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final chats = ref.watch(aiChatProvider.select((s) => s.chats));
+  Widget build(BuildContext context) {
+    final all = ref.watch(aiChatProvider.select((s) => s.chats));
     final current = ref.watch(aiChatProvider.select((s) => s.chatId));
+    final q = _query.text.trim().toLowerCase();
+    final chats = q.isEmpty
+        ? all
+        : all.where((c) => c.title.toLowerCase().contains(q)).toList();
     final maxH = MediaQuery.sizeOf(context).height * 0.72;
     return SafeArea(
       top: false,
@@ -731,7 +755,7 @@ class _HistorySheet extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '${chats.length} 条',
+                    q.isEmpty ? '${all.length} 条' : '${chats.length} / ${all.length} 条',
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.inkMuted,
@@ -739,7 +763,7 @@ class _HistorySheet extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   TextButton.icon(
-                    onPressed: () => onPick(''),
+                    onPressed: () => widget.onPick(''),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.accent,
                       visualDensity: VisualDensity.compact,
@@ -756,8 +780,85 @@ class _HistorySheet extends ConsumerWidget {
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+              child: Container(
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 11),
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Row(
+                  children: [
+                    const AppIcon(
+                      AppIcons.search,
+                      size: 15,
+                      color: AppColors.inkFaint,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: TextField(
+                        controller: _query,
+                        onChanged: (_) => setState(() {}),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.ink,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          hintText: '搜对话标题',
+                          hintStyle: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.inkFaint,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (q.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
+                          _query.clear();
+                          setState(() {});
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.only(left: 4),
+                          child: AppIcon(
+                            AppIcons.close,
+                            size: 13,
+                            color: AppColors.inkFaint,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
             Flexible(
-              child: chats.isEmpty
+              child: chats.isEmpty && all.isNotEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 30),
+                      child: Column(
+                        children: [
+                          const AppIcon(
+                            AppIcons.search,
+                            size: 30,
+                            color: AppColors.inkFaint,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '没有标题包含「${_query.text.trim()}」的对话',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : chats.isEmpty
                   ? Padding(
                       padding: const EdgeInsets.symmetric(vertical: 36),
                       child: Column(
@@ -795,7 +896,7 @@ class _HistorySheet extends ConsumerWidget {
                           ),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(14),
-                            onTap: () => onPick(c.id),
+                            onTap: () => widget.onPick(c.id),
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
                               child: Row(

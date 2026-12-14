@@ -526,7 +526,7 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
 
 const _num = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
 
-class _ContainerCard extends StatelessWidget {
+class _ContainerCard extends StatefulWidget {
   const _ContainerCard({
     required this.item,
     required this.stat,
@@ -550,7 +550,21 @@ class _ContainerCard extends StatelessWidget {
   final VoidCallback onMore;
 
   @override
+  State<_ContainerCard> createState() => _ContainerCardState();
+}
+
+class _ContainerCardState extends State<_ContainerCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final stat = widget.stat;
+    final busy = widget.busy;
+    final busyAction = widget.busyAction;
+    final onAction = widget.onAction;
+    final onLogs = widget.onLogs;
+    final onMore = widget.onMore;
     final (fill, ink, label) = switch (item.state) {
       'running' => (AppColors.okFill, AppColors.okInk, '运行中'),
       'exited' => (AppColors.dangerFill, AppColors.dangerInk, '已停止'),
@@ -563,152 +577,173 @@ class _ContainerCard extends StatelessWidget {
     };
     final shortId = item.id.length > 10 ? item.id.substring(0, 10) : item.id;
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0x0D000000)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0A2B241B),
-              blurRadius: 16,
-              offset: Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 第一层：身份 + 状态，ID 收到头部右侧当次要信息。
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      child: AnimatedScale(
+        scale: _pressed ? 0.985 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0x0D000000)),
+            boxShadow: [
+              BoxShadow(
+                color: _pressed
+                    ? const Color(0x052B241B)
+                    : const Color(0x0A2B241B),
+                blurRadius: _pressed ? 8 : 16,
+                offset: Offset(0, _pressed ? 2 : 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 第一层：身份 + 状态，ID 收到头部右侧当次要信息。
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.image,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        item.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: fill,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: ink,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        item.image,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.inkMuted,
-                        ),
+                      const SizedBox(height: 5),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            shortId,
+                            style: const TextStyle(
+                              fontSize: 9,
+                              color: AppColors.inkFaint,
+                              fontFamily: 'monospace',
+                            ).merge(_num),
+                          ),
+                          const AppIcon(
+                            AppIcons.chevronRight,
+                            size: 11,
+                            color: AppColors.inkFaint,
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: fill,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: ink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      shortId,
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color: AppColors.inkFaint,
-                        fontFamily: 'monospace',
-                      ).merge(_num),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 11),
-            // 第二层：监控指标，独立一条指标条。
-            _MetricBar(stat: stat, running: item.running),
-            const SizedBox(height: 10),
-            // 第三层：网络与生命周期，紧凑两行。
-            _MetaRow(
-              icon: AppIcons.network,
-              text: item.ip.isEmpty ? '未分配 IP' : item.ip,
-              mono: true,
-            ),
-            if (item.ports.isNotEmpty) ...[
-              const SizedBox(height: 5),
+                ],
+              ),
+              const SizedBox(height: 11),
+              // 第二层：监控指标，独立一条指标条。
+              _MetricBar(stat: stat, running: item.running),
+              const SizedBox(height: 10),
+              // 第三层：网络与生命周期，紧凑两行。
               _MetaRow(
-                icon: AppIcons.globe,
-                text: item.ports.map((p) => p.text).join('  ·  '),
+                icon: AppIcons.network,
+                text: item.ip.isEmpty ? '未分配 IP' : item.ip,
                 mono: true,
               ),
-            ],
-            if (item.statusText.isNotEmpty || item.status.isNotEmpty) ...[
-              const SizedBox(height: 5),
-              _MetaRow(
-                icon: AppIcons.clock,
-                text: item.statusText.isNotEmpty
-                    ? item.statusText
-                    : item.status,
+              if (item.ports.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                _MetaRow(
+                  icon: AppIcons.globe,
+                  text: item.ports.map((p) => p.text).join('  ·  '),
+                  mono: true,
+                ),
+              ],
+              if (item.statusText.isNotEmpty || item.status.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                _MetaRow(
+                  icon: AppIcons.clock,
+                  text: item.statusText.isNotEmpty
+                      ? item.statusText
+                      : item.status,
+                ),
+              ],
+              const SizedBox(height: 11),
+              Row(
+                children: [
+                  if (item.running) ...[
+                    _MiniButton(
+                      label: '重启',
+                      busy: busy && busyAction == 'restart',
+                      onTap: () => onAction('restart'),
+                    ),
+                    const SizedBox(width: 8),
+                    _MiniButton(
+                      label: busy && busyAction == 'stop' ? '正在停止…' : '停止',
+                      danger: true,
+                      busy: busy && busyAction == 'stop',
+                      onTap: () => onAction('stop'),
+                    ),
+                  ] else
+                    _MiniButton(
+                      label: busy && busyAction == 'start' ? '正在启动…' : '启动',
+                      accent: true,
+                      busy: busy && busyAction == 'start',
+                      onTap: () => onAction('start'),
+                    ),
+                  const Spacer(),
+                  _LinkButton(
+                    icon: AppIcons.terminal,
+                    label: '日志',
+                    onTap: onLogs,
+                  ),
+                  const SizedBox(width: 14),
+                  _LinkButton(icon: AppIcons.more, label: '更多', onTap: onMore),
+                ],
               ),
             ],
-            const SizedBox(height: 11),
-            Row(
-              children: [
-                if (item.running) ...[
-                  _MiniButton(
-                    label: '重启',
-                    busy: busy && busyAction == 'restart',
-                    onTap: () => onAction('restart'),
-                  ),
-                  const SizedBox(width: 8),
-                  _MiniButton(
-                    label: busy && busyAction == 'stop' ? '正在停止…' : '停止',
-                    danger: true,
-                    busy: busy && busyAction == 'stop',
-                    onTap: () => onAction('stop'),
-                  ),
-                ] else
-                  _MiniButton(
-                    label: busy && busyAction == 'start' ? '正在启动…' : '启动',
-                    accent: true,
-                    busy: busy && busyAction == 'start',
-                    onTap: () => onAction('start'),
-                  ),
-                const Spacer(),
-                _LinkButton(
-                  icon: AppIcons.terminal,
-                  label: '日志',
-                  onTap: onLogs,
-                ),
-                const SizedBox(width: 14),
-                _LinkButton(icon: AppIcons.more, label: '更多', onTap: onMore),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import '../../core/api.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
+import '../widgets/segmented_pills.dart';
 import '../theme/app_icons.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/page_scaffold.dart';
@@ -363,10 +364,57 @@ class _AuditPageState extends ConsumerState<AuditPage> {
   bool _loading = true;
   String? _error;
 
+  final _query = TextEditingController();
+  String _filter = '';
+
+  static const _filters = <PillOption<String>>[
+    PillOption('', '全部'),
+    PillOption('deploy', '部署'),
+    PillOption('container', '容器'),
+    PillOption('config', '配置'),
+    PillOption('account', '账号'),
+    PillOption('delete', '删除'),
+  ];
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  /// 把动作名归到五类里：删除优先判定，其余按关键词。后端只给动作文本，
+  /// 分类放在前端做，新加的动作也能落进「全部」而不丢。
+  static String _kindOf(AuditEntry e) {
+    final a = e.action;
+    bool has(List<String> keys) => keys.any(a.contains);
+    if (has(const ['删除'])) return 'delete';
+    if (has(const ['账号', '密码', '密钥', '登录'])) return 'account';
+    if (has(const ['容器', '镜像'])) return 'container';
+    if (has(const ['部署', '构建', '启动', '停止', '重启', '回滚'])) {
+      return 'deploy';
+    }
+    if (has(const ['配置', '域名', '设置', '导入', '导出', '备份', 'Docker'])) {
+      return 'config';
+    }
+    return '';
+  }
+
+  /// 当前筛出来的记录：先按分类，再按关键词（动作/对象/说明/账号）。
+  List<AuditEntry> get _shown {
+    final q = _query.text.trim().toLowerCase();
+    return _items.where((e) {
+      if (_filter.isNotEmpty && _kindOf(e) != _filter) return false;
+      if (q.isEmpty) return true;
+      return '${e.action} ${e.target} ${e.detail} ${e.actor}'
+          .toLowerCase()
+          .contains(q);
+    }).toList();
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -388,22 +436,93 @@ class _AuditPageState extends ConsumerState<AuditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final shown = _shown;
     return TabPage(
       showBack: true,
       title: '操作记录',
       subtitle: _loading && _items.isEmpty
           ? '正在读取…'
-          : '最近 ${_items.length} 条 · 保留最多 500 条',
+          : shown.length == _items.length
+          ? '最近 ${_items.length} 条 · 保留最多 500 条'
+          : '筛出 ${shown.length} 条 · 共 ${_items.length} 条',
       onRefresh: () => _load(silent: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_items.isNotEmpty) ...[
+            SegmentedPills<String>(
+              value: _filter,
+              options: _filters,
+              onChanged: (v) => setState(() => _filter = v),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 11),
+              decoration: BoxDecoration(
+                color: AppColors.canvas,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                children: [
+                  const AppIcon(
+                    AppIcons.search,
+                    size: 15,
+                    color: AppColors.inkFaint,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: TextField(
+                      controller: _query,
+                      onChanged: (_) => setState(() {}),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.ink,
+                      ),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        hintText: '搜动作、对象或说明',
+                        hintStyle: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkFaint,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_query.text.isNotEmpty)
+                    GestureDetector(
+                      onTap: () {
+                        _query.clear();
+                        setState(() {});
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.only(left: 4),
+                        child: AppIcon(
+                          AppIcons.close,
+                          size: 13,
+                          color: AppColors.inkFaint,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (_error != null)
             StateHint(message: _error!, onRetry: () => _load())
           else if (_loading && _items.isEmpty)
             const SkeletonRows(count: 8, height: 62)
           else if (_items.isEmpty)
             const StateHint(message: '还没有操作记录')
+          else if (shown.isEmpty)
+            StateHint(
+              message: _query.text.trim().isEmpty
+                  ? '这一类还没有记录'
+                  : '没有匹配「${_query.text.trim()}」的记录',
+            )
           else
             Material(
               color: AppColors.surface,
@@ -422,9 +541,9 @@ class _AuditPageState extends ConsumerState<AuditPage> {
                 ),
                 child: Column(
                   children: [
-                    for (var i = 0; i < _items.length; i++) ...[
-                      _AuditRow(entry: _items[i]),
-                      if (i != _items.length - 1)
+                    for (var i = 0; i < shown.length; i++) ...[
+                      _AuditRow(entry: shown[i]),
+                      if (i != shown.length - 1)
                         const Divider(
                           height: 1,
                           thickness: 1,

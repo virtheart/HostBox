@@ -20,6 +20,7 @@ import '../pages/domain_log_page.dart';
 import '../pages/domains_page.dart';
 import '../pages/monitor_page.dart';
 import '../pages/account_page.dart';
+import '../pages/containers_page.dart';
 import '../pages/ai_settings_page.dart';
 import '../widgets/container_exec_sheet.dart';
 import '../pages/backup_page.dart';
@@ -108,6 +109,8 @@ class _AppShellState extends ConsumerState<AppShell>
       'domainLog' => const DomainLogPage(host: 'demo.hostbox.virtheart.com'),
       'domains' => const DomainsPage(),
       'monitor' => const MonitorPage(),
+      'containers' => const ContainersPage(),
+      'assistant' => const AssistantPage(),
       'notifications' => const NotificationsPage(),
       'backup' => const BackupPage(),
       'account' => const AccountPage(),
