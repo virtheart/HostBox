@@ -178,6 +178,19 @@ class HostboxApi {
     return (data['lines'] as List? ?? const []).map((e) => '$e').toList();
   }
 
+  /// 连接密钥列表。明文只有创建那一刻返回一次，这里只有前缀。
+  Future<List<ApiKey>> apiKeys() async {
+    final data = await _send('GET', '/settings/api-keys') as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => ApiKey.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// 吊销一个连接密钥，立即失效。
+  Future<void> revokeApiKey(int id) =>
+      _send('DELETE', '/settings/api-keys/$id');
+
   /// 检查更新：后端去拉更新源比对版本，没配更新源时 configured=false。
   Future<UpdateInfo> updateInfo() async => UpdateInfo.fromJson(
     Map<String, dynamic>.from(await _send('GET', '/system/update') as Map),
