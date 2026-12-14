@@ -499,6 +499,50 @@ class HostboxApi {
     await _send('POST', '/notifications/$id/unread');
   }
 
+  /// 下载整站备份（tar.gz 字节），App 侧落盘后交给系统分享。
+  /// 备份里含项目目录、证书与数据库，体积可能上百 MB，超时要放宽。
+  Future<List<int>> downloadBackup({
+    void Function(int received, int total)? onProgress,
+  }) async {
+    try {
+      final res = await _dio.request<List<int>>(
+        '/backup',
+        options: Options(
+          method: 'GET',
+          responseType: ResponseType.bytes,
+          receiveTimeout: const Duration(minutes: 5),
+        ),
+        onReceiveProgress: onProgress,
+      );
+      return res.data ?? const [];
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+  }
+
+  /// 上传备份包恢复。服务端解包校验通过后，重启面板才生效。
+  Future<String> restoreBackup(String path) async {
+    final form = FormData.fromMap({
+      'file': await MultipartFile.fromFile(path, filename: 'hostbox-backup.tar.gz'),
+    });
+    try {
+      final res = await _dio.request<dynamic>(
+        '/backup/restore',
+        data: form,
+        options: Options(
+          method: 'POST',
+          sendTimeout: const Duration(minutes: 5),
+          receiveTimeout: const Duration(minutes: 5),
+        ),
+      );
+      final data = res.data;
+      if (data is Map && data['message'] != null) return '${data['message']}';
+      return '备份已导入';
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+  }
+
   /// 导出监控 CSV：返回原始字节，App 侧落盘后交给系统分享。
   Future<List<int>> exportMetrics(String range) async {
     try {

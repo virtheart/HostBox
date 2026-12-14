@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import 'backup_page.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/page_scaffold.dart';
@@ -260,10 +261,27 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                _SettingsGroup(
+                  title: '数据',
+                  children: [
+                    _SettingRow(
+                      icon: AppIcons.download,
+                      label: '备份与恢复',
+                      value: '整站打包下载，或用备份包覆盖恢复',
+                      tone: _Tone.faint,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const BackupPage(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 18),
                 Center(
                   child: Text(
-                    'HostBox · 改密码、成员与备份请在网页端设置',
+                    'HostBox · 改密码与成员管理请在网页端设置',
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppColors.inkFaint,
