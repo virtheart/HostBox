@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用图标底色：和图标里的奶油色一致，自适应图标裁切时不会露出别的颜色。 -->
+    <color name="ic_launcher_background">#FDF2E7</color>
+    <color name="splash_background">#FBF3E8</color>
+</resources>

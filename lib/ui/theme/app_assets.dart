@@ -2,6 +2,9 @@
 ///
 /// 背景、3D 图标都是从设计稿的素材图集里裁出来的，放在 `assets/images/`。
 abstract final class AppAssets {
+  /// 品牌标：橙云 + 奶油底的圆角方块，和商店里的应用图标同一张。
+  static const logo = 'assets/images/logo.png';
+
   /// 奶油桃色梦幻渐变背景（整页底图）。
   static const background = 'assets/images/bg_peach.png';
 

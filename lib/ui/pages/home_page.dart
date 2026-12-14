@@ -319,16 +319,12 @@ class _HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // 云标：橙色渐变的云，不带底板，和设计稿一致。
-        ShaderMask(
-          shaderCallback: (rect) => const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.accentLight, AppColors.accent],
-          ).createShader(rect),
-          child: const AppIcon(AppIcons.cloud, size: 26, color: Colors.white),
+        // 品牌标：和应用图标同一张橙云 logo。
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.asset(AppAssets.logo, width: 28, height: 28),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 9),
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
