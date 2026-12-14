@@ -18,6 +18,7 @@ import '../widgets/app_background.dart';
 import '../widgets/app_refresh.dart';
 import '../widgets/server_offline.dart';
 import 'domains_page.dart';
+import 'settings_page.dart';
 import 'notifications_page.dart';
 import 'home/home_data.dart';
 import 'home/home_widgets.dart';
@@ -482,7 +483,9 @@ class _HomeHeader extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         GestureDetector(
-          onTap: () => _toast(context, '账号设置还没接'),
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
           child: Container(
             padding: const EdgeInsets.all(1.5),
             decoration: const BoxDecoration(

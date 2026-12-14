@@ -87,7 +87,11 @@ class SkBox extends StatelessWidget {
 
 /// 白卡片外壳：骨架屏里的卡片和真卡片同一套圆角、描边、投影。
 class SkCard extends StatelessWidget {
-  const SkCard({super.key, required this.child, this.padding = const EdgeInsets.all(14)});
+  const SkCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+  });
 
   final Widget child;
   final EdgeInsets padding;
@@ -251,7 +255,10 @@ class SkeletonContainerCards extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 9,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.canvas,
                       borderRadius: BorderRadius.circular(12),
@@ -545,6 +552,90 @@ class SkeletonLogLines extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 设置页骨架：一张告警卡 + 三组列表行，形状和真实页面一致，数据到了直接替换。
+class SkeletonSettings extends StatelessWidget {
+  const SkeletonSettings({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonShimmer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    SkBox(width: 74, height: 12),
+                    Spacer(),
+                    SkBox(width: 48, height: 18, radius: 999),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    for (var i = 0; i < 3; i++) ...[
+                      Expanded(
+                        child: SkBox(
+                          width: double.infinity,
+                          height: 62,
+                          radius: 12,
+                        ),
+                      ),
+                      if (i != 2) const SizedBox(width: 8),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const SkBox(width: 150, height: 9),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (var group = 0; group < 3; group++) ...[
+            const SkBox(width: 52, height: 10),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < (group == 2 ? 2 : 1); i++) ...[
+                    const Row(
+                      children: [
+                        SkBox(width: 18, height: 18, radius: 6),
+                        SizedBox(width: 11),
+                        SkBox(width: 76, height: 11),
+                        Spacer(),
+                        SkBox(width: 110, height: 11),
+                      ],
+                    ),
+                    if (i != (group == 2 ? 2 : 1) - 1)
+                      const SizedBox(height: 18),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+        ],
       ),
     );
   }

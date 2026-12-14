@@ -944,3 +944,208 @@ int _i(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 Map<String, dynamic> _m(dynamic v) =>
     v is Map ? Map<String, dynamic>.from(v) : const <String, dynamic>{};
+
+/// Docker 守护进程配置（/etc/docker/daemon.json 的可编辑部分）。
+class DockerConf {
+  const DockerConf({
+    this.path = '',
+    this.exists = false,
+    this.raw = '',
+    this.mirrors = const [],
+    this.logMaxSize = '',
+    this.logMaxFile = '',
+    this.dataRoot = '',
+    this.dockerOk = false,
+    this.dockerVersion = '',
+    this.writable = false,
+  });
+
+  final String path;
+  final bool exists;
+  final String raw;
+  final List<String> mirrors;
+  final String logMaxSize;
+  final String logMaxFile;
+  final String dataRoot;
+  final bool dockerOk;
+  final String dockerVersion;
+  final bool writable;
+
+  factory DockerConf.fromJson(Map<String, dynamic> j) => DockerConf(
+    path: _s(j['path']),
+    exists: j['exists'] == true,
+    raw: _s(j['raw']),
+    mirrors: (j['mirrors'] as List? ?? const []).map(_s).toList(),
+    logMaxSize: _s(j['logMaxSize']),
+    logMaxFile: _s(j['logMaxFile']),
+    dataRoot: _s(j['dataRoot']),
+    dockerOk: j['dockerOk'] == true,
+    dockerVersion: _s(j['dockerVersion']),
+    writable: j['writable'] == true,
+  );
+}
+
+/// 邮件通知配置；密码只写不读。
+class EmailConf {
+  const EmailConf({
+    this.enabled = false,
+    this.host = '',
+    this.port = 465,
+    this.username = '',
+    this.password = '',
+    this.fromName = '通知邮箱',
+    this.fromAddr = '',
+    this.ssl = true,
+    this.recipient = '',
+  });
+
+  final bool enabled;
+  final String host;
+  final int port;
+  final String username;
+  final String password;
+  final String fromName;
+  final String fromAddr;
+  final bool ssl;
+  final String recipient;
+
+  EmailConf copyWith({
+    bool? enabled,
+    String? host,
+    int? port,
+    String? username,
+    String? password,
+    String? fromName,
+    String? fromAddr,
+    bool? ssl,
+    String? recipient,
+  }) => EmailConf(
+    enabled: enabled ?? this.enabled,
+    host: host ?? this.host,
+    port: port ?? this.port,
+    username: username ?? this.username,
+    password: password ?? this.password,
+    fromName: fromName ?? this.fromName,
+    fromAddr: fromAddr ?? this.fromAddr,
+    ssl: ssl ?? this.ssl,
+    recipient: recipient ?? this.recipient,
+  );
+
+  factory EmailConf.fromJson(Map<String, dynamic> j) => EmailConf(
+    enabled: j['enabled'] == true,
+    host: _s(j['host']),
+    port: _i(j['port']) == 0 ? 465 : _i(j['port']),
+    username: _s(j['username']),
+    password: '',
+    fromName: _s(j['fromName']),
+    fromAddr: _s(j['fromAddr']),
+    ssl: j['ssl'] == true,
+    recipient: _s(j['recipient']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'host': host,
+    'port': port,
+    'username': username,
+    if (password.isNotEmpty) 'password': password,
+    'fromName': fromName,
+    'fromAddr': fromAddr,
+    'ssl': ssl,
+    'recipient': recipient,
+  };
+}
+
+/// 告警规则：阈值是百分比，0 表示这一项不管。
+class AlertConf {
+  const AlertConf({
+    this.enabled = true,
+    this.cpu = 90,
+    this.mem = 90,
+    this.disk = 85,
+    this.inApp = true,
+    this.email = false,
+    this.webhook = false,
+    this.webhookUrl = '',
+    this.cooldownMin = 30,
+  });
+
+  final bool enabled;
+  final double cpu;
+  final double mem;
+  final double disk;
+  final bool inApp;
+  final bool email;
+  final bool webhook;
+  final String webhookUrl;
+  final int cooldownMin;
+
+  AlertConf copyWith({
+    bool? enabled,
+    double? cpu,
+    double? mem,
+    double? disk,
+    bool? inApp,
+    bool? email,
+    bool? webhook,
+    String? webhookUrl,
+    int? cooldownMin,
+  }) => AlertConf(
+    enabled: enabled ?? this.enabled,
+    cpu: cpu ?? this.cpu,
+    mem: mem ?? this.mem,
+    disk: disk ?? this.disk,
+    inApp: inApp ?? this.inApp,
+    email: email ?? this.email,
+    webhook: webhook ?? this.webhook,
+    webhookUrl: webhookUrl ?? this.webhookUrl,
+    cooldownMin: cooldownMin ?? this.cooldownMin,
+  );
+
+  factory AlertConf.fromJson(Map<String, dynamic> j) {
+    final ch = _m(j['channels']);
+    return AlertConf(
+      enabled: j['enabled'] != false,
+      cpu: _d(j['cpu']),
+      mem: _d(j['mem']),
+      disk: _d(j['disk']),
+      inApp: ch['inApp'] == true,
+      email: ch['email'] == true,
+      webhook: ch['webhook'] == true,
+      webhookUrl: _s(j['webhook']),
+      cooldownMin: _i(j['cooldownMin']) == 0 ? 30 : _i(j['cooldownMin']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'cpu': cpu,
+    'mem': mem,
+    'disk': disk,
+    'channels': {'inApp': inApp, 'email': email, 'webhook': webhook},
+    'webhook': webhookUrl,
+    'cooldownMin': cooldownMin,
+  };
+}
+
+/// 某个指标的实时值，用来在设置页直接把当前负载和阈值摆在一起。
+class AlertLive {
+  const AlertLive({
+    this.value = 0,
+    this.firing = false,
+    this.breaching = false,
+    this.lastFired = 0,
+  });
+
+  final double value;
+  final bool firing;
+  final bool breaching;
+  final int lastFired;
+
+  factory AlertLive.fromJson(Map<String, dynamic> j) => AlertLive(
+    value: _d(j['value']),
+    firing: j['firing'] == true,
+    breaching: j['breaching'] == true,
+    lastFired: _i(j['lastFired']),
+  );
+}

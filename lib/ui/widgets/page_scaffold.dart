@@ -76,49 +76,49 @@ class TabPage extends StatelessWidget {
       MediaQuery.paddingOf(context).bottom + 96,
     );
     final body = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (showBack)
-            _subHeader(context)
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
-                          letterSpacing: 0.2,
-                        ),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showBack)
+          _subHeader(context)
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                        letterSpacing: 0.2,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.inkMuted,
-                        ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.inkMuted,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                ...actions,
-              ],
-            ),
-          const SizedBox(height: 18),
-          child,
-        ],
+              ),
+              ...actions,
+            ],
+          ),
+        const SizedBox(height: 18),
+        child,
+      ],
     );
 
-    return AppBackground(
+    final content = AppBackground(
       child: SafeArea(
         bottom: false,
         child: onRefresh == null
@@ -130,6 +130,13 @@ class TabPage extends StatelessWidget {
               ),
       ),
     );
+
+    // 二级页是 push 出来的新路由，外面没有 Scaffold 兜底。缺了它，
+    // 文字拿不到 Material 的默认样式，会带上 Flutter 调试用的黄色双下划线。
+    if (showBack) {
+      return Scaffold(backgroundColor: Colors.transparent, body: content);
+    }
+    return content;
   }
 }
 

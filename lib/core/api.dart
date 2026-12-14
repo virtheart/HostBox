@@ -255,6 +255,98 @@ class HostboxApi {
     return (data['lines'] as List? ?? const []).map((e) => '$e').toList();
   }
 
+  /// Docker 守护进程配置（daemon.json 的受管字段 + 原文）。
+  Future<DockerConf> dockerConfig() async => DockerConf.fromJson(
+    Map<String, dynamic>.from(await _send('GET', '/docker/config') as Map),
+  );
+
+  /// 保存 Docker 配置：后端会备份、校验并重启 Docker，失败会自动还原。
+  /// 返回备份文件路径（可能为空）。
+  Future<String?> saveDockerConfig({
+    required List<String> mirrors,
+    required String logMaxSize,
+    required String logMaxFile,
+    required String dataRoot,
+  }) async {
+    final data = await _send(
+      'PUT',
+      '/docker/config',
+      body: {
+        'mirrors': mirrors,
+        'logMaxSize': logMaxSize,
+        'logMaxFile': logMaxFile,
+        'dataRoot': dataRoot,
+      },
+      receiveTimeout: const Duration(seconds: 90),
+    ) as Map;
+    return (data['backup'] as String?)?.trim().isEmpty == true
+        ? null
+        : data['backup'] as String?;
+  }
+
+  /// 邮件通知配置；密码不回传，hasPassword 只用来提示「已保存」。
+  Future<({EmailConf conf, bool hasPassword})> emailConfig() async {
+    final data = Map<String, dynamic>.from(
+      await _send('GET', '/settings/email') as Map,
+    );
+    return (
+      conf: EmailConf.fromJson(
+        Map<String, dynamic>.from(data['config'] as Map? ?? const {}),
+      ),
+      hasPassword: data['hasPassword'] == true,
+    );
+  }
+
+  Future<void> saveEmailConfig(EmailConf conf) async {
+    await _send('PUT', '/settings/email', body: conf.toJson());
+  }
+
+  /// 发一封测试邮件，返回收件地址。
+  Future<String> testEmail(String to) async {
+    final data = await _send(
+      'POST',
+      '/settings/email/test',
+      body: {'to': to},
+      receiveTimeout: const Duration(seconds: 40),
+    ) as Map;
+    return '${data['to'] ?? to}';
+  }
+
+  /// 告警规则 + 三个指标的实时值。
+  Future<({AlertConf conf, Map<String, AlertLive> live})> alerts() async {
+    final data = Map<String, dynamic>.from(
+      await _send('GET', '/settings/alerts') as Map,
+    );
+    final live = <String, AlertLive>{};
+    final rawLive = data['live'];
+    if (rawLive is Map) {
+      rawLive.forEach((k, v) {
+        if (v is Map) {
+          live['$k'] = AlertLive.fromJson(Map<String, dynamic>.from(v));
+        }
+      });
+    }
+    return (conf: AlertConf.fromJson(data), live: live);
+  }
+
+  Future<void> saveAlerts(AlertConf conf) async {
+    await _send('PUT', '/settings/alerts', body: conf.toJson());
+  }
+
+  /// 向已启用的通道发一条测试告警，返回每条的发送结果。
+  Future<({List<String> sent, List<String> failed})> testAlerts() async {
+    final data = await _send(
+      'POST',
+      '/settings/alerts/test',
+      body: const {},
+      receiveTimeout: const Duration(seconds: 40),
+    ) as Map;
+    return (
+      sent: (data['sent'] as List? ?? const []).map((e) => '$e').toList(),
+      failed: (data['failed'] as List? ?? const []).map((e) => '$e').toList(),
+    );
+  }
+
   Future<List<DomainInfo>> domains() async {
     final data = await _send('GET', '/domains') as Map;
     return (data['items'] as List? ?? const [])
