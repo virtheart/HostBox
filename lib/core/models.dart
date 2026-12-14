@@ -254,6 +254,7 @@ class ProjectSummary {
     required this.id,
     required this.name,
     required this.title,
+    this.env = 'dev',
     required this.createdAt,
     required this.updatedAt,
     required this.services,
@@ -264,6 +265,9 @@ class ProjectSummary {
   final int id;
   final String name;
   final String title;
+
+  /// 项目环境：dev（开发）/ test（测试）/ prod（生产）。
+  final String env;
   final String createdAt;
   final String updatedAt;
   final List<ServiceState> services;
@@ -274,6 +278,7 @@ class ProjectSummary {
     id: _i(j['id']),
     name: _s(j['name']),
     title: _s(j['title']),
+    env: _env(j['env']),
     createdAt: _s(j['createdAt']),
     updatedAt: _s(j['updatedAt']),
     services: (j['services'] as List? ?? const [])
@@ -888,6 +893,19 @@ DateTime _unix(dynamic v) {
 }
 
 String _s(dynamic v) => v == null ? '' : '$v';
+
+/// 环境只认 dev / test / prod，其余（含老数据空值）按开发处理。
+String _env(dynamic v) {
+  final e = _s(v);
+  return e == 'test' || e == 'prod' ? e : 'dev';
+}
+
+/// 环境的显示名，列表、详情、筛选器共用。
+String envLabel(String env) => switch (env) {
+  'test' => '测试',
+  'prod' => '生产',
+  _ => '开发',
+};
 int _i(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 Map<String, dynamic> _m(dynamic v) =>

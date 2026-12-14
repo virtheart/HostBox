@@ -48,6 +48,14 @@ abstract final class AppIcons {
   static const receipt = HugeIcons.strokeRoundedReceipt;
   static const external = HugeIcons.strokeRoundedExternalLink;
   static const tool = HugeIcons.strokeRoundedTools;
+  static const code = HugeIcons.strokeRoundedCode;
+  static const test = HugeIcons.strokeRoundedTestTube;
+  static const cpu = HugeIcons.strokeRoundedCpu;
+  static const network = HugeIcons.strokeRoundedNetwork;
+  static const play = HugeIcons.strokeRoundedPlay;
+  static const pause = HugeIcons.strokeRoundedPause;
+  static const power = HugeIcons.strokeRoundedPower;
+  static const terminal = HugeIcons.strokeRoundedTerminal;
 
   static const ai = HugeIcons.strokeRoundedAiMagic;
   static const aiChat = HugeIcons.strokeRoundedAiChat01;

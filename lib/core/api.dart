@@ -126,13 +126,23 @@ class HostboxApi {
     Map<String, dynamic>.from(await _send('GET', '/projects/$id') as Map),
   );
 
-  Future<ProjectSummary> createProject(String name, String title) async =>
-      ProjectSummary.fromJson(
-        Map<String, dynamic>.from(
-          await _send('POST', '/projects', body: {'name': name, 'title': title})
-              as Map,
-        ),
-      );
+  Future<ProjectSummary> createProject(
+    String name,
+    String title, {
+    String env = 'dev',
+  }) async => ProjectSummary.fromJson(
+    Map<String, dynamic>.from(
+      await _send(
+        'POST',
+        '/projects',
+        body: {'name': name, 'title': title, 'env': env},
+      ) as Map,
+    ),
+  );
+
+  /// 改显示名称或环境；传空字符串表示不改。
+  Future<void> updateProject(int id, {String title = '', String env = ''}) =>
+      _send('PATCH', '/projects/$id', body: {'title': title, 'env': env});
 
   Future<ProjectDetail> saveGraph(int id, Map<String, dynamic> graph) async =>
       ProjectDetail.fromJson(
