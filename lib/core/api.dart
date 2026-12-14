@@ -395,6 +395,23 @@ class HostboxApi {
     return (conf: AlertConf.fromJson(data), live: live);
   }
 
+  /// 超阈回看：最近区间里连续超过告警线的时段，最新的在前。
+  Future<({List<AlertWindow> items, int samples})> alertHistory(
+    String range,
+  ) async {
+    final data = Map<String, dynamic>.from(
+      await _send('GET', '/settings/alerts/history?range=$range') as Map,
+    );
+    final items = (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AlertWindow.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    return (
+      items: items,
+      samples: (data['samples'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   Future<void> saveAlerts(AlertConf conf) async {
     await _send('PUT', '/settings/alerts', body: conf.toJson());
   }

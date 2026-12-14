@@ -15,6 +15,7 @@ import '../pages/settings_page.dart';
 import '../pages/system_page.dart';
 import '../pages/project_files_page.dart';
 import '../pages/api_keys_page.dart';
+import '../pages/alert_history_page.dart';
 import '../pages/assistant_page.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_bottom_bar.dart';
@@ -75,6 +76,7 @@ class _AppShellState extends ConsumerState<AppShell>
       'system' => const SystemPage(),
       'audit' => const AuditPage(),
       'keys' => const ApiKeysPage(),
+      'alertHistory' => const AlertHistoryPage(),
       _ => null,
     };
     if (page == null) return;

@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/skeletons.dart';
+import 'alert_history_page.dart';
 import 'system_page.dart';
 import 'api_keys_page.dart';
 
@@ -95,6 +96,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         .push(MaterialPageRoute<void>(builder: (_) => const ApiKeysPage()));
   }
 
+  void _openAlertHistory() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AlertHistoryPage()));
+  }
+
   void _openAudit() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const AuditPage()));
@@ -171,7 +177,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   const SizedBox(height: 12),
                 ],
                 if (alerts != null)
-                  _AlertCard(alerts: alerts, live: _live, onTap: _openAlerts),
+                  _AlertCard(
+                    alerts: alerts,
+                    live: _live,
+                    onTap: _openAlerts,
+                    onHistory: _openAlertHistory,
+                  ),
                 const SizedBox(height: 12),
                 if (_email != null)
                   _SettingsGroup(
@@ -272,11 +283,13 @@ class _AlertCard extends StatelessWidget {
     required this.alerts,
     required this.live,
     required this.onTap,
+    required this.onHistory,
   });
 
   final AlertConf alerts;
   final Map<String, AlertLive> live;
   final VoidCallback onTap;
+  final VoidCallback onHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -361,9 +374,44 @@ class _AlertCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(
-              channels.isEmpty ? '还没有打开任何通知通道' : '通知通道：${channels.join(' / ')}',
-              style: const TextStyle(fontSize: 11, color: AppColors.inkMuted),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    channels.isEmpty
+                        ? '还没有打开任何通知通道'
+                        : '通知通道：${channels.join(' / ')}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: onHistory,
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Row(
+                      children: const [
+                        Text(
+                          '超阈回看',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                        AppIcon(
+                          AppIcons.chevronRight,
+                          size: 13,
+                          color: AppColors.accent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

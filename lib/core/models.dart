@@ -1129,6 +1129,40 @@ class AlertConf {
 }
 
 /// 某个指标的实时值，用来在设置页直接把当前负载和阈值摆在一起。
+/// 一段超阈时段：告警历史里的一行（指标 + 起止 + 峰值 + 持续多久）。
+class AlertWindow {
+  const AlertWindow({
+    required this.metric,
+    required this.label,
+    required this.from,
+    required this.to,
+    required this.peak,
+    required this.minutes,
+    required this.ongoing,
+    required this.threshold,
+  });
+
+  final String metric;
+  final String label;
+  final int from;
+  final int to;
+  final double peak;
+  final int minutes;
+  final bool ongoing;
+  final double threshold;
+
+  factory AlertWindow.fromJson(Map<String, dynamic> j) => AlertWindow(
+    metric: _s(j['metric']),
+    label: _s(j['label']),
+    from: _i(j['from']),
+    to: _i(j['to']),
+    peak: _d(j['peak']),
+    minutes: _i(j['minutes']),
+    ongoing: j['ongoing'] == true,
+    threshold: _d(j['threshold']),
+  );
+}
+
 class AlertLive {
   const AlertLive({
     this.value = 0,
