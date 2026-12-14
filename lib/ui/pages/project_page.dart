@@ -9,6 +9,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
+import '../theme/app_icons.dart';
 
 /// 项目画布：节点可拖动、画布可缩放平移，右上角部署、停止、保存。
 ///
@@ -84,13 +85,17 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     final indegree = {for (final n in d.nodes) n.id: 0};
     final children = <String, List<String>>{};
     for (final e in d.edges) {
-      if (!indegree.containsKey(e.source) || !indegree.containsKey(e.target)) continue;
+      if (!indegree.containsKey(e.source) || !indegree.containsKey(e.target))
+        continue;
       children.putIfAbsent(e.source, () => []).add(e.target);
       indegree[e.target] = indegree[e.target]! + 1;
     }
     final byId = {for (final n in d.nodes) n.id: n};
     final layer = {for (final n in d.nodes) n.id: 0};
-    final queue = <GraphNode>[for (final n in d.nodes) if (indegree[n.id] == 0) n];
+    final queue = <GraphNode>[
+      for (final n in d.nodes)
+        if (indegree[n.id] == 0) n,
+    ];
     final seen = <String>{};
     while (queue.isNotEmpty) {
       final n = queue.removeAt(0);
@@ -134,8 +139,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
       maxY = math.max(maxY, n.y + _nodeH / 2);
     }
     const pad = 32.0;
-    _scale = (math.min(size.width / (maxX - minX + pad * 2), size.height / (maxY - minY + pad * 2)))
-        .clamp(0.45, 1.2);
+    _scale = (math.min(
+      size.width / (maxX - minX + pad * 2),
+      size.height / (maxY - minY + pad * 2),
+    )).clamp(0.45, 1.2);
     _offset = Offset(
       (size.width - (maxX - minX) * _scale) / 2 - minX * _scale,
       (size.height - (maxY - minY) * _scale) / 2 - minY * _scale,
@@ -234,7 +241,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
         children: [
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
+            icon: const AppIcon(AppIcons.back, color: AppColors.ink),
           ),
           Expanded(
             child: Column(
@@ -253,7 +260,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 if (_detail != null)
                   Text(
                     '${_detail!.services.where((s) => s.running).length}/${_detail!.services.length} 个服务运行中',
-                    style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: AppColors.inkMuted,
+                    ),
                   ),
               ],
             ),
@@ -261,7 +271,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           IconButton(
             tooltip: '服务列表',
             onPressed: _detail == null ? null : _showServices,
-            icon: const Icon(Icons.list_alt_rounded, color: AppColors.ink, size: 21),
+            icon: const AppIcon(AppIcons.list, color: AppColors.ink, size: 21),
           ),
           IconButton(
             tooltip: '保存画布',
@@ -272,20 +282,32 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Icon(
-                    Icons.save_outlined,
+                : AppIcon(
+                    AppIcons.save,
                     color: _dirty ? AppColors.accent : AppColors.inkFaint,
                   ),
           ),
           IconButton(
             tooltip: '停止项目',
-            onPressed: _busy ? null : () => _runJob(() => _api!.stop(widget.id)),
-            icon: const Icon(Icons.stop_circle_outlined, color: AppColors.ink, size: 22),
+            onPressed: _busy
+                ? null
+                : () => _runJob(() => _api!.stop(widget.id)),
+            icon: const AppIcon(
+              AppIcons.stopCircle,
+              color: AppColors.ink,
+              size: 22,
+            ),
           ),
           IconButton(
             tooltip: '部署项目',
-            onPressed: _busy ? null : () => _runJob(() => _api!.deploy(widget.id)),
-            icon: const Icon(Icons.rocket_launch_rounded, color: AppColors.accent, size: 24),
+            onPressed: _busy
+                ? null
+                : () => _runJob(() => _api!.deploy(widget.id)),
+            icon: const AppIcon(
+              AppIcons.rocket,
+              color: AppColors.accent,
+              size: 24,
+            ),
           ),
         ],
       ),
@@ -303,7 +325,14 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted)),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.inkMuted,
+                ),
+              ),
               const SizedBox(height: 10),
               TextButton(onPressed: _load, child: const Text('重试')),
             ],
@@ -314,7 +343,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     final d = _detail;
     if (d == null || d.nodes.isEmpty) {
       return const Center(
-        child: Text('画布还是空的，先在网页版里把服务摆好', style: TextStyle(fontSize: 12.5, color: AppColors.inkMuted)),
+        child: Text(
+          '画布还是空的，先在网页版里把服务摆好',
+          style: TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
+        ),
       );
     }
     return LayoutBuilder(
@@ -355,7 +387,11 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     if (d == null) return;
     final world = (local - _offset) / _scale;
     for (final n in d.nodes) {
-      final rect = Rect.fromCenter(center: Offset(n.x, n.y), width: _nodeW, height: _nodeH);
+      final rect = Rect.fromCenter(
+        center: Offset(n.x, n.y),
+        width: _nodeW,
+        height: _nodeH,
+      );
       if (rect.contains(world)) {
         _showNode(n);
         return;
@@ -372,7 +408,11 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     final detail = _detail;
     if (detail != null) {
       for (final n in detail.nodes) {
-        final rect = Rect.fromCenter(center: Offset(n.x, n.y), width: _nodeW, height: _nodeH);
+        final rect = Rect.fromCenter(
+          center: Offset(n.x, n.y),
+          width: _nodeW,
+          height: _nodeH,
+        );
         if (rect.contains(_dragStartWorld!)) {
           _dragNode = n;
           break;
@@ -407,9 +447,13 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
   }
 
   void _showNode(GraphNode node) {
-    final services = _detail?.services.where((s) => s.name == node.data.name).toList() ?? const <ServiceState>[];
+    final services =
+        _detail?.services.where((s) => s.name == node.data.name).toList() ??
+        const <ServiceState>[];
     final service = services.isEmpty ? null : services.first;
-    final domain = _detail?.domains.where((d) => d.host == node.data.name).toList();
+    final domain = _detail?.domains
+        .where((d) => d.host == node.data.name)
+        .toList();
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -431,7 +475,11 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 Expanded(
                   child: Text(
                     node.data.name,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ),
                 if (service != null) _StatePill(state: service.state),
@@ -439,15 +487,20 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
             ),
             const SizedBox(height: 12),
             if (node.data.image.isNotEmpty) _kv('镜像', node.data.image),
-            if (node.type == 'domain' && domain != null && domain.isNotEmpty) _kv('证书', '剩余 ${domain.first.expiresInDays} 天'),
-            if (service != null) _kv('状态', service.status.isEmpty ? service.state : service.status),
+            if (node.type == 'domain' && domain != null && domain.isNotEmpty)
+              _kv('证书', '剩余 ${domain.first.expiresInDays} 天'),
+            if (service != null)
+              _kv(
+                '状态',
+                service.status.isEmpty ? service.state : service.status,
+              ),
             const SizedBox(height: 14),
             if (service != null)
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => _showLogs(service.name),
-                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                  icon: const AppIcon(AppIcons.receipt, size: 18),
                   label: const Text('查看日志'),
                 ),
               ),
@@ -456,7 +509,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => _toast('在浏览器里打开 ${domain.first.url}'),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  icon: const AppIcon(AppIcons.external, size: 18),
                   label: const Text('打开域名'),
                 ),
               ),
@@ -474,23 +527,39 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
       builder: (context) => Container(
         margin: const EdgeInsets.all(12),
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('服务', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            const Text(
+              '服务',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
             const SizedBox(height: 10),
             for (final s in services)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: Text(s.name, style: const TextStyle(fontSize: 13, color: AppColors.ink)),
+                title: Text(
+                  s.name,
+                  style: const TextStyle(fontSize: 13, color: AppColors.ink),
+                ),
                 subtitle: Text(
                   s.image.isEmpty ? s.type : s.image,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.inkMuted,
+                  ),
                 ),
                 trailing: _StatePill(state: s.state),
                 onTap: () {
@@ -499,7 +568,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 },
               ),
             if (services.isEmpty)
-              const Text('还没有服务，先在网页版画布上加节点', style: TextStyle(fontSize: 12, color: AppColors.inkMuted)),
+              const Text(
+                '还没有服务，先在网页版画布上加节点',
+                style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
+              ),
           ],
         ),
       ),
@@ -518,18 +590,31 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           height: MediaQuery.of(context).size.height * 0.72,
           margin: const EdgeInsets.all(12),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-          decoration: BoxDecoration(color: const Color(0xFF1E1B18), borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E1B18),
+            borderRadius: BorderRadius.circular(22),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Text('$service 日志',
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                  Text(
+                    '$service 日志',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+                    icon: const AppIcon(
+                      AppIcons.close,
+                      color: Colors.white70,
+                      size: 20,
+                    ),
                   ),
                 ],
               ),
@@ -541,7 +626,11 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Text(
                           line,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFFE6E0D6), fontFamily: 'monospace'),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFFE6E0D6),
+                            fontFamily: 'monospace',
+                          ),
                         ),
                       ),
                   ],
@@ -574,10 +663,14 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
             height: 14,
             child: job.running
                 ? const CircularProgressIndicator(strokeWidth: 1.6)
-                : Icon(
-                    job.status == 'success' ? Icons.check_circle_rounded : Icons.error_rounded,
+                : AppIcon(
+                    job.status == 'success'
+                        ? AppIcons.checkCircle
+                        : AppIcons.errorFill,
                     size: 15,
-                    color: job.status == 'success' ? AppColors.okInk : AppColors.dangerInk,
+                    color: job.status == 'success'
+                        ? AppColors.okInk
+                        : AppColors.dangerInk,
                   ),
           ),
           const SizedBox(width: 9),
@@ -600,9 +693,18 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 44, child: Text(key, style: const TextStyle(fontSize: 10.5, color: AppColors.inkFaint))),
+          SizedBox(
+            width: 44,
+            child: Text(
+              key,
+              style: const TextStyle(fontSize: 10.5, color: AppColors.inkFaint),
+            ),
+          ),
           Expanded(
-            child: Text(value, style: const TextStyle(fontSize: 11.5, color: AppColors.ink)),
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 11.5, color: AppColors.ink),
+            ),
           ),
         ],
       ),
@@ -625,8 +727,18 @@ class _StatePill extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(999)),
-      child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: ink)),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w600,
+          color: ink,
+        ),
+      ),
     );
   }
 }
@@ -639,16 +751,19 @@ class _TypeIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color) = switch (type) {
-      'domain' => (Icons.language_rounded, AppColors.infoInk),
-      'database' => (Icons.storage_rounded, AppColors.warnInk),
-      'storage' => (Icons.folder_rounded, AppColors.warnInk),
-      _ => (Icons.dns_rounded, AppColors.accent),
+      'domain' => (AppIcons.globe, AppColors.infoInk),
+      'database' => (AppIcons.database, AppColors.warnInk),
+      'storage' => (AppIcons.folder, AppColors.warnInk),
+      _ => (AppIcons.server, AppColors.accent),
     };
     return Container(
       width: 34,
       height: 34,
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
-      child: Icon(icon, size: 18, color: color),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        shape: BoxShape.circle,
+      ),
+      child: AppIcon(icon, size: 18, color: color),
     );
   }
 }
@@ -694,15 +809,25 @@ class _GraphPainter extends CustomPainter {
       const arrow = 7.0;
       final arrowPath = Path()
         ..moveTo(end.dx, end.dy)
-        ..lineTo(end.dx - arrow * math.cos(angle - 0.45), end.dy - arrow * math.sin(angle - 0.45))
-        ..lineTo(end.dx - arrow * math.cos(angle + 0.45), end.dy - arrow * math.sin(angle + 0.45))
+        ..lineTo(
+          end.dx - arrow * math.cos(angle - 0.45),
+          end.dy - arrow * math.sin(angle - 0.45),
+        )
+        ..lineTo(
+          end.dx - arrow * math.cos(angle + 0.45),
+          end.dy - arrow * math.sin(angle + 0.45),
+        )
         ..close();
       canvas.drawPath(arrowPath, line..style = PaintingStyle.fill);
       line.style = PaintingStyle.stroke;
     }
 
     for (final n in detail.nodes) {
-      final rect = Rect.fromCenter(center: Offset(n.x, n.y), width: nodeSize.width, height: nodeSize.height);
+      final rect = Rect.fromCenter(
+        center: Offset(n.x, n.y),
+        width: nodeSize.width,
+        height: nodeSize.height,
+      );
       final r = RRect.fromRectAndRadius(rect, const Radius.circular(16));
       canvas.drawRRect(
         r.shift(const Offset(0, 3)),
@@ -719,30 +844,46 @@ class _GraphPainter extends CustomPainter {
           ..color = const Color(0x332B241B),
       );
       final (icon, color) = switch (n.type) {
-        'domain' => (Icons.language_rounded, AppColors.infoInk),
-        'database' => (Icons.storage_rounded, AppColors.warnInk),
-        'storage' => (Icons.folder_rounded, AppColors.warnInk),
-        _ => (Icons.dns_rounded, AppColors.accent),
+        'domain' => (AppIcons.globe, AppColors.infoInk),
+        'database' => (AppIcons.database, AppColors.warnInk),
+        'storage' => (AppIcons.folder, AppColors.warnInk),
+        _ => (AppIcons.server, AppColors.accent),
       };
-      final iconRect = Rect.fromCircle(center: Offset(rect.left + 26, rect.center.dy), radius: 14);
-      canvas.drawCircle(iconRect.center, 14, Paint()..color = color.withValues(alpha: 0.14));
+      final iconRect = Rect.fromCircle(
+        center: Offset(rect.left + 26, rect.center.dy),
+        radius: 14,
+      );
+      canvas.drawCircle(
+        iconRect.center,
+        14,
+        Paint()..color = color.withValues(alpha: 0.14),
+      );
       _drawIcon(canvas, icon, iconRect.center, color, 15);
       final name = n.data.name;
       final painter = TextPainter(
         text: TextSpan(
           text: name,
-          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.ink),
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.ink,
+          ),
         ),
         textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
       )..layout(maxWidth: nodeSize.width - 66);
-      painter.paint(canvas, Offset(rect.left + 46, rect.center.dy - painter.height / 2));
+      painter.paint(
+        canvas,
+        Offset(rect.left + 46, rect.center.dy - painter.height / 2),
+      );
       final state = detail.services.where((s) => s.name == name).toList();
       if (state.isNotEmpty) {
         final color2 = state.first.running
             ? AppColors.okInk
-            : (state.first.state == 'exited' ? AppColors.dangerInk : AppColors.inkFaint);
+            : (state.first.state == 'exited'
+                  ? AppColors.dangerInk
+                  : AppColors.inkFaint);
         canvas.drawCircle(
           Offset(rect.right - 12, rect.top + 12),
           4,
@@ -753,12 +894,14 @@ class _GraphPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _drawIcon(Canvas canvas, IconData icon, Offset center, Color color, double size) {
-    final paragraph = TextPainter(
-      text: TextSpan(text: String.fromCharCode(icon.codePoint), style: TextStyle(fontSize: size, fontFamily: icon.fontFamily, color: color)),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    paragraph.paint(canvas, center - Offset(paragraph.width / 2, paragraph.height / 2));
+  void _drawIcon(
+    Canvas canvas,
+    AppIconData icon,
+    Offset center,
+    Color color,
+    double size,
+  ) {
+    paintAppIcon(canvas, icon, center, color, size);
   }
 
   @override

@@ -73,7 +73,9 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
   }
 
   @override
@@ -138,7 +140,11 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
 }
 
 class _ContainerCard extends StatelessWidget {
-  const _ContainerCard({required this.item, required this.busy, required this.onAction});
+  const _ContainerCard({
+    required this.item,
+    required this.busy,
+    required this.onAction,
+  });
 
   final ContainerInfo item;
   final bool busy;
@@ -150,7 +156,11 @@ class _ContainerCard extends StatelessWidget {
       'running' => (AppColors.okFill, AppColors.okInk, '运行中'),
       'exited' => (AppColors.dangerFill, AppColors.dangerInk, '已停止'),
       'paused' => (AppColors.warnFill, AppColors.warnInk, '已暂停'),
-      _ => (AppColors.infoFill, AppColors.infoInk, item.state.isEmpty ? '未知' : item.state),
+      _ => (
+        AppColors.infoFill,
+        AppColors.infoInk,
+        item.state.isEmpty ? '未知' : item.state,
+      ),
     };
     return Container(
       padding: const EdgeInsets.all(13),
@@ -169,13 +179,27 @@ class _ContainerCard extends StatelessWidget {
                   item.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.ink),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(999)),
-                child: Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: ink)),
+                decoration: BoxDecoration(
+                  color: fill,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                ),
               ),
             ],
           ),
@@ -195,7 +219,10 @@ class _ContainerCard extends StatelessWidget {
           ],
           if (item.status.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(item.status, style: const TextStyle(fontSize: 9.5, color: AppColors.inkFaint)),
+            Text(
+              item.status,
+              style: const TextStyle(fontSize: 9.5, color: AppColors.inkFaint),
+            ),
           ],
           const SizedBox(height: 10),
           Row(
@@ -222,7 +249,11 @@ class _ContainerCard extends StatelessWidget {
               const Spacer(),
               Text(
                 item.id.length > 12 ? item.id.substring(0, 12) : item.id,
-                style: const TextStyle(fontSize: 9, color: AppColors.inkFaint, fontFamily: 'monospace'),
+                style: const TextStyle(
+                  fontSize: 9,
+                  color: AppColors.inkFaint,
+                  fontFamily: 'monospace',
+                ),
               ),
             ],
           ),
@@ -233,7 +264,12 @@ class _ContainerCard extends StatelessWidget {
 }
 
 class _MiniButton extends StatelessWidget {
-  const _MiniButton({required this.label, required this.onTap, this.busy = false, this.accent = false});
+  const _MiniButton({
+    required this.label,
+    required this.onTap,
+    this.busy = false,
+    this.accent = false,
+  });
 
   final String label;
   final VoidCallback onTap;
@@ -250,10 +286,16 @@ class _MiniButton extends StatelessWidget {
           foregroundColor: accent ? AppColors.accent : AppColors.ink,
           side: BorderSide(color: accent ? AppColors.accent : AppColors.line),
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
         child: busy
-            ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6))
+            ? const SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(strokeWidth: 1.6),
+              )
             : Text(label, style: const TextStyle(fontSize: 10.5)),
       ),
     );

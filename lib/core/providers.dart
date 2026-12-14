@@ -42,12 +42,16 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     await _store.save(list);
     state = AsyncData(list);
     if (ref.read(activeIdProvider).valueOrNull == id) {
-      await ref.read(activeIdProvider.notifier).set(list.isEmpty ? null : list.first.id);
+      await ref
+          .read(activeIdProvider.notifier)
+          .set(list.isEmpty ? null : list.first.id);
     }
   }
 }
 
-final serversProvider = AsyncNotifierProvider<Servers, List<ServerConfig>>(Servers.new);
+final serversProvider = AsyncNotifierProvider<Servers, List<ServerConfig>>(
+  Servers.new,
+);
 
 /// 当前选中的服务器。启动时读上次的选择；列表变化后如果它不在了就退回第一台。
 class ActiveId extends AsyncNotifier<String?> {
@@ -72,7 +76,8 @@ final activeIdProvider = AsyncNotifierProvider<ActiveId, String?>(ActiveId.new);
 
 /// 当前服务器的完整配置；切换服务器后，依赖它的 API 和页面数据会一起重建。
 final activeServerProvider = Provider<ServerConfig?>((ref) {
-  final servers = ref.watch(serversProvider).valueOrNull ?? const <ServerConfig>[];
+  final servers =
+      ref.watch(serversProvider).valueOrNull ?? const <ServerConfig>[];
   final id = ref.watch(activeIdProvider).valueOrNull;
   for (final s in servers) {
     if (s.id == id) return s;
@@ -98,8 +103,9 @@ class OverviewNotifier extends AsyncNotifier<Overview> {
   void push(Overview value) => state = AsyncData(value);
 }
 
-final overviewProvider =
-    AsyncNotifierProvider<OverviewNotifier, Overview>(OverviewNotifier.new);
+final overviewProvider = AsyncNotifierProvider<OverviewNotifier, Overview>(
+  OverviewNotifier.new,
+);
 
 /// 项目列表，同样支持 WebSocket 推送。
 class ProjectsNotifier extends AsyncNotifier<List<ProjectSummary>> {
@@ -115,7 +121,8 @@ class ProjectsNotifier extends AsyncNotifier<List<ProjectSummary>> {
 
 final projectsProvider =
     AsyncNotifierProvider<ProjectsNotifier, List<ProjectSummary>>(
-        ProjectsNotifier.new);
+      ProjectsNotifier.new,
+    );
 
 /// 全局心跳：AppShell 每 12 秒 +1，回到前台也 +1。
 ///
@@ -130,13 +137,15 @@ final heartbeatProvider = StateProvider<int>((ref) => 0);
 final connectivityProvider = StreamProvider<bool>((ref) async* {
   final results = await Connectivity().checkConnectivity();
   yield results.any((r) => r != ConnectivityResult.none);
-  yield* Connectivity().onConnectivityChanged
-      .map((results) => results.any((r) => r != ConnectivityResult.none));
+  yield* Connectivity().onConnectivityChanged.map(
+    (results) => results.any((r) => r != ConnectivityResult.none),
+  );
 });
 
-
 /// 站内通知。收到实时事件或手动刷新时重新拉取。
-final notificationsProvider = FutureProvider<List<NotificationInfo>>((ref) async {
+final notificationsProvider = FutureProvider<List<NotificationInfo>>((
+  ref,
+) async {
   final api = ref.watch(apiProvider);
   if (api == null) return const [];
   return api.notifications();

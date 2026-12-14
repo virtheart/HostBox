@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/server_store.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
+import '../theme/app_icons.dart';
 
 /// 服务器页：第一次启动时在这里添加面板；之后从首页的服务器名称进来切换或添加。
 class ServersPage extends ConsumerStatefulWidget {
@@ -50,7 +51,9 @@ class _ServersPageState extends ConsumerState<ServersPage> {
     });
     try {
       final info = await HostboxApi(_address.text, _key.text).systemInfo();
-      setState(() => _testResult = '连接成功：${info.name} · hostbox ${info.version}');
+      setState(
+        () => _testResult = '连接成功：${info.name} · hostbox ${info.version}',
+      );
     } catch (e) {
       setState(() => _error = '$e');
     } finally {
@@ -64,11 +67,9 @@ class _ServersPageState extends ConsumerState<ServersPage> {
       _error = null;
     });
     try {
-      await ref.read(serversProvider.notifier).add(
-        name: _name.text,
-        address: _address.text,
-        apiKey: _key.text,
-      );
+      await ref
+          .read(serversProvider.notifier)
+          .add(name: _name.text, address: _address.text, apiKey: _key.text);
       _name.clear();
       _address.clear();
       _key.clear();
@@ -78,9 +79,8 @@ class _ServersPageState extends ConsumerState<ServersPage> {
       });
       widget.onDone?.call();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('服务器已添加，现在显示的是它的数据')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('服务器已添加，现在显示的是它的数据')));
       }
     } catch (e) {
       setState(() => _error = '$e');
@@ -91,96 +91,113 @@ class _ServersPageState extends ConsumerState<ServersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final servers = ref.watch(serversProvider).valueOrNull ?? const <ServerConfig>[];
+    final servers =
+        ref.watch(serversProvider).valueOrNull ?? const <ServerConfig>[];
     final activeId = ref.watch(activeIdProvider).valueOrNull;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: AppBackground(
-      child: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(22, 18, 22, MediaQuery.paddingOf(context).bottom + 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              '服务器',
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.ink,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              servers.isEmpty ? '先添加一台装了 Hostbox 的服务器' : '点一台切换过去，数据会一起刷新',
-                              style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (widget.onDone != null)
-                        IconButton(
-                          onPressed: widget.onDone,
-                          icon: const Icon(Icons.close_rounded, color: AppColors.ink),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  for (final s in servers) ...[
-                    _ServerCard(
-                      server: s,
-                      active: activeId == s.id,
-                      onSwitch: () {
-                        ref.read(activeIdProvider.notifier).set(s.id);
-                        widget.onDone?.call();
-                      },
-                      onDelete: () => ref.read(serversProvider.notifier).remove(s.id),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  if (servers.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => setState(() => _showForm = !_showForm),
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('添加服务器'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.ink,
-                          side: const BorderSide(color: AppColors.line),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  if (_showForm || servers.isEmpty) ...[
-                    _ServerForm(
-                      name: _name,
-                      address: _address,
-                      apiKey: _key,
-                      testing: _testing,
-                      saving: _saving,
-                      testResult: _testResult,
-                      error: _error,
-                      onTest: _test,
-                      onSave: _save,
-                    ),
-                  ],
-                ],
-              ),
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              22,
+              18,
+              22,
+              MediaQuery.paddingOf(context).bottom + 32,
             ),
-      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            '服务器',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            servers.isEmpty
+                                ? '先添加一台装了 Hostbox 的服务器'
+                                : '点一台切换过去，数据会一起刷新',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (widget.onDone != null)
+                      IconButton(
+                        onPressed: widget.onDone,
+                        icon: const AppIcon(
+                          AppIcons.close,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                for (final s in servers) ...[
+                  _ServerCard(
+                    server: s,
+                    active: activeId == s.id,
+                    onSwitch: () {
+                      ref.read(activeIdProvider.notifier).set(s.id);
+                      widget.onDone?.call();
+                    },
+                    onDelete: () =>
+                        ref.read(serversProvider.notifier).remove(s.id),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (servers.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => setState(() => _showForm = !_showForm),
+                      icon: const AppIcon(AppIcons.add, size: 18),
+                      label: const Text('添加服务器'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.ink,
+                        side: const BorderSide(color: AppColors.line),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (_showForm || servers.isEmpty) ...[
+                  _ServerForm(
+                    name: _name,
+                    address: _address,
+                    apiKey: _key,
+                    testing: _testing,
+                    saving: _saving,
+                    testResult: _testResult,
+                    error: _error,
+                    onTest: _test,
+                    onSave: _save,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -206,7 +223,10 @@ class _ServerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.glass,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: active ? AppColors.accent : const Color(0x8CFFFFFF), width: active ? 1.5 : 1),
+        border: Border.all(
+          color: active ? AppColors.accent : const Color(0x8CFFFFFF),
+          width: active ? 1.5 : 1,
+        ),
       ),
       child: Row(
         children: [
@@ -217,7 +237,11 @@ class _ServerCard extends StatelessWidget {
               color: active ? AppColors.accentSoft : AppColors.surface,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(Icons.dns_rounded, size: 20, color: active ? AppColors.accent : AppColors.inkMuted),
+            child: AppIcon(
+              AppIcons.server,
+              size: 20,
+              color: active ? AppColors.accent : AppColors.inkMuted,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -234,15 +258,31 @@ class _ServerCard extends StatelessWidget {
                           server.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.ink),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
                         ),
                       ),
                       if (active) ...[
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(color: AppColors.okFill, borderRadius: BorderRadius.circular(999)),
-                          child: const Text('当前', style: TextStyle(fontSize: 10, color: AppColors.okInk)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.okFill,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            '当前',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: AppColors.okInk,
+                            ),
+                          ),
                         ),
                       ],
                     ],
@@ -252,7 +292,10 @@ class _ServerCard extends StatelessWidget {
                     server.address,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.inkMuted),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.inkMuted,
+                    ),
                   ),
                 ],
               ),
@@ -261,7 +304,11 @@ class _ServerCard extends StatelessWidget {
           IconButton(
             tooltip: '删除这台服务器',
             onPressed: () => _confirmDelete(context),
-            icon: const Icon(Icons.delete_outline_rounded, size: 19, color: AppColors.inkFaint),
+            icon: const AppIcon(
+              AppIcons.delete,
+              size: 19,
+              color: AppColors.inkFaint,
+            ),
           ),
         ],
       ),
@@ -275,13 +322,19 @@ class _ServerCard extends StatelessWidget {
         title: const Text('删除服务器'),
         content: Text('只从 App 里移除「${server.name}」，不会改动服务器上的任何东西。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               onDelete();
             },
-            child: const Text('删除', style: TextStyle(color: AppColors.dangerInk)),
+            child: const Text(
+              '删除',
+              style: TextStyle(color: AppColors.dangerInk),
+            ),
           ),
         ],
       ),
@@ -326,7 +379,11 @@ class _ServerForm extends StatelessWidget {
         children: [
           const Text(
             '添加服务器',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -336,16 +393,31 @@ class _ServerForm extends StatelessWidget {
           const SizedBox(height: 14),
           _Field(label: '名称（可不填）', hint: '默认用主机名', controller: name),
           const SizedBox(height: 10),
-          _Field(label: '面板地址', hint: 'https://panel.example.com 或 http://IP:7170', controller: address),
+          _Field(
+            label: '面板地址',
+            hint: 'https://panel.example.com 或 http://IP:7170',
+            controller: address,
+          ),
           const SizedBox(height: 10),
-          _Field(label: 'API Key', hint: 'hb_…', controller: apiKey, obscure: true),
+          _Field(
+            label: 'API Key',
+            hint: 'hb_…',
+            controller: apiKey,
+            obscure: true,
+          ),
           if (testResult != null) ...[
             const SizedBox(height: 10),
-            Text(testResult!, style: const TextStyle(fontSize: 12, color: AppColors.okInk)),
+            Text(
+              testResult!,
+              style: const TextStyle(fontSize: 12, color: AppColors.okInk),
+            ),
           ],
           if (error != null) ...[
             const SizedBox(height: 10),
-            Text(error!, style: const TextStyle(fontSize: 12, color: AppColors.dangerInk)),
+            Text(
+              error!,
+              style: const TextStyle(fontSize: 12, color: AppColors.dangerInk),
+            ),
           ],
           const SizedBox(height: 14),
           Row(
@@ -357,7 +429,9 @@ class _ServerForm extends StatelessWidget {
                     foregroundColor: AppColors.ink,
                     side: const BorderSide(color: AppColors.line),
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                   child: Text(testing ? '测试中…' : '测试连接'),
                 ),
@@ -370,7 +444,9 @@ class _ServerForm extends StatelessWidget {
                     backgroundColor: AppColors.accent,
                     foregroundColor: AppColors.onAccent,
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                   child: Text(saving ? '保存中…' : '保存并使用'),
                 ),
@@ -384,7 +460,12 @@ class _ServerForm extends StatelessWidget {
 }
 
 class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.hint, required this.controller, this.obscure = false});
+  const _Field({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    this.obscure = false,
+  });
 
   final String label;
   final String hint;
@@ -404,7 +485,10 @@ class _Field extends StatelessWidget {
         hintStyle: const TextStyle(fontSize: 12, color: AppColors.inkFaint),
         filled: true,
         fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
           borderSide: const BorderSide(color: AppColors.line),

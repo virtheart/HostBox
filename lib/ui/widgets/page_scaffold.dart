@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 import 'app_background.dart';
 
 /// 四个 Tab 页共用的外壳：统一背景、安全区、大标题和右侧操作。
@@ -12,6 +13,7 @@ class TabPage extends StatelessWidget {
     required this.child,
     this.actions = const [],
     this.onRefresh,
+    this.showBack = false,
   });
 
   final String title;
@@ -22,43 +24,96 @@ class TabPage extends StatelessWidget {
   /// 下拉刷新；为空时内容仍可滚动，但不显示刷新指示。
   final RefreshCallback? onRefresh;
 
+  /// 二级页面：左侧返回按钮，标题缩小到返回键右侧（与 AI 助手页头部一致）。
+  final bool showBack;
+
+  Widget _subHeader(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: '返回',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const AppIcon(AppIcons.back, color: AppColors.ink),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AppColors.inkMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        ...actions,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final content = SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(22, 18, 22, MediaQuery.paddingOf(context).bottom + 96),
+      padding: EdgeInsets.fromLTRB(
+        showBack ? 18 : 22,
+        showBack ? 10 : 18,
+        showBack ? 18 : 22,
+        MediaQuery.paddingOf(context).bottom + 96,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                        letterSpacing: 0.2,
+          if (showBack)
+            _subHeader(context)
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                          letterSpacing: 0.2,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              ...actions,
-            ],
-          ),
+                ...actions,
+              ],
+            ),
           const SizedBox(height: 18),
           child,
         ],
@@ -98,7 +153,11 @@ class StateHint extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, height: 1.5, color: AppColors.inkMuted),
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: AppColors.inkMuted,
+            ),
           ),
           if (onRetry != null) ...[
             const SizedBox(height: 8),

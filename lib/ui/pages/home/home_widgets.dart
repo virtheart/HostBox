@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_assets.dart';
 import '../../theme/app_colors.dart';
 import 'home_data.dart';
+import '../../theme/app_icons.dart';
 
 /// 顶部服务器卡：运行状态 + 3D 服务器图 + 三项统计 + 三个资源环。
 class ClusterCard extends StatelessWidget {
@@ -57,8 +58,8 @@ class ClusterCard extends StatelessWidget {
                           color: AppColors.okInk,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.check_rounded,
+                        child: const AppIcon(
+                          AppIcons.check,
                           size: 15,
                           color: Colors.white,
                         ),
@@ -94,8 +95,8 @@ class ClusterCard extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(
-                                    Icons.auto_awesome_rounded,
+                                  const AppIcon(
+                                    AppIcons.ai,
                                     size: 11,
                                     color: AppColors.accentLight,
                                   ),
@@ -128,11 +129,7 @@ class ClusterCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 const Row(
                   children: [
-                    Icon(
-                      Icons.bar_chart_rounded,
-                      size: 13,
-                      color: AppColors.accent,
-                    ),
+                    AppIcon(AppIcons.chart, size: 13, color: AppColors.accent),
                     SizedBox(width: 6),
                     Text(
                       '资源使用率',
@@ -420,8 +417,8 @@ class SectionHeader extends StatelessWidget {
                     color: AppColors.inkMuted,
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right_rounded,
+                const AppIcon(
+                  AppIcons.chevronRight,
                   size: 15,
                   color: AppColors.inkMuted,
                 ),
@@ -504,8 +501,8 @@ class CloudAppCard extends StatelessWidget {
                             color: Color(0x66FFFFFF),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.more_horiz_rounded,
+                          child: const AppIcon(
+                            AppIcons.more,
                             size: 14,
                             color: AppColors.inkMuted,
                           ),
@@ -526,8 +523,8 @@ class CloudAppCard extends StatelessWidget {
                   const SizedBox(height: 5),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.public_rounded,
+                      const AppIcon(
+                        AppIcons.publicGlobe,
                         size: 11,
                         color: AppColors.inkFaint,
                       ),
@@ -546,8 +543,8 @@ class CloudAppCard extends StatelessWidget {
                       const SizedBox(width: 7),
                       Container(width: 1, height: 9, color: AppColors.line),
                       const SizedBox(width: 7),
-                      const Icon(
-                        Icons.schedule_rounded,
+                      const AppIcon(
+                        AppIcons.clock,
                         size: 11,
                         color: AppColors.inkFaint,
                       ),

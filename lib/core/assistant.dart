@@ -50,18 +50,17 @@ class AiChatState {
     AiUsage? usage,
     bool? loading,
     String? error,
-  }) =>
-      AiChatState(
-        chats: chats ?? this.chats,
-        chatId: clearChatId ? null : (chatId ?? this.chatId),
-        blocks: blocks ?? this.blocks,
-        live: live ?? this.live,
-        busy: busy ?? this.busy,
-        pending: clearPending ? null : (pending ?? this.pending),
-        usage: usage ?? this.usage,
-        loading: loading ?? this.loading,
-        error: error,
-      );
+  }) => AiChatState(
+    chats: chats ?? this.chats,
+    chatId: clearChatId ? null : (chatId ?? this.chatId),
+    blocks: blocks ?? this.blocks,
+    live: live ?? this.live,
+    busy: busy ?? this.busy,
+    pending: clearPending ? null : (pending ?? this.pending),
+    usage: usage ?? this.usage,
+    loading: loading ?? this.loading,
+    error: error,
+  );
 }
 
 /// 对话列表、流式输出、确认流程都在这里；切换服务器后整个状态重建。
@@ -86,10 +85,19 @@ class AiChatController extends StateNotifier<AiChatState> {
   Future<void> openChat(String id) async {
     if (state.busy || _api == null) return;
     _cancel?.cancel();
-    state = state.copyWith(chatId: id, blocks: const [], live: const [], loading: true, clearPending: true);
+    state = state.copyWith(
+      chatId: id,
+      blocks: const [],
+      live: const [],
+      loading: true,
+      clearPending: true,
+    );
     try {
       final detail = await _api.assistantChat(id);
-      state = state.copyWith(blocks: detail.turns.expand(AiBlock.fromItems).toList(), loading: false);
+      state = state.copyWith(
+        blocks: detail.turns.expand(AiBlock.fromItems).toList(),
+        loading: false,
+      );
     } catch (e) {
       state = state.copyWith(loading: false, error: '$e');
     }
@@ -106,9 +114,13 @@ class AiChatController extends StateNotifier<AiChatState> {
     try {
       await api.deleteAssistantChat(id);
       if (id == state.chatId) {
-        state = AiChatState(chats: state.chats.where((c) => c.id != id).toList());
+        state = AiChatState(
+          chats: state.chats.where((c) => c.id != id).toList(),
+        );
       } else {
-        state = state.copyWith(chats: state.chats.where((c) => c.id != id).toList());
+        state = state.copyWith(
+          chats: state.chats.where((c) => c.id != id).toList(),
+        );
       }
     } catch (e) {
       state = state.copyWith(error: '$e');
@@ -157,12 +169,18 @@ class AiChatController extends StateNotifier<AiChatState> {
       await loadChats();
       if (id != null) {
         final detail = await api.assistantChat(id);
-        state = state.copyWith(blocks: detail.turns.expand(AiBlock.fromItems).toList(), live: const []);
+        state = state.copyWith(
+          blocks: detail.turns.expand(AiBlock.fromItems).toList(),
+          live: const [],
+        );
       }
     } catch (e) {
       if (cancel.isCancelled) {
         // 用户主动停止：把已输出的部分留在页面上。
-        state = state.copyWith(blocks: [...state.blocks, ...state.live], live: const []);
+        state = state.copyWith(
+          blocks: [...state.blocks, ...state.live],
+          live: const [],
+        );
       } else {
         state = state.copyWith(error: e is ApiException ? e.message : '$e');
       }
@@ -197,7 +215,10 @@ class AiChatController extends StateNotifier<AiChatState> {
             break;
           case 'function_call':
             state = state.copyWith(
-              live: [...state.live, ...AiBlock.fromItems([it])],
+              live: [
+                ...state.live,
+                ...AiBlock.fromItems([it]),
+              ],
             );
             break;
         }
@@ -208,23 +229,33 @@ class AiChatController extends StateNotifier<AiChatState> {
         state = state.copyWith(
           live: [
             for (final b in state.live)
-              if (b is AiCallBlock && b.callId == callId) b.copyWith(result: result) else b,
+              if (b is AiCallBlock && b.callId == callId)
+                b.copyWith(result: result)
+              else
+                b,
           ],
         );
         break;
       case 'confirm':
         final c = ev['confirm'];
         state = state.copyWith(
-          pending: c is Map ? AiPending.fromJson(Map<String, dynamic>.from(c)) : null,
+          pending: c is Map
+              ? AiPending.fromJson(Map<String, dynamic>.from(c))
+              : null,
           clearPending: c is! Map,
         );
         break;
       case 'usage':
         final u = ev['usage'];
-        if (u is Map) state = state.copyWith(usage: AiUsage.fromJson(Map<String, dynamic>.from(u)));
+        if (u is Map)
+          state = state.copyWith(
+            usage: AiUsage.fromJson(Map<String, dynamic>.from(u)),
+          );
         break;
       case 'error':
-        state = state.copyWith(error: _s(ev['error']).isEmpty ? '请求失败' : _s(ev['error']));
+        state = state.copyWith(
+          error: _s(ev['error']).isEmpty ? '请求失败' : _s(ev['error']),
+        );
         break;
     }
   }
@@ -239,7 +270,11 @@ class AiChatController extends StateNotifier<AiChatState> {
     } else if (kind == 'bot' && last is AiBotBlock && last.live) {
       live[live.length - 1] = last.copyWith(text: last.text + delta);
     } else {
-      live.add(kind == 'think' ? AiThinkBlock(delta, live: true) : AiBotBlock(delta, live: true));
+      live.add(
+        kind == 'think'
+            ? AiThinkBlock(delta, live: true)
+            : AiBotBlock(delta, live: true),
+      );
     }
     state = state.copyWith(live: live);
   }
@@ -250,9 +285,15 @@ class AiChatController extends StateNotifier<AiChatState> {
     if (live.isEmpty) return;
     final last = live.last;
     if (kind == 'think' && last is AiThinkBlock) {
-      live[live.length - 1] = last.copyWith(text: last.text.isEmpty ? text : last.text, live: false);
+      live[live.length - 1] = last.copyWith(
+        text: last.text.isEmpty ? text : last.text,
+        live: false,
+      );
     } else if (kind == 'bot' && last is AiBotBlock) {
-      live[live.length - 1] = last.copyWith(text: last.text.isEmpty ? text : last.text, live: false);
+      live[live.length - 1] = last.copyWith(
+        text: last.text.isEmpty ? text : last.text,
+        live: false,
+      );
     } else {
       return;
     }
@@ -260,7 +301,9 @@ class AiChatController extends StateNotifier<AiChatState> {
   }
 }
 
-final aiChatProvider = StateNotifierProvider<AiChatController, AiChatState>((ref) {
+final aiChatProvider = StateNotifierProvider<AiChatController, AiChatState>((
+  ref,
+) {
   return AiChatController(ref.watch(apiProvider));
 });
 

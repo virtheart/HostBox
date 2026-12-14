@@ -4,6 +4,7 @@ import '../pages/containers_page.dart';
 import '../pages/home_page.dart';
 import '../pages/monitor_page.dart';
 import '../pages/projects_page.dart';
+import '../theme/app_icons.dart';
 
 /// 底部导航的四个 Tab。枚举顺序就是底栏从左到右的顺序。
 ///
@@ -19,18 +20,18 @@ extension AppTabSpec on AppTab {
     AppTab.monitor => '监控',
   };
 
-  IconData get icon => switch (this) {
-    AppTab.home => Icons.home_outlined,
-    AppTab.projects => Icons.folder_outlined,
-    AppTab.containers => Icons.inventory_2_outlined,
-    AppTab.monitor => Icons.monitor_heart_outlined,
+  AppIconData get icon => switch (this) {
+    AppTab.home => AppIcons.home,
+    AppTab.projects => AppIcons.folder,
+    AppTab.containers => AppIcons.container,
+    AppTab.monitor => AppIcons.monitor,
   };
 
-  IconData get activeIcon => switch (this) {
-    AppTab.home => Icons.home_rounded,
-    AppTab.projects => Icons.folder_rounded,
-    AppTab.containers => Icons.inventory_2_rounded,
-    AppTab.monitor => Icons.monitor_heart_rounded,
+  AppIconData get activeIcon => switch (this) {
+    AppTab.home => AppIcons.home,
+    AppTab.projects => AppIcons.folder,
+    AppTab.containers => AppIcons.container,
+    AppTab.monitor => AppIcons.monitorActive,
   };
 
   /// 该 Tab 对应的页面实例。

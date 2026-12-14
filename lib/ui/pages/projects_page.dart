@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/page_scaffold.dart';
 import 'project_page.dart';
+import '../theme/app_icons.dart';
 
 /// 项目：列出面板上的项目，点进去看画布、部署和日志。
 class ProjectsPage extends ConsumerStatefulWidget {
@@ -30,7 +31,10 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
             TextField(
               controller: name,
               autofocus: true,
-              decoration: const InputDecoration(labelText: '项目标识（英文、小写）', hintText: 'my-site'),
+              decoration: const InputDecoration(
+                labelText: '项目标识（英文、小写）',
+                hintText: 'my-site',
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -40,8 +44,14 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('创建')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('创建'),
+          ),
         ],
       ),
     );
@@ -60,7 +70,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
   }
 
   @override
@@ -68,41 +80,51 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     final projectsAsync = ref.watch(projectsProvider);
     final projects = projectsAsync.valueOrNull ?? const <ProjectSummary>[];
     return TabPage(
-          title: '项目',
-          subtitle: '${projects.length} 个项目 · 点进去看画布、部署和日志',
-          actions: [
-            IconButton(
-              tooltip: '新建项目',
-              onPressed: _create,
-              icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.accent, size: 24),
-            ),
-          ],
-          onRefresh: () => ref.refresh(projectsProvider.future),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (projectsAsync.hasError)
-                StateHint(message: '${projectsAsync.error}', onRetry: () => ref.refresh(projectsProvider.future))
-              else if (projects.isEmpty)
-                const StateHint(message: '还没有项目，点右上角新建一个')
-              else
-                for (var i = 0; i < projects.length; i++) ...[
-                  _ProjectCard(
-                    project: projects[i],
-                    onTap: () {
-                      final p = projects[i];
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ProjectPage(id: p.id, title: p.title.isEmpty ? p.name : p.title),
-                        ),
-                      );
-                    },
-                  ),
-                  if (i != projects.length - 1) const SizedBox(height: 10),
-                ],
-            ],
+      title: '项目',
+      subtitle: '${projects.length} 个项目 · 点进去看画布、部署和日志',
+      actions: [
+        IconButton(
+          tooltip: '新建项目',
+          onPressed: _create,
+          icon: const AppIcon(
+            AppIcons.addCircle,
+            color: AppColors.accent,
+            size: 24,
           ),
-        );
+        ),
+      ],
+      onRefresh: () => ref.refresh(projectsProvider.future),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (projectsAsync.hasError)
+            StateHint(
+              message: '${projectsAsync.error}',
+              onRetry: () => ref.refresh(projectsProvider.future),
+            )
+          else if (projects.isEmpty)
+            const StateHint(message: '还没有项目，点右上角新建一个')
+          else
+            for (var i = 0; i < projects.length; i++) ...[
+              _ProjectCard(
+                project: projects[i],
+                onTap: () {
+                  final p = projects[i];
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ProjectPage(
+                        id: p.id,
+                        title: p.title.isEmpty ? p.name : p.title,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              if (i != projects.length - 1) const SizedBox(height: 10),
+            ],
+        ],
+      ),
+    );
   }
 }
 
@@ -128,7 +150,13 @@ class _ProjectCard extends StatelessWidget {
           color: AppColors.glass,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0x7AFFFFFF)),
-          boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 18, offset: Offset(0, 8))],
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F000000),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -137,11 +165,12 @@ class _ProjectCard extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: (running > 0 ? AppColors.okInk : AppColors.inkFaint).withValues(alpha: 0.12),
+                color: (running > 0 ? AppColors.okInk : AppColors.inkFaint)
+                    .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                Icons.folder_rounded,
+              child: AppIcon(
+                AppIcons.folder,
                 size: 20,
                 color: running > 0 ? AppColors.okInk : AppColors.inkMuted,
               ),
@@ -155,24 +184,38 @@ class _ProjectCard extends StatelessWidget {
                     project.title.isEmpty ? project.name : project.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     '${project.name} · $status',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted),
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: AppColors.inkMuted,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '更新于 ${relativeTime(project.updatedAt)}',
-                    style: const TextStyle(fontSize: 9.5, color: AppColors.inkFaint),
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      color: AppColors.inkFaint,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.inkFaint, size: 20),
+            const AppIcon(
+              AppIcons.chevronRight,
+              color: AppColors.inkFaint,
+              size: 20,
+            ),
           ],
         ),
       ),

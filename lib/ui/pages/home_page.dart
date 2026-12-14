@@ -18,6 +18,7 @@ import 'domains_page.dart';
 import 'notifications_page.dart';
 import 'home/home_data.dart';
 import 'home/home_widgets.dart';
+import '../theme/app_icons.dart';
 
 /// 首页：当前服务器概览 + 快捷操作 + 我的应用 + 最近动态。
 ///
@@ -35,7 +36,8 @@ class HomePage extends ConsumerWidget {
     final projects = projectsAsync.valueOrNull ?? const <ProjectSummary>[];
     final overviewError = overviewAsync.error;
     final projectsError = projectsAsync.error;
-    final notifications = ref.watch(notificationsProvider).valueOrNull ??
+    final notifications =
+        ref.watch(notificationsProvider).valueOrNull ??
         const <NotificationInfo>[];
     final snapshot = _snapshot(overview, projects, active);
 
@@ -137,7 +139,9 @@ class HomePage extends ConsumerWidget {
                     const SizedBox(height: 10),
                     if (projects.isEmpty)
                       _EmptyHint(
-                        text: projectsError == null ? '还没有项目，去「项目」里新建一个' : '$projectsError',
+                        text: projectsError == null
+                            ? '还没有项目，去「项目」里新建一个'
+                            : '$projectsError',
                         onAction: () => _go(context, AppTab.projects),
                       )
                     else
@@ -159,7 +163,10 @@ class HomePage extends ConsumerWidget {
                     if (snapshot.activities.isEmpty)
                       const Text(
                         '部署项目后，这里会出现最近的变化',
-                        style: TextStyle(fontSize: 11, color: AppColors.inkFaint),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.inkFaint,
+                        ),
                       )
                     else
                       ActivityTimeline(items: snapshot.activities),
@@ -201,9 +208,8 @@ class HomePage extends ConsumerWidget {
       case '部署应用':
         _go(context, AppTab.projects);
       case '域名管理':
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DomainsPage()),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const DomainsPage()));
       default:
         _toast(context, '「${action.label}」还没接');
     }
@@ -226,33 +232,41 @@ class HomePage extends ConsumerWidget {
       );
   }
 
-  HomeSnapshot _snapshot(Overview? overview, List<ProjectSummary> projects, ServerConfig? active) {
+  HomeSnapshot _snapshot(
+    Overview? overview,
+    List<ProjectSummary> projects,
+    ServerConfig? active,
+  ) {
     final counts = overview?.counts;
     final usage = overview?.usage;
     final apps = <CloudApp>[];
     for (var i = 0; i < projects.length && i < 3; i++) {
       final p = projects[i];
       final domain = p.services.isNotEmpty ? p.services.first.image : '';
-      apps.add(CloudApp(
-        name: p.title.isEmpty ? p.name : p.title,
-        project: p.name,
-        domain: domain.isEmpty ? '尚未部署' : domain,
-        updated: '更新于 ${relativeTime(p.updatedAt)}',
-        status: p.running > 0
-            ? AppStatus.running
-            : (p.total > 0 ? AppStatus.error : AppStatus.warning),
-        icon: i.isEven ? AppAssets.appCloudBox : AppAssets.appSparkle,
-      ));
+      apps.add(
+        CloudApp(
+          name: p.title.isEmpty ? p.name : p.title,
+          project: p.name,
+          domain: domain.isEmpty ? '尚未部署' : domain,
+          updated: '更新于 ${relativeTime(p.updatedAt)}',
+          status: p.running > 0
+              ? AppStatus.running
+              : (p.total > 0 ? AppStatus.error : AppStatus.warning),
+          icon: i.isEven ? AppAssets.appCloudBox : AppAssets.appSparkle,
+        ),
+      );
     }
 
     final activities = <ActivityItem>[];
     for (final p in projects.take(4)) {
-      activities.add(ActivityItem(
-        title: p.running > 0 ? '应用运行中' : '项目已创建',
-        detail: p.title.isEmpty ? p.name : p.title,
-        time: relativeTime(p.updatedAt),
-        icon: p.running > 0 ? AppAssets.tlDeploy : AppAssets.tlContainer,
-      ));
+      activities.add(
+        ActivityItem(
+          title: p.running > 0 ? '应用运行中' : '项目已创建',
+          detail: p.title.isEmpty ? p.name : p.title,
+          time: relativeTime(p.updatedAt),
+          icon: p.running > 0 ? AppAssets.tlDeploy : AppAssets.tlContainer,
+        ),
+      );
     }
 
     return HomeSnapshot(
@@ -314,7 +328,7 @@ class _HomeHeader extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [AppColors.accentLight, AppColors.accent],
           ).createShader(rect),
-          child: const Icon(Icons.cloud_rounded, size: 26, color: Colors.white),
+          child: const AppIcon(AppIcons.cloud, size: 26, color: Colors.white),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -338,8 +352,8 @@ class _HomeHeader extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                    const AppIcon(
+                      AppIcons.arrowDown,
                       size: 18,
                       color: AppColors.ink,
                     ),
@@ -352,7 +366,9 @@ class _HomeHeader extends StatelessWidget {
                       width: 5,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: connected ? AppColors.okInk : AppColors.dangerInk,
+                        color: connected
+                            ? AppColors.okInk
+                            : AppColors.dangerInk,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -385,7 +401,7 @@ class _HomeHeader extends StatelessWidget {
           ),
         ),
         _CircleButton(
-          icon: Icons.notifications_none_rounded,
+          icon: AppIcons.bell,
           badge: unread > 0,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const NotificationsPage()),
@@ -436,7 +452,7 @@ class _CircleButton extends StatelessWidget {
     this.badge = false,
   });
 
-  final IconData icon;
+  final AppIconData icon;
   final VoidCallback onTap;
   final bool badge;
 
@@ -452,7 +468,7 @@ class _CircleButton extends StatelessWidget {
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            Icon(icon, size: 23, color: AppColors.ink),
+            AppIcon(icon, size: 23, color: AppColors.ink),
             if (badge)
               Positioned(
                 right: 6,
@@ -490,14 +506,17 @@ class _ErrorBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.dangerInk),
+          const AppIcon(AppIcons.error, size: 18, color: AppColors.dangerInk),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.dangerInk),
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppColors.dangerInk,
+              ),
             ),
           ),
           TextButton(onPressed: onRetry, child: const Text('重试')),

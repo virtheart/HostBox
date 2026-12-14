@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 
 /// 连不上服务器时的整页状态：像 404 一样单独占一屏，不混在正常数据里。
 ///
@@ -14,8 +15,8 @@ class ServerOfflineView extends StatelessWidget {
     super.key,
     required this.onRetry,
     this.onSwitchServer,
-  })  : _kind = _OfflineKind.network,
-        message = '';
+  }) : _kind = _OfflineKind.network,
+       message = '';
 
   const ServerOfflineView.server({
     super.key,
@@ -46,8 +47,8 @@ class ServerOfflineView extends StatelessWidget {
                 color: AppColors.accentSoft,
                 borderRadius: BorderRadius.circular(30),
               ),
-              child: Icon(
-                isNetwork ? Icons.wifi_off_rounded : Icons.cloud_off_rounded,
+              child: AppIcon(
+                isNetwork ? AppIcons.wifiOff : AppIcons.cloudOff,
                 size: 46,
                 color: AppColors.accent,
               ),

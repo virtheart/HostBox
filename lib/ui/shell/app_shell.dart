@@ -27,7 +27,8 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
+class _AppShellState extends ConsumerState<AppShell>
+    with WidgetsBindingObserver {
   AppTab _current = AppTab.home;
   Timer? _heartbeatTimer;
 
@@ -35,7 +36,10 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) => _heartbeat());
+    _heartbeatTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _heartbeat(),
+    );
   }
 
   @override
@@ -67,9 +71,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
   void _openAi() {
     HapticFeedback.mediumImpact();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const AssistantPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AssistantPage()));
   }
 
   @override
@@ -142,9 +145,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 void openServersPage(BuildContext context) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => ServersPage(
-        onDone: () => Navigator.of(context).pop(),
-      ),
+      builder: (_) => ServersPage(onDone: () => Navigator.of(context).pop()),
     ),
   );
 }

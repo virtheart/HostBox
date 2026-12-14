@@ -29,17 +29,17 @@ class ServerInfo {
   final String publicIp;
 
   factory ServerInfo.fromJson(Map<String, dynamic> j) => ServerInfo(
-        name: _s(j['name']),
-        os: _s(j['os']),
-        arch: _s(j['arch']),
-        cpuCores: _i(j['cpuCores']),
-        uptime: _i(j['uptime']),
-        docker: _s(j['docker']),
-        dockerOk: j['dockerOk'] == true,
-        version: _s(j['version']),
-        domain: _s(j['domain']),
-        publicIp: _s(j['publicIp']),
-      );
+    name: _s(j['name']),
+    os: _s(j['os']),
+    arch: _s(j['arch']),
+    cpuCores: _i(j['cpuCores']),
+    uptime: _i(j['uptime']),
+    docker: _s(j['docker']),
+    dockerOk: j['dockerOk'] == true,
+    version: _s(j['version']),
+    domain: _s(j['domain']),
+    publicIp: _s(j['publicIp']),
+  );
 }
 
 class Usage {
@@ -62,14 +62,14 @@ class Usage {
   final int diskTotal;
 
   factory Usage.fromJson(Map<String, dynamic> j) => Usage(
-        cpu: _d(j['cpu']),
-        mem: _d(j['mem']),
-        memUsed: _i(j['memUsed']),
-        memTotal: _i(j['memTotal']),
-        disk: _d(j['disk']),
-        diskUsed: _i(j['diskUsed']),
-        diskTotal: _i(j['diskTotal']),
-      );
+    cpu: _d(j['cpu']),
+    mem: _d(j['mem']),
+    memUsed: _i(j['memUsed']),
+    memTotal: _i(j['memTotal']),
+    disk: _d(j['disk']),
+    diskUsed: _i(j['diskUsed']),
+    diskTotal: _i(j['diskTotal']),
+  );
 }
 
 class OverviewCounts {
@@ -88,23 +88,30 @@ class OverviewCounts {
   final int images;
 
   factory OverviewCounts.fromJson(Map<String, dynamic> j) => OverviewCounts(
-        projects: _i(j['projects']),
-        containers: _i(j['containers']),
-        running: _i(j['running']),
-        domains: _i(j['domains']),
-        images: _i(j['images']),
-      );
+    projects: _i(j['projects']),
+    containers: _i(j['containers']),
+    running: _i(j['running']),
+    domains: _i(j['domains']),
+    images: _i(j['images']),
+  );
 }
 
 class PortInfo {
-  const PortInfo({required this.private, required this.public, required this.type});
+  const PortInfo({
+    required this.private,
+    required this.public,
+    required this.type,
+  });
 
   final int private;
   final int public;
   final String type;
 
-  factory PortInfo.fromJson(Map<String, dynamic> j) =>
-      PortInfo(private: _i(j['private']), public: _i(j['public']), type: _s(j['type']));
+  factory PortInfo.fromJson(Map<String, dynamic> j) => PortInfo(
+    private: _i(j['private']),
+    public: _i(j['public']),
+    type: _s(j['type']),
+  );
 
   String get text => public > 0 ? '$public→$private' : '$private';
 }
@@ -129,17 +136,25 @@ class ContainerInfo {
   bool get running => state == 'running';
 
   factory ContainerInfo.fromJson(Map<String, dynamic> j) => ContainerInfo(
-        id: _s(j['id']),
-        name: _s(j['name']),
-        image: _s(j['image']),
-        state: _s(j['state']),
-        status: _s(j['status']),
-        ports: (j['ports'] as List? ?? const []).whereType<Map>().map((e) => PortInfo.fromJson(Map<String, dynamic>.from(e))).toList(),
-      );
+    id: _s(j['id']),
+    name: _s(j['name']),
+    image: _s(j['image']),
+    state: _s(j['state']),
+    status: _s(j['status']),
+    ports: (j['ports'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => PortInfo.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+  );
 }
 
 class Overview {
-  const Overview({required this.server, required this.counts, required this.usage, required this.containers});
+  const Overview({
+    required this.server,
+    required this.counts,
+    required this.usage,
+    required this.containers,
+  });
 
   final ServerInfo server;
   final OverviewCounts counts;
@@ -147,14 +162,14 @@ class Overview {
   final List<ContainerInfo> containers;
 
   factory Overview.fromJson(Map<String, dynamic> j) => Overview(
-        server: ServerInfo.fromJson(_m(j['server'])),
-        counts: OverviewCounts.fromJson(_m(j['counts'])),
-        usage: Usage.fromJson(_m(j['usage'])),
-        containers: (j['containers'] as List? ?? const [])
-            .whereType<Map>()
-            .map((e) => ContainerInfo.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-      );
+    server: ServerInfo.fromJson(_m(j['server'])),
+    counts: OverviewCounts.fromJson(_m(j['counts'])),
+    usage: Usage.fromJson(_m(j['usage'])),
+    containers: (j['containers'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => ContainerInfo.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+  );
 }
 
 class ServiceState {
@@ -177,13 +192,13 @@ class ServiceState {
   bool get running => state == 'running';
 
   factory ServiceState.fromJson(Map<String, dynamic> j) => ServiceState(
-        name: _s(j['name']),
-        type: _s(j['type']),
-        image: _s(j['image']),
-        state: _s(j['state']),
-        status: _s(j['status']),
-        containerId: j['containerId'] == null ? null : _s(j['containerId']),
-      );
+    name: _s(j['name']),
+    type: _s(j['type']),
+    image: _s(j['image']),
+    state: _s(j['state']),
+    status: _s(j['status']),
+    containerId: j['containerId'] == null ? null : _s(j['containerId']),
+  );
 }
 
 class ProjectSummary {
@@ -208,18 +223,18 @@ class ProjectSummary {
   final int total;
 
   factory ProjectSummary.fromJson(Map<String, dynamic> j) => ProjectSummary(
-        id: _i(j['id']),
-        name: _s(j['name']),
-        title: _s(j['title']),
-        createdAt: _s(j['createdAt']),
-        updatedAt: _s(j['updatedAt']),
-        services: (j['services'] as List? ?? const [])
-            .whereType<Map>()
-            .map((e) => ServiceState.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-        running: _i(j['running']),
-        total: _i(j['total']),
-      );
+    id: _i(j['id']),
+    name: _s(j['name']),
+    title: _s(j['title']),
+    createdAt: _s(j['createdAt']),
+    updatedAt: _s(j['updatedAt']),
+    services: (j['services'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => ServiceState.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    running: _i(j['running']),
+    total: _i(j['total']),
+  );
 }
 
 class GraphPort {
@@ -260,33 +275,33 @@ class GraphNodeData {
   final Map<String, String> env;
 
   factory GraphNodeData.fromJson(Map<String, dynamic> j) => GraphNodeData(
-        name: _s(j['name']),
-        image: _s(j['image']),
-        git: _s(j['git']),
-        build: _s(j['build']),
-        engine: _s(j['engine']),
-        tag: _s(j['tag']),
-        mount: _s(j['mount']),
-        port: _i(j['port']),
-        ports: (j['ports'] as List? ?? const [])
-            .whereType<Map>()
-            .map((e) => GraphPort.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-        env: Map<String, String>.from(j['env'] as Map? ?? const {}),
-      );
+    name: _s(j['name']),
+    image: _s(j['image']),
+    git: _s(j['git']),
+    build: _s(j['build']),
+    engine: _s(j['engine']),
+    tag: _s(j['tag']),
+    mount: _s(j['mount']),
+    port: _i(j['port']),
+    ports: (j['ports'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => GraphPort.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    env: Map<String, String>.from(j['env'] as Map? ?? const {}),
+  );
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        if (image.isNotEmpty) 'image': image,
-        if (git.isNotEmpty) 'git': git,
-        if (build.isNotEmpty) 'build': build,
-        if (engine.isNotEmpty) 'engine': engine,
-        if (tag.isNotEmpty) 'tag': tag,
-        if (mount.isNotEmpty) 'mount': mount,
-        if (port > 0) 'port': port,
-        if (ports.isNotEmpty) 'ports': ports.map((p) => p.toJson()).toList(),
-        if (env.isNotEmpty) 'env': env,
-      };
+    'name': name,
+    if (image.isNotEmpty) 'image': image,
+    if (git.isNotEmpty) 'git': git,
+    if (build.isNotEmpty) 'build': build,
+    if (engine.isNotEmpty) 'engine': engine,
+    if (tag.isNotEmpty) 'tag': tag,
+    if (mount.isNotEmpty) 'mount': mount,
+    if (port > 0) 'port': port,
+    if (ports.isNotEmpty) 'ports': ports.map((p) => p.toJson()).toList(),
+    if (env.isNotEmpty) 'env': env,
+  };
 }
 
 class GraphNode {
@@ -305,33 +320,44 @@ class GraphNode {
   GraphNodeData data;
 
   factory GraphNode.fromJson(Map<String, dynamic> j) => GraphNode(
-        id: _s(j['id']),
-        type: _s(j['type']),
-        x: _d(j['x']),
-        y: _d(j['y']),
-        data: GraphNodeData.fromJson(_m(j['data'])),
-      );
+    id: _s(j['id']),
+    type: _s(j['type']),
+    x: _d(j['x']),
+    y: _d(j['y']),
+    data: GraphNodeData.fromJson(_m(j['data'])),
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'type': type,
-        'x': x.round(),
-        'y': y.round(),
-        'data': data.toJson(),
-      };
+    'id': id,
+    'type': type,
+    'x': x.round(),
+    'y': y.round(),
+    'data': data.toJson(),
+  };
 }
 
 class GraphEdge {
-  const GraphEdge({required this.id, required this.source, required this.target});
+  const GraphEdge({
+    required this.id,
+    required this.source,
+    required this.target,
+  });
 
   final String id;
   final String source;
   final String target;
 
-  factory GraphEdge.fromJson(Map<String, dynamic> j) =>
-      GraphEdge(id: _s(j['id']), source: _s(j['source']), target: _s(j['target']));
+  factory GraphEdge.fromJson(Map<String, dynamic> j) => GraphEdge(
+    id: _s(j['id']),
+    source: _s(j['source']),
+    target: _s(j['target']),
+  );
 
-  Map<String, dynamic> toJson() => {'id': id, 'source': source, 'target': target};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'source': source,
+    'target': target,
+  };
 }
 
 class NotificationInfo {
@@ -352,13 +378,15 @@ class NotificationInfo {
   final bool read;
 
   factory NotificationInfo.fromJson(Map<String, dynamic> j) => NotificationInfo(
-        id: _i(j['id']),
-        kind: _s(j['kind']),
-        title: _s(j['title']),
-        body: _s(j['body']),
-        createdAt: DateTime.tryParse(_s(j['createdAt'])) ?? DateTime.fromMillisecondsSinceEpoch(0),
-        read: j['read'] == true,
-      );
+    id: _i(j['id']),
+    kind: _s(j['kind']),
+    title: _s(j['title']),
+    body: _s(j['body']),
+    createdAt:
+        DateTime.tryParse(_s(j['createdAt'])) ??
+        DateTime.fromMillisecondsSinceEpoch(0),
+    read: j['read'] == true,
+  );
 }
 
 class DomainInfo {
@@ -389,18 +417,18 @@ class DomainInfo {
   final String url;
 
   factory DomainInfo.fromJson(Map<String, dynamic> j) => DomainInfo(
-        id: _i(j['id']),
-        host: _s(j['host']),
-        projectId: _i(j['projectId']),
-        projectName: _s(j['projectName']),
-        projectTitle: _s(j['projectTitle']),
-        service: _s(j['service']),
-        port: _i(j['port']),
-        running: j['running'] == true,
-        cert: _s(j['cert']),
-        expiresInDays: _i(j['expiresInDays']),
-        url: _s(j['url']),
-      );
+    id: _i(j['id']),
+    host: _s(j['host']),
+    projectId: _i(j['projectId']),
+    projectName: _s(j['projectName']),
+    projectTitle: _s(j['projectTitle']),
+    service: _s(j['service']),
+    port: _i(j['port']),
+    running: j['running'] == true,
+    cert: _s(j['cert']),
+    expiresInDays: _i(j['expiresInDays']),
+    url: _s(j['url']),
+  );
 }
 
 class Job {
@@ -427,15 +455,15 @@ class Job {
   bool get running => status == 'running';
 
   factory Job.fromJson(Map<String, dynamic> j) => Job(
-        id: _s(j['id']),
-        kind: _s(j['kind']),
-        projectId: _i(j['projectId']),
-        status: _s(j['status']),
-        lines: (j['lines'] as List? ?? const []).map((e) => '$e').toList(),
-        error: j['error'] == null ? null : _s(j['error']),
-        startedAt: _s(j['startedAt']),
-        endedAt: j['endedAt'] == null ? null : _s(j['endedAt']),
-      );
+    id: _s(j['id']),
+    kind: _s(j['kind']),
+    projectId: _i(j['projectId']),
+    status: _s(j['status']),
+    lines: (j['lines'] as List? ?? const []).map((e) => '$e').toList(),
+    error: j['error'] == null ? null : _s(j['error']),
+    startedAt: _s(j['startedAt']),
+    endedAt: j['endedAt'] == null ? null : _s(j['endedAt']),
+  );
 }
 
 class ProjectDetail {
@@ -490,9 +518,9 @@ class ProjectDetail {
   }
 
   Map<String, dynamic> graphJson() => {
-        'nodes': nodes.map((n) => n.toJson()).toList(),
-        'edges': edges.map((e) => e.toJson()).toList(),
-      };
+    'nodes': nodes.map((n) => n.toJson()).toList(),
+    'edges': edges.map((e) => e.toJson()).toList(),
+  };
 }
 
 class SeriesPoint {
@@ -533,7 +561,12 @@ class MonitorSeries {
 
 /// AI 助手里的一段对话。
 class AiChat {
-  const AiChat({required this.id, required this.title, required this.createdAt, required this.updatedAt});
+  const AiChat({
+    required this.id,
+    required this.title,
+    required this.createdAt,
+    required this.updatedAt,
+  });
 
   final String id;
   final String title;
@@ -541,11 +574,11 @@ class AiChat {
   final DateTime updatedAt;
 
   factory AiChat.fromJson(Map<String, dynamic> j) => AiChat(
-        id: _s(j['id']),
-        title: _s(j['title']),
-        createdAt: _unix(j['createdAt']),
-        updatedAt: _unix(j['updatedAt']),
-      );
+    id: _s(j['id']),
+    title: _s(j['title']),
+    createdAt: _unix(j['createdAt']),
+    updatedAt: _unix(j['updatedAt']),
+  );
 }
 
 /// 一段对话的完整内容，按轮次存放原始 item。
@@ -556,14 +589,16 @@ class AiChatDetail {
   final List<List<Map<String, dynamic>>> turns;
 
   factory AiChatDetail.fromJson(Map<String, dynamic> j) => AiChatDetail(
-        chat: AiChat.fromJson(j),
-        turns: (j['turns'] as List? ?? const [])
-            .map((t) => (t as List? ?? const [])
-                .whereType<Map>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList())
-            .toList(),
-      );
+    chat: AiChat.fromJson(j),
+    turns: (j['turns'] as List? ?? const [])
+        .map(
+          (t) => (t as List? ?? const [])
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList(),
+        )
+        .toList(),
+  );
 }
 
 /// 等待用户确认的操作。
@@ -583,17 +618,22 @@ class AiPending {
   final String detail;
 
   factory AiPending.fromJson(Map<String, dynamic> j) => AiPending(
-        id: _s(j['id']),
-        chatId: _s(j['chatId']),
-        name: _s(j['name']),
-        title: _s(j['title']),
-        detail: _s(j['detail']),
-      );
+    id: _s(j['id']),
+    chatId: _s(j['chatId']),
+    name: _s(j['name']),
+    title: _s(j['title']),
+    detail: _s(j['detail']),
+  );
 }
 
 /// 本轮 token 用量。
 class AiUsage {
-  const AiUsage({required this.input, required this.output, required this.reasoning, required this.total});
+  const AiUsage({
+    required this.input,
+    required this.output,
+    required this.reasoning,
+    required this.total,
+  });
 
   final int input;
   final int output;
@@ -601,11 +641,11 @@ class AiUsage {
   final int total;
 
   factory AiUsage.fromJson(Map<String, dynamic> j) => AiUsage(
-        input: _i(j['inputTokens']),
-        output: _i(j['outputTokens']),
-        reasoning: _i(j['reasoningTokens']),
-        total: _i(j['totalTokens']),
-      );
+    input: _i(j['inputTokens']),
+    output: _i(j['outputTokens']),
+    reasoning: _i(j['reasoningTokens']),
+    total: _i(j['totalTokens']),
+  );
 }
 
 /// 对话流里的一个可展示块。
@@ -620,7 +660,9 @@ sealed class AiBlock {
         case 'message':
           final text = _contentText(it['content']);
           if (text.trim().isEmpty) break;
-          blocks.add(it['role'] == 'user' ? AiUserBlock(text) : AiBotBlock(text));
+          blocks.add(
+            it['role'] == 'user' ? AiUserBlock(text) : AiBotBlock(text),
+          );
           break;
         case 'reasoning':
           final text = _contentText(it['content']);
@@ -638,7 +680,13 @@ sealed class AiBlock {
           } else if (args is Map) {
             parsed = Map<String, dynamic>.from(args);
           }
-          blocks.add(AiCallBlock(callId: _s(it['call_id']), name: _s(it['name']), args: parsed ?? const {}));
+          blocks.add(
+            AiCallBlock(
+              callId: _s(it['call_id']),
+              name: _s(it['name']),
+              args: parsed ?? const {},
+            ),
+          );
           break;
         case 'function_call_output':
           final result = _s(it['output']);
@@ -668,7 +716,8 @@ class AiBotBlock extends AiBlock {
   /// 还在流式输出中。
   final bool live;
 
-  AiBotBlock copyWith({String? text, bool? live}) => AiBotBlock(text ?? this.text, live: live ?? this.live);
+  AiBotBlock copyWith({String? text, bool? live}) =>
+      AiBotBlock(text ?? this.text, live: live ?? this.live);
 }
 
 class AiThinkBlock extends AiBlock {
@@ -676,11 +725,17 @@ class AiThinkBlock extends AiBlock {
   final String text;
   final bool live;
 
-  AiThinkBlock copyWith({String? text, bool? live}) => AiThinkBlock(text ?? this.text, live: live ?? this.live);
+  AiThinkBlock copyWith({String? text, bool? live}) =>
+      AiThinkBlock(text ?? this.text, live: live ?? this.live);
 }
 
 class AiCallBlock extends AiBlock {
-  const AiCallBlock({required this.callId, required this.name, required this.args, this.result});
+  const AiCallBlock({
+    required this.callId,
+    required this.name,
+    required this.args,
+    this.result,
+  });
 
   final String callId;
   final String name;
@@ -691,8 +746,12 @@ class AiCallBlock extends AiBlock {
 
   bool get failed => (result ?? '').startsWith('工具执行失败');
 
-  AiCallBlock copyWith({String? result}) =>
-      AiCallBlock(callId: callId, name: name, args: args, result: result ?? this.result);
+  AiCallBlock copyWith({String? result}) => AiCallBlock(
+    callId: callId,
+    name: name,
+    args: args,
+    result: result ?? this.result,
+  );
 }
 
 String _contentText(dynamic content) {
@@ -706,7 +765,9 @@ DateTime _unix(dynamic v) {
   if (v is! num) return DateTime.fromMillisecondsSinceEpoch(0);
   // 后端存的是秒；兼容毫秒。
   final n = v.toInt();
-  return n > 100000000000 ? DateTime.fromMillisecondsSinceEpoch(n) : DateTime.fromMillisecondsSinceEpoch(n * 1000);
+  return n > 100000000000
+      ? DateTime.fromMillisecondsSinceEpoch(n)
+      : DateTime.fromMillisecondsSinceEpoch(n * 1000);
 }
 
 String _s(dynamic v) => v == null ? '' : '$v';

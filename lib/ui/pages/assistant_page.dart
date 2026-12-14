@@ -9,6 +9,7 @@ import '../../core/assistant.dart';
 import '../../core/models.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
+import '../theme/app_icons.dart';
 
 /// AI 助手对话页：流式输出、思考过程、工具步骤和写操作确认都在这里。
 class AssistantPage extends ConsumerStatefulWidget {
@@ -230,7 +231,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         children: [
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
+            icon: const AppIcon(AppIcons.back, color: AppColors.ink),
           ),
           Expanded(
             child: Column(
@@ -261,12 +262,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           IconButton(
             tooltip: '新对话',
             onPressed: s.busy ? null : () => _pickChat(null),
-            icon: const Icon(Icons.add_comment_outlined, color: AppColors.ink),
+            icon: const AppIcon(AppIcons.chatAdd, color: AppColors.ink),
           ),
           IconButton(
             tooltip: '历史对话',
             onPressed: s.busy ? null : _showHistory,
-            icon: const Icon(Icons.history_rounded, color: AppColors.ink),
+            icon: const AppIcon(AppIcons.history, color: AppColors.ink),
           ),
         ],
       ),
@@ -286,8 +287,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
               color: AppColors.accent,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Icon(
-              Icons.auto_awesome_rounded,
+            child: const AppIcon(
+              AppIcons.ai,
               size: 28,
               color: AppColors.onAccent,
             ),
@@ -482,9 +483,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         );
       case AiThinkBlock():
         return _StepTile(
-          icon: b.live
-              ? Icons.hourglass_top_rounded
-              : Icons.psychology_alt_rounded,
+          icon: b.live ? AppIcons.hourglass : AppIcons.think,
           label: b.live ? '思考中…' : '思考过程',
           body: b.text,
         );
@@ -492,12 +491,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         final args = _argSummary(b.args);
         return _StepTile(
           icon: b.failed
-              ? Icons.error_outline_rounded
+              ? AppIcons.error
               : b.result == null
-              ? Icons.hourglass_top_rounded
+              ? AppIcons.hourglass
               : b.name == 'web_search'
-              ? Icons.travel_explore_rounded
-              : Icons.build_circle_outlined,
+              ? AppIcons.search
+              : AppIcons.tool,
           label: _toolLabel[b.name] ?? b.name,
           args: args.isEmpty ? null : args,
           body: b.result ?? '',
@@ -514,11 +513,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         color: AppColors.accent,
         borderRadius: BorderRadius.circular(9),
       ),
-      child: const Icon(
-        Icons.auto_awesome_rounded,
-        size: 15,
-        color: AppColors.onAccent,
-      ),
+      child: const AppIcon(AppIcons.ai, size: 15, color: AppColors.onAccent),
     );
   }
 
@@ -610,8 +605,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                               style: IconButton.styleFrom(
                                 backgroundColor: AppColors.inkFaint,
                               ),
-                              icon: const Icon(
-                                Icons.stop_rounded,
+                              icon: const AppIcon(
+                                AppIcons.stop,
                                 size: 20,
                                 color: AppColors.onAccent,
                               ),
@@ -626,8 +621,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                                 backgroundColor: AppColors.accent,
                                 disabledBackgroundColor: AppColors.accentSoft,
                               ),
-                              icon: Icon(
-                                Icons.arrow_upward_rounded,
+                              icon: AppIcon(
+                                AppIcons.arrowUp,
                                 size: 20,
                                 color: canType
                                     ? AppColors.onAccent
@@ -654,11 +649,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     ),
     child: Row(
       children: [
-        const Icon(
-          Icons.error_outline_rounded,
-          size: 18,
-          color: AppColors.dangerInk,
-        ),
+        const AppIcon(AppIcons.error, size: 18, color: AppColors.dangerInk),
         const SizedBox(width: 8),
         Expanded(
           child: SelectableText(
@@ -670,8 +661,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           onTap: () => ref.read(aiChatProvider.notifier).clearError(),
           child: const Padding(
             padding: EdgeInsets.all(4),
-            child: Icon(
-              Icons.close_rounded,
+            child: AppIcon(
+              AppIcons.close,
               size: 16,
               color: AppColors.dangerInk,
             ),
@@ -753,7 +744,7 @@ class _HistorySheet extends ConsumerWidget {
                       foregroundColor: AppColors.accent,
                       visualDensity: VisualDensity.compact,
                     ),
-                    icon: const Icon(Icons.add_rounded, size: 18),
+                    icon: const AppIcon(AppIcons.add, size: 18),
                     label: const Text(
                       '新对话',
                       style: TextStyle(
@@ -771,8 +762,8 @@ class _HistorySheet extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(vertical: 36),
                       child: Column(
                         children: [
-                          Icon(
-                            Icons.chat_bubble_outline_rounded,
+                          AppIcon(
+                            AppIcons.chat,
                             size: 34,
                             color: AppColors.inkFaint,
                           ),
@@ -818,8 +809,8 @@ class _HistorySheet extends ConsumerWidget {
                                           : AppColors.canvas,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: Icon(
-                                      Icons.auto_awesome_rounded,
+                                    child: AppIcon(
+                                      AppIcons.ai,
                                       size: 17,
                                       color: active
                                           ? AppColors.onAccent
@@ -892,8 +883,8 @@ class _HistorySheet extends ConsumerWidget {
                                     onPressed: () => ref
                                         .read(aiChatProvider.notifier)
                                         .deleteChat(c.id),
-                                    icon: const Icon(
-                                      Icons.delete_outline_rounded,
+                                    icon: const AppIcon(
+                                      AppIcons.delete,
                                       size: 20,
                                       color: AppColors.inkMuted,
                                     ),
@@ -950,8 +941,8 @@ class _ConfirmSheet extends ConsumerWidget {
                   color: AppColors.warnFill,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.warning_amber_rounded,
+                child: const AppIcon(
+                  AppIcons.warning,
                   size: 26,
                   color: AppColors.warnInk,
                 ),
@@ -1084,7 +1075,7 @@ class _StepTile extends StatefulWidget {
     this.failed = false,
   });
 
-  final IconData icon;
+  final AppIconData icon;
   final String label;
   final String? args;
   final String body;
@@ -1119,7 +1110,7 @@ class _StepTileState extends State<_StepTile> {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  Icon(widget.icon, size: 15, color: color),
+                  AppIcon(widget.icon, size: 15, color: color),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
@@ -1149,10 +1140,8 @@ class _StepTileState extends State<_StepTile> {
                   ],
                   if (!empty) ...[
                     const SizedBox(width: 6),
-                    Icon(
-                      _open
-                          ? Icons.expand_less_rounded
-                          : Icons.expand_more_rounded,
+                    AppIcon(
+                      _open ? AppIcons.expandLess : AppIcons.expandMore,
                       size: 16,
                       color: AppColors.inkFaint,
                     ),

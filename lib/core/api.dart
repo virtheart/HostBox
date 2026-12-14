@@ -17,23 +17,27 @@ class ApiException implements Exception {
 /// 面板接口的薄封装：dio 负责连接、超时和统一错误，这里只描述有哪些接口。
 class HostboxApi {
   HostboxApi(String address, this.apiKey) : base = _normalize(address) {
-    _dio = Dio(BaseOptions(
-      baseUrl: '$base/api/v1',
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 20),
-      sendTimeout: const Duration(seconds: 20),
-      responseType: ResponseType.json,
-      // 跟随重定向会把 API Key 带到别的域名上，关掉。
-      followRedirects: false,
-      validateStatus: (code) => code != null && code < 400,
-    ));
-    _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) {
-        options.headers['Authorization'] = 'Bearer $apiKey';
-        options.headers['Accept'] = 'application/json';
-        handler.next(options);
-      },
-    ));
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: '$base/api/v1',
+        connectTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 20),
+        sendTimeout: const Duration(seconds: 20),
+        responseType: ResponseType.json,
+        // 跟随重定向会把 API Key 带到别的域名上，关掉。
+        followRedirects: false,
+        validateStatus: (code) => code != null && code < 400,
+      ),
+    );
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          options.headers['Authorization'] = 'Bearer $apiKey';
+          options.headers['Accept'] = 'application/json';
+          handler.next(options);
+        },
+      ),
+    );
   }
 
   final String base;
@@ -66,7 +70,8 @@ class HostboxApi {
   /// 把 dio 的异常翻成用户看得懂的一句话；后端有中文 error 时优先用它。
   ApiException _translate(DioException e) {
     final data = e.response?.data;
-    if (data is Map && data['error'] != null) return ApiException('${data['error']}');
+    if (data is Map && data['error'] != null)
+      return ApiException('${data['error']}');
     final code = e.response?.statusCode;
     if (code == 401) return const ApiException('API Key 不对、已经过期，或者被吊销了');
     if (code == 403) return const ApiException('这个 API Key 没有权限做这件事');
@@ -87,11 +92,13 @@ class HostboxApi {
     }
   }
 
-  Future<ServerInfo> systemInfo() async =>
-      ServerInfo.fromJson(Map<String, dynamic>.from(await _send('GET', '/system/info') as Map));
+  Future<ServerInfo> systemInfo() async => ServerInfo.fromJson(
+    Map<String, dynamic>.from(await _send('GET', '/system/info') as Map),
+  );
 
-  Future<Overview> overview() async =>
-      Overview.fromJson(Map<String, dynamic>.from(await _send('GET', '/overview') as Map));
+  Future<Overview> overview() async => Overview.fromJson(
+    Map<String, dynamic>.from(await _send('GET', '/overview') as Map),
+  );
 
   Future<List<ProjectSummary>> projects() async {
     final data = await _send('GET', '/projects') as Map;
@@ -101,37 +108,50 @@ class HostboxApi {
         .toList();
   }
 
-  Future<ProjectDetail> project(int id) async =>
-      ProjectDetail.fromJson(Map<String, dynamic>.from(await _send('GET', '/projects/$id') as Map));
+  Future<ProjectDetail> project(int id) async => ProjectDetail.fromJson(
+    Map<String, dynamic>.from(await _send('GET', '/projects/$id') as Map),
+  );
 
   Future<ProjectSummary> createProject(String name, String title) async =>
       ProjectSummary.fromJson(
         Map<String, dynamic>.from(
-          await _send('POST', '/projects', body: {'name': name, 'title': title}) as Map,
+          await _send('POST', '/projects', body: {'name': name, 'title': title})
+              as Map,
         ),
       );
 
   Future<ProjectDetail> saveGraph(int id, Map<String, dynamic> graph) async =>
       ProjectDetail.fromJson(
-        Map<String, dynamic>.from(await _send('PUT', '/projects/$id/graph', body: graph) as Map),
+        Map<String, dynamic>.from(
+          await _send('PUT', '/projects/$id/graph', body: graph) as Map,
+        ),
       );
 
-  Future<Job> deploy(int id) async =>
-      Job.fromJson(Map<String, dynamic>.from(await _send('POST', '/projects/$id/deploy') as Map));
+  Future<Job> deploy(int id) async => Job.fromJson(
+    Map<String, dynamic>.from(
+      await _send('POST', '/projects/$id/deploy') as Map,
+    ),
+  );
 
-  Future<Job> stop(int id) async =>
-      Job.fromJson(Map<String, dynamic>.from(await _send('POST', '/projects/$id/stop') as Map));
+  Future<Job> stop(int id) async => Job.fromJson(
+    Map<String, dynamic>.from(await _send('POST', '/projects/$id/stop') as Map),
+  );
 
-  Future<Job> job(String id) async =>
-      Job.fromJson(Map<String, dynamic>.from(await _send('GET', '/jobs/$id') as Map));
+  Future<Job> job(String id) async => Job.fromJson(
+    Map<String, dynamic>.from(await _send('GET', '/jobs/$id') as Map),
+  );
 
   Future<List<String>> logs(int projectId, String service) async {
-    final data = await _send('GET', '/projects/$projectId/logs?service=${Uri.encodeQueryComponent(service)}&tail=200') as Map;
+    final data = await _send(
+      'GET',
+      '/projects/$projectId/logs?service=${Uri.encodeQueryComponent(service)}&tail=200',
+    ) as Map;
     return (data['lines'] as List? ?? const []).map((e) => '$e').toList();
   }
 
   Future<List<ContainerInfo>> containers({bool all = true}) async {
-    final data = await _send('GET', '/containers?all=${all ? '1' : '0'}') as Map;
+    final data =
+        await _send('GET', '/containers?all=${all ? '1' : '0'}') as Map;
     return (data['items'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => ContainerInfo.fromJson(Map<String, dynamic>.from(e)))
@@ -171,7 +191,11 @@ class HostboxApi {
   }
 
   Future<MonitorSeries> monitor({String range = '3h'}) async =>
-      MonitorSeries.fromJson(Map<String, dynamic>.from(await _send('GET', '/monitor/series?range=$range') as Map));
+      MonitorSeries.fromJson(
+        Map<String, dynamic>.from(
+          await _send('GET', '/monitor/series?range=$range') as Map,
+        ),
+      );
 
   Future<List<AiChat>> assistantChats() async {
     final data = await _send('GET', '/assistant/chats') as Map;
@@ -181,10 +205,14 @@ class HostboxApi {
         .toList();
   }
 
-  Future<AiChatDetail> assistantChat(String id) async =>
-      AiChatDetail.fromJson(Map<String, dynamic>.from(await _send('GET', '/assistant/chats/$id') as Map));
+  Future<AiChatDetail> assistantChat(String id) async => AiChatDetail.fromJson(
+    Map<String, dynamic>.from(
+      await _send('GET', '/assistant/chats/$id') as Map,
+    ),
+  );
 
-  Future<void> deleteAssistantChat(String id) async => _send('DELETE', '/assistant/chats/$id');
+  Future<void> deleteAssistantChat(String id) async =>
+      _send('DELETE', '/assistant/chats/$id');
 
   /// 发起一轮对话（SSE），每收到一条事件就推给调用方，直到模型给出最终回答或等待确认。
   Stream<Map<String, dynamic>> assistantSend(
@@ -210,7 +238,11 @@ class HostboxApi {
     }
     try {
       // 后端每条事件一行 `data: {...}`，按行解析即可；一条事件不会被拆到多行。
-      await for (final line in res.data!.stream.cast<List<int>>().transform(utf8.decoder).transform(const LineSplitter())) {
+      await for (final line
+          in res.data!.stream
+              .cast<List<int>>()
+              .transform(utf8.decoder)
+              .transform(const LineSplitter())) {
         if (!line.startsWith('data:')) continue;
         final raw = line.substring(5).trim();
         if (raw.isEmpty) continue;

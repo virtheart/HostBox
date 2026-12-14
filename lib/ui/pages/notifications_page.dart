@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../../core/format.dart';
 import '../widgets/page_scaffold.dart';
+import '../theme/app_icons.dart';
 
 /// 通知：部署结果、失败提醒等。点一条就标为已读。
 class NotificationsPage extends ConsumerWidget {
@@ -34,16 +35,15 @@ class NotificationsPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: TabPage(
+        showBack: true,
         title: '通知',
         subtitle: unread == 0 ? '没有未读通知' : '$unread 条未读',
         actions: [
-          IconButton(
-            tooltip: '返回',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_rounded, size: 22),
-          ),
           if (unread > 0)
-            TextButton(onPressed: () => _readAll(ref), child: const Text('全部已读')),
+            TextButton(
+              onPressed: () => _readAll(ref),
+              child: const Text('全部已读'),
+            ),
         ],
         onRefresh: () async => ref.invalidate(notificationsProvider),
         child: notifications.when(
@@ -51,7 +51,10 @@ class NotificationsPage extends ConsumerWidget {
             padding: EdgeInsets.only(top: 60),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (e, _) => StateHint(message: '$e', onRetry: () => ref.invalidate(notificationsProvider)),
+          error: (e, _) => StateHint(
+            message: '$e',
+            onRetry: () => ref.invalidate(notificationsProvider),
+          ),
           data: (list) => list.isEmpty
               ? const StateHint(message: '还没有通知。部署或停止项目后，结果会出现在这里。')
               : ListView.separated(
@@ -78,13 +81,17 @@ class NotificationsPage extends ConsumerWidget {
                               width: 34,
                               height: 34,
                               decoration: BoxDecoration(
-                                color: (ok ? AppColors.okInk : AppColors.dangerInk).withValues(alpha: 0.12),
+                                color:
+                                    (ok ? AppColors.okInk : AppColors.dangerInk)
+                                        .withValues(alpha: 0.12),
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(
-                                ok ? Icons.check_rounded : Icons.priority_high_rounded,
+                              child: AppIcon(
+                                ok ? AppIcons.check : AppIcons.alert,
                                 size: 18,
-                                color: ok ? AppColors.okInk : AppColors.dangerInk,
+                                color: ok
+                                    ? AppColors.okInk
+                                    : AppColors.dangerInk,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -101,7 +108,9 @@ class NotificationsPage extends ConsumerWidget {
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 14,
-                                            fontWeight: n.read ? FontWeight.w500 : FontWeight.w700,
+                                            fontWeight: n.read
+                                                ? FontWeight.w500
+                                                : FontWeight.w700,
                                             color: AppColors.ink,
                                           ),
                                         ),
@@ -122,12 +131,18 @@ class NotificationsPage extends ConsumerWidget {
                                     n.body,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.inkMuted,
+                                    ),
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
                                     relativeTime(n.createdAt.toIso8601String()),
-                                    style: const TextStyle(fontSize: 11, color: AppColors.inkFaint),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.inkFaint,
+                                    ),
                                   ),
                                 ],
                               ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../navigation/app_tab.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 
 /// 底部导航：黑色胶囊轨道 + 橙色椭圆选中态 + 右侧同尺寸的 AI 按钮。
 ///
@@ -155,7 +156,7 @@ class _TabItem extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
+                  AppIcon(
                     selected ? tab.activeIcon : tab.icon,
                     size: _iconSize,
                     color: Color.lerp(
@@ -234,8 +235,8 @@ class _AiButtonState extends State<_AiButton> {
               ),
             ],
           ),
-          child: const Icon(
-            Icons.auto_awesome_rounded,
+          child: const AppIcon(
+            AppIcons.ai,
             size: 21,
             color: AppBottomBar.inkOnAccent,
           ),

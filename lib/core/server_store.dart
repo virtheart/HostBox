@@ -16,7 +16,8 @@ class ServerConfig {
   final String address;
   final String apiKey;
 
-  ServerConfig copyWith({String? name, String? address, String? apiKey}) => ServerConfig(
+  ServerConfig copyWith({String? name, String? address, String? apiKey}) =>
+      ServerConfig(
         id: id,
         name: name ?? this.name,
         address: address ?? this.address,
@@ -24,20 +25,21 @@ class ServerConfig {
       );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'address': address,
-        'apiKey': apiKey,
-      };
+    'id': id,
+    'name': name,
+    'address': address,
+    'apiKey': apiKey,
+  };
 
   factory ServerConfig.fromJson(Map<String, dynamic> j) => ServerConfig(
-        id: '${j['id']}',
-        name: '${j['name']}',
-        address: '${j['address']}',
-        apiKey: '${j['apiKey']}',
-      );
+    id: '${j['id']}',
+    name: '${j['name']}',
+    address: '${j['address']}',
+    apiKey: '${j['apiKey']}',
+  );
 
-  static String newId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+  static String newId() =>
+      DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 }
 
 /// 服务器列表和当前选中的服务器，整体存进系统钥匙串。
@@ -47,7 +49,8 @@ class ServerStore {
 
   final FlutterSecureStorage _storage;
 
-  ServerStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  ServerStore([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage();
 
   Future<List<ServerConfig>> load() async {
     final raw = await _storage.read(key: _serversKey);
@@ -64,7 +67,10 @@ class ServerStore {
   }
 
   Future<void> save(List<ServerConfig> servers) async {
-    await _storage.write(key: _serversKey, value: jsonEncode(servers.map((e) => e.toJson()).toList()));
+    await _storage.write(
+      key: _serversKey,
+      value: jsonEncode(servers.map((e) => e.toJson()).toList()),
+    );
   }
 
   Future<String?> activeId() => _storage.read(key: _activeKey);

@@ -6,6 +6,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/page_scaffold.dart';
+import '../theme/app_icons.dart';
 
 /// 域名：列出已经绑定的域名，能直接打开网站或解除绑定。
 class DomainsPage extends ConsumerStatefulWidget {
@@ -66,7 +67,10 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
         title: const Text('解除域名绑定？'),
         content: Text('${d.host} 将不再转发到「${d.projectTitle}」的 ${d.service}。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.dangerInk),
             onPressed: () => Navigator.pop(ctx, true),
@@ -90,7 +94,9 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
   }
 
   @override
@@ -104,45 +110,48 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: TabPage(
-      title: '域名',
-      subtitle: _items.isEmpty ? '还没有绑定域名' : '共 ${_items.length} 个域名',
-      actions: [
-        IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded, size: 22),
-        ),
-      ],
-      onRefresh: _load,
-      child: _error != null
-          ? StateHint(message: _error!, onRetry: _load)
-          : _loading && _items.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.only(top: 60),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              : _items.isEmpty
-                  ? const StateHint(message: '还没有绑定域名。到项目画布里添加域名节点，就能用 HTTPS 访问应用。')
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _items.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, i) {
-                          final d = _items[i];
-                          return _DomainCard(d: d, onOpen: () => _open(d), onDelete: () => _delete(d));
-                        },
-                      ),
-                    ),
-    ),
+        showBack: true,
+        title: '域名',
+        subtitle: _items.isEmpty ? '还没有绑定域名' : '共 ${_items.length} 个域名',
+        actions: [],
+        onRefresh: _load,
+        child: _error != null
+            ? StateHint(message: _error!, onRetry: _load)
+            : _loading && _items.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.only(top: 60),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : _items.isEmpty
+            ? const StateHint(message: '还没有绑定域名。到项目画布里添加域名节点，就能用 HTTPS 访问应用。')
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) {
+                    final d = _items[i];
+                    return _DomainCard(
+                      d: d,
+                      onOpen: () => _open(d),
+                      onDelete: () => _delete(d),
+                    );
+                  },
+                ),
+              ),
+      ),
     );
   }
 }
 
 class _DomainCard extends StatelessWidget {
-  const _DomainCard({required this.d, required this.onOpen, required this.onDelete});
+  const _DomainCard({
+    required this.d,
+    required this.onOpen,
+    required this.onDelete,
+  });
 
   final DomainInfo d;
   final VoidCallback onOpen;
@@ -168,14 +177,21 @@ class _DomainCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.language_rounded, size: 18, color: AppColors.accent),
+                      AppIcon(
+                        AppIcons.globe,
+                        size: 18,
+                        color: AppColors.accent,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           d.host,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -194,8 +210,12 @@ class _DomainCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       _Pill(
-                        text: d.cert == 'issued' ? '证书 ${d.expiresInDays} 天' : '证书签发中',
-                        color: d.cert == 'issued' ? AppColors.okInk : AppColors.warnInk,
+                        text: d.cert == 'issued'
+                            ? '证书 ${d.expiresInDays} 天'
+                            : '证书签发中',
+                        color: d.cert == 'issued'
+                            ? AppColors.okInk
+                            : AppColors.warnInk,
                       ),
                     ],
                   ),
@@ -206,7 +226,11 @@ class _DomainCard extends StatelessWidget {
           IconButton(
             tooltip: '解除绑定',
             onPressed: onDelete,
-            icon: Icon(Icons.link_off_rounded, size: 20, color: AppColors.inkMuted),
+            icon: AppIcon(
+              AppIcons.linkOff,
+              size: 20,
+              color: AppColors.inkMuted,
+            ),
           ),
         ],
       ),
@@ -228,7 +252,14 @@ class _Pill extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(text, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

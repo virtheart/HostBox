@@ -108,7 +108,9 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
                 child: _MetricTile(
                   label: '内存',
                   value: formatPercent(usage?.mem ?? 0),
-                  sub: usage == null ? null : '${formatBytes(usage.memUsed)} / ${formatBytes(usage.memTotal)}',
+                  sub: usage == null
+                      ? null
+                      : '${formatBytes(usage.memUsed)} / ${formatBytes(usage.memTotal)}',
                   color: AppColors.infoInk,
                 ),
               ),
@@ -121,7 +123,9 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
                 child: _MetricTile(
                   label: '磁盘',
                   value: formatPercent(usage?.disk ?? 0),
-                  sub: usage == null ? null : '${formatBytes(usage.diskUsed)} / ${formatBytes(usage.diskTotal)}',
+                  sub: usage == null
+                      ? null
+                      : '${formatBytes(usage.diskUsed)} / ${formatBytes(usage.diskTotal)}',
                   color: AppColors.warnInk,
                 ),
               ),
@@ -160,13 +164,18 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
 }
 
 String _rangeLabel(String range) => switch (range) {
-      '1h' => '最近 1 小时',
-      '24h' => '最近 24 小时',
-      _ => '最近 3 小时',
-    };
+  '1h' => '最近 1 小时',
+  '24h' => '最近 24 小时',
+  _ => '最近 3 小时',
+};
 
 class _MetricTile extends StatelessWidget {
-  const _MetricTile({required this.label, required this.value, required this.color, this.sub});
+  const _MetricTile({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.sub,
+  });
 
   final String label;
   final String value;
@@ -187,19 +196,39 @@ class _MetricTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
               const SizedBox(width: 6),
-              Text(label, style: const TextStyle(fontSize: 10.5, color: AppColors.inkMuted)),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AppColors.inkMuted,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 7),
           Text(
             value,
-            style: TextStyle(fontSize: 20, height: 1.1, fontWeight: FontWeight.w700, color: AppColors.ink),
+            style: TextStyle(
+              fontSize: 20,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
           ),
           if (sub != null) ...[
             const SizedBox(height: 3),
-            Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: AppColors.inkFaint)),
+            Text(
+              sub!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 9, color: AppColors.inkFaint),
+            ),
           ],
         ],
       ),
@@ -253,9 +282,19 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(width: 10, height: 3, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+        Container(
+          width: 10,
+          height: 3,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(fontSize: 10, color: AppColors.inkMuted)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10, color: AppColors.inkMuted),
+        ),
       ],
     );
   }
@@ -279,11 +318,15 @@ class _SeriesPainter extends CustomPainter {
     }
     void label(String text, Offset offset) {
       final p = TextPainter(
-        text: TextSpan(text: text, style: const TextStyle(fontSize: 8, color: AppColors.inkFaint)),
+        text: TextSpan(
+          text: text,
+          style: const TextStyle(fontSize: 8, color: AppColors.inkFaint),
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       p.paint(canvas, offset);
     }
+
     for (var i = 0; i <= 4; i++) {
       label('${100 - i * 25}%', Offset(2, plot.top + plot.height * i / 4 - 5));
     }
@@ -297,7 +340,8 @@ class _SeriesPainter extends CustomPainter {
       for (var i = 0; i < points.length; i++) {
         final p = points[i];
         final x = plot.left + (p.t - minT) / span * plot.width;
-        final y = plot.bottom - (p.cpu.isNaN ? 0 : p.cpu).clamp(0, 1) * plot.height;
+        final y =
+            plot.bottom - (p.cpu.isNaN ? 0 : p.cpu).clamp(0, 1) * plot.height;
         if (i == 0) {
           path.moveTo(x, y);
         } else {
@@ -316,15 +360,21 @@ class _SeriesPainter extends CustomPainter {
 
     drawLine(series.host, AppColors.accent);
     // 内存曲线复用 host 的 mem 字段，同样画在 0..1 区间。
-    final memLine = [for (final p in series.host) SeriesPoint(t: p.t, cpu: p.mem, mem: p.mem)];
+    final memLine = [
+      for (final p in series.host) SeriesPoint(t: p.t, cpu: p.mem, mem: p.mem),
+    ];
     drawLine(memLine, AppColors.infoInk);
 
     if (series.host.isNotEmpty) {
       final t = DateTime.fromMillisecondsSinceEpoch(series.host.last.t * 1000);
-      label('${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}', Offset(plot.right - 28, plot.bottom + 6));
+      label(
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}',
+        Offset(plot.right - 28, plot.bottom + 6),
+      );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SeriesPainter oldDelegate) => oldDelegate.series != series;
+  bool shouldRepaint(covariant _SeriesPainter oldDelegate) =>
+      oldDelegate.series != series;
 }
