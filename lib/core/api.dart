@@ -11,11 +11,15 @@ class LoginSession {
     required this.token,
     required this.username,
     required this.role,
+    this.expiresAt,
   });
 
   final String token;
   final String username;
   final String role;
+
+  /// 令牌到期时间；老版本面板不返回，这时是 null。
+  final DateTime? expiresAt;
 }
 
 /// 接口出错时带上后端给的中文提示，页面直接显示。
@@ -90,6 +94,29 @@ class HostboxApi {
       token: token,
       username: '${data['username'] ?? username}',
       role: '${data['role'] ?? ''}',
+      expiresAt: _expiryOf(data),
+    );
+  }
+
+  static DateTime? _expiryOf(Map data) {
+    final v = data['expiresAt'];
+    final secs = v is num ? v.toInt() : int.tryParse('$v');
+    if (secs == null || secs <= 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(secs * 1000);
+  }
+
+  /// 换一张新令牌：旧令牌还没过期才能换，换完有效期重新算 7 天。
+  Future<LoginSession> refresh() async {
+    final data = await _send('POST', '/auth/refresh') as Map;
+    final next = '${data['token'] ?? ''}';
+    if (next.isEmpty) {
+      throw const ApiException('服务器没有返回新的登录令牌，请检查面板版本');
+    }
+    return LoginSession(
+      token: next,
+      username: '${data['username'] ?? ''}',
+      role: '${data['role'] ?? ''}',
+      expiresAt: _expiryOf(data),
     );
   }
 

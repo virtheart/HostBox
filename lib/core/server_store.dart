@@ -13,6 +13,7 @@ class ServerConfig {
     required this.address,
     required this.token,
     this.username = '',
+    this.tokenExpiresAt,
   });
 
   final String id;
@@ -21,17 +22,22 @@ class ServerConfig {
   final String token;
   final String username;
 
+  /// 令牌到期时间；用来判断什么时候该悄悄续一张新的。
+  final DateTime? tokenExpiresAt;
+
   ServerConfig copyWith({
     String? name,
     String? address,
     String? token,
     String? username,
+    DateTime? tokenExpiresAt,
   }) => ServerConfig(
     id: id,
     name: name ?? this.name,
     address: address ?? this.address,
     token: token ?? this.token,
     username: username ?? this.username,
+    tokenExpiresAt: tokenExpiresAt ?? this.tokenExpiresAt,
   );
 
   Map<String, dynamic> toJson() => {
@@ -40,6 +46,7 @@ class ServerConfig {
     'address': address,
     'token': token,
     'username': username,
+    if (tokenExpiresAt != null) 'tokenExpiresAt': tokenExpiresAt!.millisecondsSinceEpoch ~/ 1000,
   };
 
   factory ServerConfig.fromJson(Map<String, dynamic> j) => ServerConfig(
@@ -48,6 +55,14 @@ class ServerConfig {
     address: '${j['address']}',
     token: '${j['token'] ?? ''}',
     username: '${j['username'] ?? ''}',
+    tokenExpiresAt: switch (j['tokenExpiresAt']) {
+      final num secs when secs > 0 => DateTime.fromMillisecondsSinceEpoch(
+        secs.toInt() * 1000,
+      ),
+      final String secs when (int.tryParse(secs) ?? 0) > 0 =>
+        DateTime.fromMillisecondsSinceEpoch(int.parse(secs) * 1000),
+      _ => null,
+    },
   );
 
   static String newId() =>

@@ -30,9 +30,11 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     }
     var name = _seedAddress;
     String token = '';
+    DateTime? expiresAt;
     try {
       final session = await HostboxApi.login(_seedAddress, _seedUser, _seedPass);
       token = session.token;
+      expiresAt = session.expiresAt;
       name = (await HostboxApi(_seedAddress, token).systemInfo()).name;
     } catch (_) {
       // 连不上就把地址当名字，进页面后用户可以自己改
@@ -43,6 +45,7 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
       address: _seedAddress,
       token: token,
       username: _seedUser,
+      tokenExpiresAt: expiresAt,
     );
     await _store.save([seed]);
     await _store.setActive(seed.id);
@@ -64,6 +67,7 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
       address: address.trim(),
       token: session.token,
       username: session.username,
+      tokenExpiresAt: session.expiresAt,
     );
     final list = [...(state.value ?? const <ServerConfig>[]), server];
     await _store.save(list);
@@ -87,6 +91,7 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     final current = state.value ?? const <ServerConfig>[];
     final old = current.where((s) => s.id == id).firstOrNull;
     var token = old?.token ?? '';
+    var expiresAt = old?.tokenExpiresAt;
     var account = username.trim().isEmpty ? (old?.username ?? '') : username.trim();
     if (password.isNotEmpty) {
       final session = await HostboxApi.login(
@@ -95,6 +100,7 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
         password,
       );
       token = session.token;
+      expiresAt = session.expiresAt;
       account = session.username;
     }
     final info = await HostboxApi(address, token).systemInfo();
@@ -107,11 +113,75 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
                   address: address.trim(),
                   token: token,
                   username: account,
+                  tokenExpiresAt: expiresAt,
                 ),
         )
         .toList();
     await _store.save(list);
     state = AsyncData(list);
+  }
+
+  /// 令牌快到期就悄悄换一张新的，用户不会在正常使用中被动掉线。
+  ///
+  /// 到期前两天、或者不知道什么时候到期（老版本面板登录时没返回）才换；
+  /// 换失败且是真过期（401）就把令牌清掉，让页面走「重新登录」的引导；
+  /// 断网之类的临时问题则保持原样，下次再试。
+  DateTime? _lastRenewAt;
+
+  Future<void> renewExpiring() async {
+    // 启动时页面重建可能连着调两次，一分钟内只查一次就够了。
+    final last = _lastRenewAt;
+    if (last != null && DateTime.now().difference(last) < const Duration(minutes: 1)) {
+      return;
+    }
+    _lastRenewAt = DateTime.now();
+    // 启动时服务器列表可能还在从钥匙串里读，等它读完再判断，别当成"没有服务器"。
+    List<ServerConfig> current;
+    try {
+      current = await future;
+    } catch (_) {
+      current = state.value ?? const <ServerConfig>[];
+    }
+    if (current.isEmpty) return;
+    final now = DateTime.now();
+    var changed = false;
+    final next = <ServerConfig>[];
+    for (final s in current) {
+      if (s.token.isEmpty) {
+        next.add(s);
+        continue;
+      }
+      final due = s.tokenExpiresAt == null ||
+          s.tokenExpiresAt!.difference(now) < const Duration(days: 2);
+      if (!due) {
+        next.add(s);
+        continue;
+      }
+      try {
+        final session = await HostboxApi(s.address, s.token).refresh();
+        next.add(
+          s.copyWith(token: session.token, tokenExpiresAt: session.expiresAt),
+        );
+        changed = true;
+      } on ApiException catch (e) {
+        if (e.isAuth) {
+          next.add(
+            s.copyWith(
+              token: '',
+              tokenExpiresAt: DateTime.fromMillisecondsSinceEpoch(0),
+            ),
+          );
+          changed = true;
+        } else {
+          next.add(s);
+        }
+      } catch (_) {
+        next.add(s);
+      }
+    }
+    if (!changed) return;
+    await _store.save(next);
+    state = AsyncData(next);
   }
 
   Future<void> remove(String id) async {

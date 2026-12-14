@@ -49,6 +49,7 @@ class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
   AppTab _current = AppTab.home;
   Timer? _heartbeatTimer;
+  Timer? _renewTimer;
   DateTime? _lastBack;
 
   /// 调试直达：iOS 模拟器没法脚本点击，用
@@ -161,18 +162,35 @@ class _AppShellState extends ConsumerState<AppShell>
       const Duration(seconds: 30),
       (_) => _heartbeat(),
     );
+    // 登录令牌 7 天有效，快到期就悄悄换一张：启动时查一次，之后每 6 小时查一次，
+    // 从后台切回来也查一次，正常使用不会被动掉线。
+    _renewTimer = Timer.periodic(
+      const Duration(hours: 6),
+      (_) => _renewSessions(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _renewSessions());
+  }
+
+  /// 让服务器列表把快到期的令牌换新（断网等临时失败不影响页面）。
+  void _renewSessions() {
+    if (!mounted) return;
+    unawaited(ref.read(serversProvider.notifier).renewExpiring());
   }
 
   @override
   void dispose() {
     _heartbeatTimer?.cancel();
+    _renewTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _heartbeat();
+    if (state == AppLifecycleState.resumed) {
+      _heartbeat();
+      _renewSessions();
+    }
   }
 
   /// 定时把首页/项目列表的数据换成新的，并通知容器、监控页静默刷新。
