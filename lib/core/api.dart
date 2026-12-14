@@ -310,6 +310,24 @@ class HostboxApi {
     );
   }
 
+  /// 改容器的环境变量或挂载：这两项 Docker 不能热改，后端会按原配置重建，
+  /// 名字、端口、网络别名都保留。传 null 的那一项保持不动。
+  Future<void> updateContainerConfig(
+    String id, {
+    List<Map<String, String>>? env,
+    List<String>? binds,
+  }) async {
+    final body = <String, dynamic>{};
+    if (env != null) body['env'] = env;
+    if (binds != null) body['binds'] = binds;
+    await _send(
+      'PUT',
+      '/containers/$id/config',
+      body: body,
+      receiveTimeout: const Duration(minutes: 2),
+    );
+  }
+
   /// 删除容器，force 为真时连运行中的一起删。
   Future<void> deleteContainer(String id) async {
     await _send('DELETE', '/containers/$id?force=1');

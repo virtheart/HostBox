@@ -32,10 +32,20 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
   String? _busyId;
   String? _busyAction;
 
+  /// 截图用：`--dart-define=HB_OPEN_CONTAINER=true` 自动打开第一个容器的详情，
+  /// 模拟器点不了屏幕，只能从这里直达。
+  static const _openFirst = bool.fromEnvironment('HB_OPEN_CONTAINER');
+
   @override
   void initState() {
     super.initState();
     _load();
+    if (_openFirst) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await Future<void>.delayed(const Duration(seconds: 3));
+        if (mounted && _items.isNotEmpty) await _openDetail(_items.first);
+      });
+    }
   }
 
   /// [silent] 为 true 时是心跳刷新：不清空列表、不转圈，拿到新数据直接替换。

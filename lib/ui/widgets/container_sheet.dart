@@ -6,6 +6,8 @@ import '../../core/providers.dart';
 import '../../core/models.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import 'app_toast.dart';
+import 'container_config_sheet.dart';
 import 'skeletons.dart';
 
 /// 容器详情抽屉：概况、日志，以及启停、重启、删除。
@@ -34,6 +36,7 @@ class _ContainerSheetState extends ConsumerState<ContainerSheet> {
   bool _logsLoading = false;
   bool _busy = false;
   bool _confirmDelete = false;
+  bool _autoOpened = false;
 
   @override
   void initState() {
@@ -54,6 +57,19 @@ class _ContainerSheetState extends ConsumerState<ContainerSheet> {
         _loading = false;
         _error = null;
       });
+      // 截图用：HB_OPEN_CONFIG=env|binds 直接弹出配置面板（模拟器不能点）。
+      const auto = String.fromEnvironment('HB_OPEN_CONFIG');
+      if (auto.isNotEmpty && !_autoOpened) {
+        _autoOpened = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _editConfig(
+            auto == 'binds'
+                ? ContainerConfigKind.binds
+                : ContainerConfigKind.env,
+          );
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -92,6 +108,37 @@ class _ContainerSheetState extends ConsumerState<ContainerSheet> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// 打开环境变量 / 挂载的编辑面板；保存后会自动重建，这里刷新详情就行。
+  Future<void> _editConfig(ContainerConfigKind kind) async {
+    final d = _detail;
+    if (d == null) return;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => ContainerConfigSheet(
+        id: widget.container.id,
+        name: '${d['name'] ?? widget.container.name}',
+        kind: kind,
+        env: [
+          for (final e in (d['env'] as List? ?? const []))
+            if (e is Map)
+              {'key': '${e['key'] ?? ''}', 'value': '${e['value'] ?? ''}'},
+        ],
+        binds: [for (final b in (d['binds'] as List? ?? const [])) '$b'],
+      ),
+    );
+    if (saved == true && mounted) {
+      AppToast.show(context, '已保存并重建容器');
+      widget.onChanged();
+      await _load();
     }
   }
 
@@ -184,6 +231,36 @@ class _ContainerSheetState extends ConsumerState<ContainerSheet> {
                   _Metrics(detail: d),
                   const SizedBox(height: 14),
                   _InfoList(detail: d, container: widget.container),
+                  const SizedBox(height: 12),
+                  _ConfigBlock(
+                    arrow: false,
+                    title: '环境变量',
+                    count: (d['env'] as List? ?? const []).length,
+                    emptyText: '还没有设置环境变量',
+                    onEdit: () => _editConfig(ContainerConfigKind.env),
+                    lines: [
+                      for (final e in (d['env'] as List? ?? const []))
+                        if (e is Map)
+                          ('${e['key'] ?? ''}', '${e['value'] ?? ''}'),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _ConfigBlock(
+                    title: '挂载目录',
+                    count: (d['mounts'] as List? ?? const []).length,
+                    emptyText: '没有挂载目录',
+                    onEdit: d['bindEditable'] == true
+                        ? () => _editConfig(ContainerConfigKind.binds)
+                        : null,
+                    note: d['bindEditable'] == true
+                        ? null
+                        : '挂载由 compose 管理，改请走项目的 docker-compose',
+                    lines: [
+                      for (final m in (d['mounts'] as List? ?? const []))
+                        if (m is Map)
+                          ('${m['source'] ?? ''}', '${m['target'] ?? ''}'),
+                    ],
+                  ),
                 ],
                 const SizedBox(height: 18),
                 Row(
@@ -442,6 +519,196 @@ class _InfoList extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 环境变量 / 挂载这类「配置详情」的展示卡：标题带条数，右上角是编辑入口，
+/// 下面一行一条，左边键右边值，等宽数字方便纵向对齐比较。
+class _ConfigBlock extends StatefulWidget {
+  const _ConfigBlock({
+    required this.title,
+    required this.count,
+    required this.emptyText,
+    required this.lines,
+    this.note,
+    this.onEdit,
+    this.arrow = true,
+  });
+
+  final String title;
+  final int count;
+  final String emptyText;
+  final List<(String, String)> lines;
+  final String? note;
+  final VoidCallback? onEdit;
+
+  /// 挂载用「源 → 目标」，环境变量是键值对，箭头反而多余。
+  final bool arrow;
+
+  @override
+  State<_ConfigBlock> createState() => _ConfigBlockState();
+}
+
+class _ConfigBlockState extends State<_ConfigBlock> {
+  // 变量可能有十几条，先露三条，剩下的展开看，别把详情页撑太长。
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = widget.lines;
+    final visible = _expanded ? lines : lines.take(3).toList();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
+      decoration: BoxDecoration(
+        color: AppColors.glassSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '${widget.title} · ${widget.count}',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+              const Spacer(),
+              if (widget.onEdit != null)
+                GestureDetector(
+                  onTap: widget.onEdit,
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      children: [
+                        const AppIcon(
+                          AppIcons.edit,
+                          size: 12,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '编辑',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (lines.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                widget.emptyText,
+                style: const TextStyle(fontSize: 12, color: AppColors.inkFaint),
+              ),
+            )
+          else
+            for (final line in visible)
+              Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Text(
+                        line.$1,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          height: 1.4,
+                          fontFamily: 'monospace',
+                          fontFeatures: [FontFeature.tabularFigures()],
+                          color: AppColors.inkMuted,
+                        ),
+                      ),
+                    ),
+                    if (widget.arrow)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          '→',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.inkFaint,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 12),
+                    Expanded(
+                      flex: 5,
+                      child: Text(
+                        line.$2.isEmpty ? '（空）' : line.$2,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          height: 1.4,
+                          fontFamily: 'monospace',
+                          fontFeatures: [FontFeature.tabularFigures()],
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          if (lines.length > 3)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: GestureDetector(
+                onTap: () => setState(() => _expanded = !_expanded),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Text(
+                        _expanded ? '收起' : '展开全部 ${lines.length} 条',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                      AppIcon(
+                        _expanded ? AppIcons.expandLess : AppIcons.expandMore,
+                        size: 13,
+                        color: AppColors.accent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (widget.note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                widget.note!,
+                style: const TextStyle(
+                  fontSize: 11,
+                  height: 1.5,
+                  color: AppColors.inkFaint,
+                ),
               ),
             ),
         ],
