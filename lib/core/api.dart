@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import 'models.dart';
@@ -170,4 +172,53 @@ class HostboxApi {
 
   Future<MonitorSeries> monitor({String range = '3h'}) async =>
       MonitorSeries.fromJson(Map<String, dynamic>.from(await _send('GET', '/monitor/series?range=$range') as Map));
+
+  Future<List<AiChat>> assistantChats() async {
+    final data = await _send('GET', '/assistant/chats') as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AiChat.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<AiChatDetail> assistantChat(String id) async =>
+      AiChatDetail.fromJson(Map<String, dynamic>.from(await _send('GET', '/assistant/chats/$id') as Map));
+
+  Future<void> deleteAssistantChat(String id) async => _send('DELETE', '/assistant/chats/$id');
+
+  /// 发起一轮对话（SSE），每收到一条事件就推给调用方，直到模型给出最终回答或等待确认。
+  Stream<Map<String, dynamic>> assistantSend(
+    String path,
+    Map<String, Object?> body,
+    CancelToken? cancelToken,
+  ) async* {
+    Response<ResponseBody> res;
+    try {
+      res = await _dio.post<ResponseBody>(
+        path,
+        data: body,
+        cancelToken: cancelToken,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: {'Accept': 'text/event-stream'},
+          // 流式响应要等模型慢慢输出，把接收超时放宽。
+          receiveTimeout: const Duration(minutes: 3),
+        ),
+      );
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+    try {
+      // 后端每条事件一行 `data: {...}`，按行解析即可；一条事件不会被拆到多行。
+      await for (final line in res.data!.stream.cast<List<int>>().transform(utf8.decoder).transform(const LineSplitter())) {
+        if (!line.startsWith('data:')) continue;
+        final raw = line.substring(5).trim();
+        if (raw.isEmpty) continue;
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) yield decoded;
+      }
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+  }
 }

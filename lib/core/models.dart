@@ -1,6 +1,8 @@
 /// 和面板 `/api/v1` 对应的数据模型。字段名和后端 JSON 保持一致，缺字段时给安全的默认值。
 library;
 
+import 'dart:convert';
+
 class ServerInfo {
   const ServerInfo({
     required this.name,
@@ -527,6 +529,182 @@ class MonitorSeries {
       containers: containers,
     );
   }
+}
+
+/// AI 助手里的一段对话。
+class AiChat {
+  const AiChat({required this.id, required this.title, required this.createdAt, required this.updatedAt});
+
+  final String id;
+  final String title;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  factory AiChat.fromJson(Map<String, dynamic> j) => AiChat(
+        id: _s(j['id']),
+        title: _s(j['title']),
+        createdAt: _unix(j['createdAt']),
+        updatedAt: _unix(j['updatedAt']),
+      );
+}
+
+/// 一段对话的完整内容，按轮次存放原始 item。
+class AiChatDetail {
+  const AiChatDetail({required this.chat, required this.turns});
+
+  final AiChat chat;
+  final List<List<Map<String, dynamic>>> turns;
+
+  factory AiChatDetail.fromJson(Map<String, dynamic> j) => AiChatDetail(
+        chat: AiChat.fromJson(j),
+        turns: (j['turns'] as List? ?? const [])
+            .map((t) => (t as List? ?? const [])
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList())
+            .toList(),
+      );
+}
+
+/// 等待用户确认的操作。
+class AiPending {
+  const AiPending({
+    required this.id,
+    required this.chatId,
+    required this.name,
+    required this.title,
+    required this.detail,
+  });
+
+  final String id;
+  final String chatId;
+  final String name;
+  final String title;
+  final String detail;
+
+  factory AiPending.fromJson(Map<String, dynamic> j) => AiPending(
+        id: _s(j['id']),
+        chatId: _s(j['chatId']),
+        name: _s(j['name']),
+        title: _s(j['title']),
+        detail: _s(j['detail']),
+      );
+}
+
+/// 本轮 token 用量。
+class AiUsage {
+  const AiUsage({required this.input, required this.output, required this.reasoning, required this.total});
+
+  final int input;
+  final int output;
+  final int reasoning;
+  final int total;
+
+  factory AiUsage.fromJson(Map<String, dynamic> j) => AiUsage(
+        input: _i(j['inputTokens']),
+        output: _i(j['outputTokens']),
+        reasoning: _i(j['reasoningTokens']),
+        total: _i(j['totalTokens']),
+      );
+}
+
+/// 对话流里的一个可展示块。
+sealed class AiBlock {
+  const AiBlock();
+
+  /// 从服务端落库的原始 item 整理成可展示的块。
+  static List<AiBlock> fromItems(List<Map<String, dynamic>> items) {
+    final blocks = <AiBlock>[];
+    for (final it in items) {
+      switch (_s(it['type']) == '' ? 'message' : _s(it['type'])) {
+        case 'message':
+          final text = _contentText(it['content']);
+          if (text.trim().isEmpty) break;
+          blocks.add(it['role'] == 'user' ? AiUserBlock(text) : AiBotBlock(text));
+          break;
+        case 'reasoning':
+          final text = _contentText(it['content']);
+          if (text.trim().isNotEmpty) blocks.add(AiThinkBlock(text));
+          break;
+        case 'function_call':
+          final args = it['arguments'];
+          Map<String, dynamic>? parsed;
+          if (args is String) {
+            try {
+              parsed = Map<String, dynamic>.from(jsonDecode(args) as Map);
+            } catch (_) {
+              parsed = null;
+            }
+          } else if (args is Map) {
+            parsed = Map<String, dynamic>.from(args);
+          }
+          blocks.add(AiCallBlock(callId: _s(it['call_id']), name: _s(it['name']), args: parsed ?? const {}));
+          break;
+        case 'function_call_output':
+          final result = _s(it['output']);
+          for (var i = blocks.length - 1; i >= 0; i--) {
+            final b = blocks[i];
+            if (b is AiCallBlock && b.callId == it['call_id']) {
+              blocks[i] = b.copyWith(result: result);
+              break;
+            }
+          }
+          break;
+      }
+    }
+    return blocks;
+  }
+}
+
+class AiUserBlock extends AiBlock {
+  const AiUserBlock(this.text);
+  final String text;
+}
+
+class AiBotBlock extends AiBlock {
+  const AiBotBlock(this.text, {this.live = false});
+  final String text;
+
+  /// 还在流式输出中。
+  final bool live;
+
+  AiBotBlock copyWith({String? text, bool? live}) => AiBotBlock(text ?? this.text, live: live ?? this.live);
+}
+
+class AiThinkBlock extends AiBlock {
+  const AiThinkBlock(this.text, {this.live = false});
+  final String text;
+  final bool live;
+
+  AiThinkBlock copyWith({String? text, bool? live}) => AiThinkBlock(text ?? this.text, live: live ?? this.live);
+}
+
+class AiCallBlock extends AiBlock {
+  const AiCallBlock({required this.callId, required this.name, required this.args, this.result});
+
+  final String callId;
+  final String name;
+  final Map<String, dynamic> args;
+
+  /// 工具结果；为 null 表示还在执行。
+  final String? result;
+
+  bool get failed => (result ?? '').startsWith('工具执行失败');
+
+  AiCallBlock copyWith({String? result}) =>
+      AiCallBlock(callId: callId, name: name, args: args, result: result ?? this.result);
+}
+
+String _contentText(dynamic content) {
+  if (content is! List) return '';
+  return content.whereType<Map>().map((c) => _s(c['text'])).join();
+}
+
+DateTime _unix(dynamic v) {
+  if (v is! num) return DateTime.fromMillisecondsSinceEpoch(0);
+  // 后端存的是秒；兼容毫秒。
+  final n = v.toInt();
+  return n > 100000000000 ? DateTime.fromMillisecondsSinceEpoch(n) : DateTime.fromMillisecondsSinceEpoch(n * 1000);
 }
 
 String _s(dynamic v) => v == null ? '' : '$v';

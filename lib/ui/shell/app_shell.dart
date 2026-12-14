@@ -9,7 +9,7 @@ import '../../core/realtime.dart';
 import '../navigation/app_tab.dart';
 import '../navigation/tab_scope.dart';
 import '../pages/servers_page.dart';
-import '../widgets/ai_sheet.dart';
+import '../pages/assistant_page.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_bottom_bar.dart';
 import 'pinhole_switcher.dart';
@@ -67,7 +67,9 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
   void _openAi() {
     HapticFeedback.mediumImpact();
-    showAiSheet(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const AssistantPage()),
+    );
   }
 
   @override
