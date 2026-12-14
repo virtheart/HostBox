@@ -442,6 +442,70 @@ class NotificationInfo {
   );
 }
 
+/// 一个域名在选定区间里的访问汇总。
+class HostTraffic {
+  const HostTraffic({
+    required this.host,
+    required this.hits,
+    required this.err4,
+    required this.err5,
+    required this.bytes,
+    required this.avgMs,
+  });
+
+  final String host;
+  final int hits;
+  final int err4;
+  final int err5;
+  final int bytes;
+  final int avgMs;
+
+  int get errors => err4 + err5;
+
+  factory HostTraffic.fromJson(Map<String, dynamic> j) => HostTraffic(
+    host: _s(j['host']),
+    hits: _i(j['hits']),
+    err4: _i(j['err4']),
+    err5: _i(j['err5']),
+    bytes: _i(j['bytes']),
+    avgMs: _i(j['avgMs']),
+  );
+}
+
+/// 网关的一条访问日志（最近 5 分钟内）。
+class AccessLine {
+  const AccessLine({
+    required this.t,
+    required this.host,
+    required this.method,
+    required this.uri,
+    required this.status,
+    required this.ms,
+    required this.ip,
+    required this.bytes,
+  });
+
+  final int t;
+  final String host;
+  final String method;
+  final String uri;
+  final int status;
+  final int ms;
+  final String ip;
+  final int bytes;
+
+  factory AccessLine.fromJson(Map<String, dynamic> j) => AccessLine(
+    t: _i(j['t']),
+    host: _s(j['host']),
+    method: _s(j['method']),
+    uri: _s(j['uri']),
+    status: _i(j['status']),
+    ms: _i(j['ms']),
+    ip: _s(j['ip']),
+    bytes: _i(j['bytes']),
+  );
+}
+
 class DomainInfo {
   const DomainInfo({
     required this.id,

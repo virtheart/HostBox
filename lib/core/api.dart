@@ -438,6 +438,21 @@ class HostboxApi {
         .toList();
   }
 
+  /// 域名访问量：按域名汇总 + 最近 5 分钟的原始请求。
+  Future<({List<HostTraffic> items, int total, List<AccessLine> recent})>
+  domainTraffic(String range) async {
+    final data = await _send('GET', '/domains/traffic?range=$range') as Map;
+    final items = (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => HostTraffic.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final recent = (data['recent'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AccessLine.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    return (items: items, total: (data['total'] as num?)?.toInt() ?? 0, recent: recent);
+  }
+
   Future<void> deleteDomain(int id) async {
     await _send('DELETE', '/domains/$id');
   }

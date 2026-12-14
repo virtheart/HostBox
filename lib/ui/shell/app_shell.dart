@@ -16,6 +16,8 @@ import '../pages/system_page.dart';
 import '../pages/project_files_page.dart';
 import '../pages/api_keys_page.dart';
 import '../pages/alert_history_page.dart';
+import '../pages/domain_log_page.dart';
+import '../pages/domains_page.dart';
 import '../pages/assistant_page.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_bottom_bar.dart';
@@ -77,6 +79,8 @@ class _AppShellState extends ConsumerState<AppShell>
       'audit' => const AuditPage(),
       'keys' => const ApiKeysPage(),
       'alertHistory' => const AlertHistoryPage(),
+      'domainLog' => const DomainLogPage(host: 'demo.hostbox.virtheart.com'),
+      'domains' => const DomainsPage(),
       _ => null,
     };
     if (page == null) return;

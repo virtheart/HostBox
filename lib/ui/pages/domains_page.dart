@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/skeletons.dart';
 import '../theme/app_icons.dart';
+import 'domain_log_page.dart';
 
 /// 域名：列出已经绑定的域名，能直接打开网站或解除绑定。
 class DomainsPage extends ConsumerStatefulWidget {
@@ -19,6 +20,7 @@ class DomainsPage extends ConsumerStatefulWidget {
 
 class _DomainsPageState extends ConsumerState<DomainsPage> {
   List<DomainInfo> _items = [];
+  Map<String, HostTraffic> _traffic = const {};
   bool _loading = true;
   bool _inFlight = false;
   String? _error;
@@ -44,6 +46,14 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
       final items = await api.domains();
       if (!mounted) return;
       setState(() => _items = items);
+      // 访问量单独拉一次，失败不影响域名列表本身
+      try {
+        final t = await api.domainTraffic('24h');
+        if (!mounted) return;
+        setState(() {
+          _traffic = {for (final x in t.items) x.host: x};
+        });
+      } catch (_) {}
     } catch (e) {
       if (mounted && !silent) setState(() => _error = '$e');
     } finally {
@@ -59,6 +69,12 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
     } else if (mounted) {
       _toast('打不开 ${d.url}');
     }
+  }
+
+  void _openLog(DomainInfo d) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => DomainLogPage(host: d.host)),
+    );
   }
 
   Future<void> _delete(DomainInfo d) async {
@@ -131,7 +147,9 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
                     final d = _items[i];
                     return _DomainCard(
                       d: d,
+                      traffic: _traffic[d.host],
                       onOpen: () => _open(d),
+                      onLog: () => _openLog(d),
                       onDelete: () => _delete(d),
                     );
                   },
@@ -144,13 +162,24 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
 class _DomainCard extends StatelessWidget {
   const _DomainCard({
     required this.d,
+    required this.traffic,
     required this.onOpen,
+    required this.onLog,
     required this.onDelete,
   });
 
   final DomainInfo d;
+  final HostTraffic? traffic;
   final VoidCallback onOpen;
+  final VoidCallback onLog;
   final VoidCallback onDelete;
+
+  static String _size(int n) {
+    if (n >= 1 << 30) return '${(n / (1 << 30)).toStringAsFixed(1)} GB';
+    if (n >= 1 << 20) return '${(n / (1 << 20)).toStringAsFixed(1)} MB';
+    if (n >= 1 << 10) return '${(n / (1 << 10)).toStringAsFixed(0)} KB';
+    return '$n B';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +240,66 @@ class _DomainCard extends StatelessWidget {
                         color: d.cert == 'issued'
                             ? AppColors.okInk
                             : AppColors.warnInk,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Text(
+                        '近 24 小时',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.inkFaint,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        traffic == null || traffic!.hits == 0
+                            ? '暂无请求'
+                            : '${traffic!.hits} 次 · ${traffic!.avgMs}ms · ${_size(traffic!.bytes)}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.inkMuted,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      if (traffic != null && traffic!.errors > 0) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '${traffic!.errors} 错',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.dangerInk,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: onLog,
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Row(
+                            children: const [
+                              Text(
+                                '日志',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                              AppIcon(
+                                AppIcons.chevronRight,
+                                size: 13,
+                                color: AppColors.accent,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
