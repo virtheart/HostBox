@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../../core/format.dart';
 import '../widgets/page_scaffold.dart';
+import '../widgets/skeletons.dart';
 import '../theme/app_icons.dart';
 
 /// 通知：部署结果、失败提醒等。点一条就标为已读。
@@ -47,10 +48,7 @@ class NotificationsPage extends ConsumerWidget {
         ],
         onRefresh: () async => ref.invalidate(notificationsProvider),
         child: notifications.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.only(top: 60),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => const SkeletonRows(count: 5, icon: true),
           error: (e, _) => StateHint(
             message: '$e',
             onRetry: () => ref.invalidate(notificationsProvider),

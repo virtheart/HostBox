@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/models.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import 'skeletons.dart';
 
 /// 容器详情抽屉：概况、日志，以及启停、重启、删除。
 /// 数据来自 GET /containers/{id}，日志单独拉取，刷新不会闪。
@@ -178,11 +179,7 @@ class _ContainerSheetState extends ConsumerState<ContainerSheet> {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
               children: [
                 if (_error != null) _ErrorLine(message: _error!),
-                if (_loading && d == null)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
+                if (_loading && d == null) const SkeletonSheet(),
                 if (d != null) ...[
                   _Metrics(detail: d),
                   const SizedBox(height: 14),
@@ -219,7 +216,9 @@ class _ContainerSheetState extends ConsumerState<ContainerSheet> {
                     color: const Color(0xFF17171A),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: SingleChildScrollView(
+                  child: _logsLoading
+                      ? const SkeletonLogLines(lines: 6)
+                      : SingleChildScrollView(
                     child: Text(
                       _logs.isEmpty ? '还没有读取日志，点上面的「查看日志」' : _logs.join('\n'),
                       style: const TextStyle(

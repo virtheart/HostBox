@@ -9,6 +9,7 @@ import '../theme/app_icons.dart';
 import '../widgets/container_logs_sheet.dart';
 import '../widgets/container_sheet.dart';
 import '../widgets/page_scaffold.dart';
+import '../widgets/skeletons.dart';
 
 /// 容器：三层信息（身份状态 / 实时占用 / 网络与生命周期），操作按风险分级。
 class ContainersPage extends ConsumerStatefulWidget {
@@ -273,10 +274,7 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
           if (_error != null)
             StateHint(message: _error!, onRetry: _load)
           else if (_loading && _items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 60),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const SkeletonContainerCards()
           else if (_items.isEmpty)
             StateHint(message: _all ? '服务器上还没有容器' : '没有正在运行的容器')
           else

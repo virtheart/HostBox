@@ -6,6 +6,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/page_scaffold.dart';
+import '../widgets/skeletons.dart';
 import '../theme/app_icons.dart';
 
 /// 域名：列出已经绑定的域名，能直接打开网站或解除绑定。
@@ -118,10 +119,7 @@ class _DomainsPageState extends ConsumerState<DomainsPage> {
         child: _error != null
             ? StateHint(message: _error!, onRetry: _load)
             : _loading && _items.isEmpty
-            ? const Padding(
-                padding: EdgeInsets.only(top: 60),
-                child: Center(child: CircularProgressIndicator()),
-              )
+            ? const SkeletonRows(count: 4)
             : _items.isEmpty
             ? const StateHint(message: '还没有绑定域名。到项目画布里添加域名节点，就能用 HTTPS 访问应用。')
             : ListView.separated(

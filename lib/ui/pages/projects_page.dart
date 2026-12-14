@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/page_scaffold.dart';
+import '../widgets/skeletons.dart';
 import '../widgets/underline_tabs.dart';
 import 'project_page.dart';
 
@@ -122,6 +123,8 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               message: '${projectsAsync.error}',
               onRetry: () => ref.refresh(projectsProvider.future),
             )
+          else if (projectsAsync.isLoading && projects.isEmpty)
+            const SkeletonProjectCards()
           else if (shown.isEmpty)
             StateHint(
               message: env == null

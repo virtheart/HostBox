@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import 'skeletons.dart';
 
 /// 容器日志快看：只拉最近 [tail] 行，等宽字体、可复制，底部可刷新。
 class ContainerLogsSheet extends ConsumerStatefulWidget {
@@ -128,9 +129,7 @@ class _ContainerLogsSheetState extends ConsumerState<ContainerLogsSheet> {
 
   Widget _body(ScrollController controller) {
     if (_loading && _text.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: Colors.white70),
-      );
+      return const SingleChildScrollView(child: SkeletonLogLines(lines: 12));
     }
     if (_error != null) {
       return Center(

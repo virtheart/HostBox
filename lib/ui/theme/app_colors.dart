@@ -73,4 +73,15 @@ abstract final class AppColors {
 
   /// 环图的轨道色。
   static const gaugeTrack = Color(0xFFF2E4D6);
+
+  // ---- 骨架屏 ----
+  /// 占位块底色（比画布略深，能看出"这一块还没内容"）。
+  static const skeleton = Color(0xFFEDE6DC);
+
+  /// 占位块上扫过的高光。
+  static const skeletonHighlight = Color(0xFFF9F4EC);
+
+  /// 深底骨架（日志、终端这类暗色面板）。
+  static const skeletonDark = Color(0xFF34302A);
+  static const skeletonDarkHighlight = Color(0xFF47423A);
 }

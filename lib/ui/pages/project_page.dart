@@ -9,6 +9,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
+import '../widgets/skeletons.dart';
 import '../theme/app_icons.dart';
 
 /// 项目画布：节点可拖动、画布可缩放平移，右上角部署、停止、保存。
@@ -316,7 +317,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
 
   Widget _body() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const SingleChildScrollView(child: SkeletonCanvas());
     }
     if (_error != null) {
       return Center(

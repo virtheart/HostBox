@@ -13,6 +13,7 @@ import '../navigation/tab_scope.dart';
 import '../shell/app_shell.dart';
 import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
+import '../widgets/skeletons.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_refresh.dart';
 import '../widgets/server_offline.dart';
@@ -133,7 +134,7 @@ class HomePage extends ConsumerWidget {
                       const SizedBox(height: 12),
                     ],
                     if (overview == null && overviewAsync.isLoading)
-                      const _LoadingCard()
+                      const SkeletonClusterCard()
                     else
                       ClusterCard(snapshot: snapshot),
                     const SizedBox(height: 14),
@@ -148,7 +149,9 @@ class HomePage extends ConsumerWidget {
                       onAction: () => _go(context, AppTab.projects),
                     ),
                     const SizedBox(height: 10),
-                    if (projects.isEmpty)
+                    if (projects.isEmpty && projectsAsync.isLoading)
+                      const SkeletonRows(count: 2, height: 62)
+                    else if (projects.isEmpty)
                       _EmptyHint(
                         text: projectsError == null
                             ? '还没有项目，去「项目」里新建一个'
@@ -171,7 +174,20 @@ class HomePage extends ConsumerWidget {
                       onAction: () => _go(context, AppTab.projects),
                     ),
                     const SizedBox(height: 12),
-                    if (snapshot.activities.isEmpty)
+                    if (snapshot.activities.isEmpty &&
+                        overview == null &&
+                        overviewAsync.isLoading)
+                      const SkeletonShimmer(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SkBox(width: double.infinity, height: 42, radius: 12),
+                            SizedBox(height: 8),
+                            SkBox(width: double.infinity, height: 42, radius: 12),
+                          ],
+                        ),
+                      )
+                    else if (snapshot.activities.isEmpty)
                       const Text(
                         '部署项目后，这里会出现最近的变化',
                         style: TextStyle(
@@ -529,28 +545,6 @@ class _ErrorBar extends StatelessWidget {
           ),
           TextButton(onPressed: onRetry, child: const Text('重试')),
         ],
-      ),
-    );
-  }
-}
-
-class _LoadingCard extends StatelessWidget {
-  const _LoadingCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 210,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.glass,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0x8CFFFFFF)),
-      ),
-      child: const SizedBox(
-        width: 22,
-        height: 22,
-        child: CircularProgressIndicator(strokeWidth: 2),
       ),
     );
   }

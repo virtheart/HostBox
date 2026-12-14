@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/page_scaffold.dart';
+import '../widgets/skeletons.dart';
 
 /// 监控：主机 CPU / 内存 / 磁盘 / 网络 / 磁盘 IO / 负载，以及每个容器的占用。
 /// 数据来自 `/monitor/series`，采样间隔由后端决定（最短 5 秒）。
@@ -103,10 +104,7 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
           if (_error != null)
             StateHint(message: _error!, onRetry: _load)
           else if (_loading && _series == null)
-            const Padding(
-              padding: EdgeInsets.only(top: 60),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const SkeletonMonitor()
           else ...[
             _MetricGrid(host: host, last: last),
             const SizedBox(height: 12),
