@@ -21,6 +21,7 @@ import '../pages/domain_log_page.dart';
 import '../pages/domains_page.dart';
 import '../pages/monitor_page.dart';
 import '../pages/account_page.dart';
+import '../pages/provision_page.dart';
 import '../pages/containers_page.dart';
 import '../pages/ai_settings_page.dart';
 import '../widgets/container_exec_sheet.dart';
@@ -137,6 +138,7 @@ class _AppShellState extends ConsumerState<AppShell>
       'notifications' => const NotificationsPage(),
       'backup' => const BackupPage(),
       'account' => const AccountPage(),
+      'provision' => const ProvisionPage(),
       'ai' => const AiSettingsPage(),
       _ => null,
     };

@@ -58,6 +58,7 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     required String address,
     required String username,
     required String password,
+    bool activate = false,
   }) async {
     final session = await HostboxApi.login(address, username, password);
     final info = await HostboxApi(address, session.token).systemInfo();
@@ -72,7 +73,7 @@ class Servers extends AsyncNotifier<List<ServerConfig>> {
     final list = [...(state.value ?? const <ServerConfig>[]), server];
     await _store.save(list);
     state = AsyncData(list);
-    if (ref.read(activeIdProvider).valueOrNull == null) {
+    if (activate || ref.read(activeIdProvider).valueOrNull == null) {
       await ref.read(activeIdProvider.notifier).set(server.id);
     }
   }

@@ -7,6 +7,7 @@ import '../../core/server_store.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/app_background.dart';
+import 'provision_page.dart';
 
 /// 服务器页：第一次启动时在这里添加面板；之后从首页的服务器名称进来切换、编辑或添加。
 class ServersPage extends ConsumerStatefulWidget {
@@ -45,6 +46,14 @@ class _ServersPageState extends ConsumerState<ServersPage> {
       builder: (_) => _ServerSheet(server: server),
     );
     if (saved == true && server == null) widget.onDone?.call();
+  }
+
+  /// 远程安装：用当前面板把 HostBox 装到一台全新的服务器上。
+  Future<void> _openProvision() async {
+    final done = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const ProvisionPage()),
+    );
+    if (done == true) widget.onDone?.call();
   }
 
   @override
@@ -120,10 +129,10 @@ class _ServersPageState extends ConsumerState<ServersPage> {
                   ),
                   const SizedBox(height: 10),
                 ],
-                if (servers.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  _AddServerButton(onTap: () => _openEditor()),
-                ],
+                const SizedBox(height: 6),
+                _AddServerButton(onTap: () => _openEditor()),
+                const SizedBox(height: 10),
+                _ProvisionButton(onTap: _openProvision),
               ],
             ),
           ),
@@ -162,6 +171,57 @@ class _AddServerButton extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: AppColors.accent,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 没装过 HostBox 的服务器：从这里让它自己装好。
+class _ProvisionButton extends StatelessWidget {
+  const _ProvisionButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        decoration: BoxDecoration(
+          color: AppColors.glassSoft,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const AppIcon(AppIcons.rocket, size: 17, color: AppColors.ink),
+            const SizedBox(width: 6),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '装一台新服务器',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+                Text(
+                  '刚买的机器，填 IP 和密码就装好',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.inkMuted.withValues(alpha: 0.9),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

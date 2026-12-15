@@ -1465,3 +1465,99 @@ class UpdateInfo {
   );
 }
 
+
+/// 远程安装任务里的一步。
+class ProvisionStep {
+  const ProvisionStep({
+    required this.key,
+    required this.label,
+    required this.status,
+    this.detail = '',
+  });
+
+  final String key;
+  final String label;
+
+  /// pending / running / done / skipped / warn / failed
+  final String status;
+  final String detail;
+
+  bool get isRunning => status == 'running';
+  bool get isDone => status == 'done' || status == 'skipped';
+  bool get isWarn => status == 'warn';
+  bool get isFailed => status == 'failed';
+
+  factory ProvisionStep.fromJson(Map<String, dynamic> j) => ProvisionStep(
+    key: '${j['key'] ?? ''}',
+    label: '${j['label'] ?? ''}',
+    status: '${j['status'] ?? 'pending'}',
+    detail: '${j['detail'] ?? ''}',
+  );
+}
+
+/// 在另一台服务器上装 HostBox 的进度快照。
+class ProvisionJob {
+  const ProvisionJob({
+    required this.id,
+    required this.host,
+    required this.panelPort,
+    required this.adminUser,
+    required this.status,
+    required this.steps,
+    required this.log,
+    required this.reachable,
+    this.baseUrl = '',
+    this.message = '',
+    this.fingerprint = '',
+    this.mirrorMode = 'auto',
+    this.mirror = '',
+    this.region = '',
+  });
+
+  final String id;
+  final String host;
+  final int panelPort;
+  final String adminUser;
+
+  /// running / done / failed
+  final String status;
+  final List<ProvisionStep> steps;
+  final String log;
+  final bool reachable;
+  final String baseUrl;
+  final String message;
+  final String fingerprint;
+
+  /// auto / cn / global，用户选的 Docker 源策略。
+  final String mirrorMode;
+
+  /// 实际用的源：cn 或 global。
+  final String mirror;
+
+  /// 识别到的地区代码，例如 CN、US；GLOBAL 表示只验证了官方源可达。
+  final String region;
+
+  bool get isDone => status == 'done';
+  bool get isFailed => status == 'failed';
+  bool get isRunning => status == 'running';
+
+  factory ProvisionJob.fromJson(Map<String, dynamic> j) => ProvisionJob(
+    id: '${j['id'] ?? ''}',
+    host: '${j['host'] ?? ''}',
+    panelPort: (j['panelPort'] as num?)?.toInt() ?? 7170,
+    adminUser: '${j['adminUser'] ?? 'admin'}',
+    status: '${j['status'] ?? 'running'}',
+    steps: (j['steps'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => ProvisionStep.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    log: '${j['log'] ?? ''}',
+    reachable: j['reachable'] == true,
+    baseUrl: '${j['baseUrl'] ?? ''}',
+    message: '${j['message'] ?? ''}',
+    fingerprint: '${j['fingerprint'] ?? ''}',
+    mirrorMode: '${j['mirrorMode'] ?? 'auto'}',
+    mirror: '${j['mirror'] ?? ''}',
+    region: '${j['region'] ?? ''}',
+  );
+}

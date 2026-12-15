@@ -693,6 +693,61 @@ class HostboxApi {
   Future<void> revokeOtherSessions() =>
       _send('POST', '/settings/sessions/revoke-others');
 
+  /// 在另一台服务器上装一套 HostBox：传 IP、SSH 密码和要建的管理员账号。
+  Future<ProvisionJob> startProvision({
+    required String host,
+    required int sshPort,
+    required String sshUser,
+    required String sshPassword,
+    required int panelPort,
+    required String adminUser,
+    required String adminPassword,
+    String mirrorMode = 'auto',
+    String serviceName = '',
+    String domain = '',
+    String email = '',
+  }) async {
+    final data = await _send(
+      'POST',
+      '/servers/provision',
+      body: {
+        'host': host,
+        'sshPort': sshPort,
+        'sshUser': sshUser,
+        'sshPassword': sshPassword,
+        'panelPort': panelPort,
+        'adminUser': adminUser,
+        'adminPassword': adminPassword,
+        'mirrorMode': mirrorMode,
+        if (serviceName.isNotEmpty) 'serviceName': serviceName,
+        if (domain.isNotEmpty) 'domain': domain,
+        if (email.isNotEmpty) 'email': email,
+      },
+    );
+    return ProvisionJob.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  /// 安装进度；装 Docker 可能要几分钟，读超时放宽。
+  Future<ProvisionJob> provisionJob(String id) async {
+    final data = await _send(
+      'GET',
+      '/servers/provision/${Uri.encodeComponent(id)}',
+      receiveTimeout: const Duration(seconds: 30),
+    );
+    return ProvisionJob.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  Future<ProvisionJob> verifyProvision(String id) async {
+    final data = await _send(
+      'POST',
+      '/servers/provision/${Uri.encodeComponent(id)}/verify',
+    );
+    return ProvisionJob.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  Future<void> cancelProvision(String id) =>
+      _send('POST', '/servers/provision/${Uri.encodeComponent(id)}/cancel');
+
   /// 团队成员：owner 是内置管理员，items 是子账号。
   Future<({List<MemberInfo> items, String owner, bool canWrite})>
   members() async {
