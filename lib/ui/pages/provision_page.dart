@@ -642,7 +642,7 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
 
   /// 一台面板都没有时，只能在云厂商 App 的网页终端里粘一条命令。
   Future<void> _showFirstServerHelp() {
-    const cmd = 'curl -fsSL https://get.hostbox.virtheart.com/install.sh | bash';
+    const cmd = 'curl -fsSL https://hostbox.virtheart.com/install.sh | bash';
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
