@@ -238,4 +238,38 @@ void main() {
       );
     });
   });
+
+  group('GraphSnapshot.sameAs', () {
+    test('撤销回初始状态后能与已保存快照一致', () {
+      final a = GraphNode(
+        id: 'a',
+        type: 'app',
+        x: 0,
+        y: 0,
+        data: const GraphNodeData(name: 'web'),
+      );
+      final b = GraphNode(
+        id: 'b',
+        type: 'db',
+        x: 0,
+        y: 130,
+        data: const GraphNodeData(name: 'mysql', engine: 'mysql'),
+      );
+      final edge = GraphEdge(id: 'e1', source: 'a', target: 'b');
+      final snap = GraphSnapshot.capture([a, b], [edge]);
+      expect(
+        snap.sameAs(
+          [a.copyWith(), b.copyWith()],
+          [GraphEdge(id: 'e1', source: 'a', target: 'b')],
+        ),
+        isTrue,
+      );
+      expect(snap.sameAs([a.copyWith(), b.copyWith()], []), isFalse);
+      expect(snap.sameAs([a, b.copyWith(y: 140)], [edge]), isFalse);
+      expect(
+        snap.sameAs([a.copyWith(data: a.data.copyWith(name: 'api')), b], [edge]),
+        isFalse,
+      );
+    });
+  });
 }

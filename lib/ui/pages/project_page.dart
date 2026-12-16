@@ -53,6 +53,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
   int _pollSeq = 0;
 
   bool _dirty = false;
+  GraphSnapshot? _savedSnapshot;
   int _revision = 0;
   String _viewMode = 'canvas'; // 'canvas' | 'list'
   String? _selectedNodeId;
@@ -146,6 +147,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
         } else {
           _detail = d;
           _dirty = false;
+          _savedSnapshot = GraphSnapshot.capture(d.nodes, d.edges);
           _lastFitSize = null;
         }
         _loading = false;
@@ -201,7 +203,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
       d.edges
         ..clear()
         ..addAll(prev.cloneEdges());
-      _dirty = true;
+      _dirty = !(_savedSnapshot?.sameAs(d.nodes, d.edges) ?? false);
       _revision++;
     });
   }
@@ -218,7 +220,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
       d.edges
         ..clear()
         ..addAll(next.cloneEdges());
-      _dirty = true;
+      _dirty = !(_savedSnapshot?.sameAs(d.nodes, d.edges) ?? false);
       _revision++;
     });
   }
@@ -311,6 +313,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
       setState(() {
         _detail = saved;
         _dirty = false;
+        _savedSnapshot = GraphSnapshot.capture(saved.nodes, saved.edges);
         _revision++;
       });
       if (!quiet) _toast('画布已保存');
@@ -822,6 +825,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     setState(() {
       _detail = nextDetail;
       _dirty = false;
+      _savedSnapshot = GraphSnapshot.capture(nextDetail.nodes, nextDetail.edges);
       _undoStack.clear();
       _redoStack.clear();
       _lastFitSize = null;
@@ -1740,6 +1744,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
         if (_layoutOrientation != orientation && !_dirty) {
           _layoutOrientation = orientation;
           _autoLayout(d, orientation);
+          _savedSnapshot = GraphSnapshot.capture(d.nodes, d.edges);
           _lastFitSize = null;
         }
         if (_lastFitSize != size) {

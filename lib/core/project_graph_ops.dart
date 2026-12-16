@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Size;
 
@@ -463,6 +464,30 @@ class GraphSnapshot {
 
   final List<GraphNode> nodes;
   final List<GraphEdge> edges;
+
+  /// 判断当前画布是否与快照完全一致，用于撤销/重做后重新计算未保存标记。
+  bool sameAs(List<GraphNode> nodes, List<GraphEdge> edges) {
+    if (nodes.length != this.nodes.length || edges.length != this.edges.length) {
+      return false;
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      final a = this.nodes[i];
+      final b = nodes[i];
+      if (a.id != b.id || a.type != b.type) return false;
+      if ((a.x - b.x).abs() > 0.01 || (a.y - b.y).abs() > 0.01) return false;
+      if (jsonEncode(a.data.toJson()) != jsonEncode(b.data.toJson())) {
+        return false;
+      }
+    }
+    for (var i = 0; i < edges.length; i++) {
+      final a = this.edges[i];
+      final b = edges[i];
+      if (a.id != b.id || a.source != b.source || a.target != b.target) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   factory GraphSnapshot.capture(
     List<GraphNode> nodes,
