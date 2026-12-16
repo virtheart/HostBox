@@ -41,41 +41,45 @@ class AppBottomBar extends StatelessWidget {
         height: trackHeight,
         // 轨道按内容收窄（不拉满整行）整体居中；选中项变宽时轨道跟着长。
         child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: trackColor,
-                  borderRadius: BorderRadius.circular(trackHeight / 2),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x2E000000),
-                      blurRadius: 18,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(trackPadding),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final tab in AppTab.values) ...[
-                        _TabItem(
-                          tab: tab,
-                          selected: tab == current,
-                          onTap: () => onSelected(tab),
-                        ),
-                        if (tab != AppTab.values.last) const SizedBox(width: 4),
-                      ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: trackColor,
+                    borderRadius: BorderRadius.circular(trackHeight / 2),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x2E000000),
+                        blurRadius: 18,
+                        offset: Offset(0, 8),
+                      ),
                     ],
                   ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(trackPadding),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final tab in AppTab.values) ...[
+                          _TabItem(
+                            tab: tab,
+                            selected: tab == current,
+                            onTap: () => onSelected(tab),
+                          ),
+                          if (tab != AppTab.values.last)
+                            const SizedBox(width: 4),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: gap),
-              _AiButton(onTap: onAi),
-            ],
+                const SizedBox(width: gap),
+                _AiButton(onTap: onAi),
+              ],
+            ),
           ),
         ),
       ),

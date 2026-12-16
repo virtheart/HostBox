@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +11,7 @@ import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/segmented_pills.dart';
 import '../theme/app_icons.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/skeletons.dart';
@@ -28,6 +32,8 @@ class _SystemPageState extends ConsumerState<SystemPage> {
   bool _loading = true;
   bool _checking = false;
   bool _saving = false;
+  bool _upgrading = false;
+  String? _upgradeStage;
   bool _restarting = false;
   String? _error;
   final _manifest = TextEditingController();
@@ -53,11 +59,13 @@ class _SystemPageState extends ConsumerState<SystemPage> {
       final server = await _api!.systemInfo();
       if (!mounted) return;
       setState(() => _server = server);
-      // 更新源是否已配置由 /system/update 的 configured 决定，这里只把地址补进输入框。
-      final update = await _api!.updateInfo();
+      final update = await _api!.checkUpdateWithFallback(server: server);
       if (!mounted) return;
       setState(() {
         _update = update;
+        if (!_manifestTouched) {
+          _manifest.text = update.usingDefault ? '' : update.manifest;
+        }
         _error = null;
       });
     } catch (e) {
@@ -71,13 +79,11 @@ class _SystemPageState extends ConsumerState<SystemPage> {
   Future<void> _check() async {
     setState(() => _checking = true);
     try {
-      final r = await _api!.updateInfo();
+      final r = await _api!.checkUpdateWithFallback(server: _server);
       if (!mounted) return;
       setState(() => _update = r);
-      if (!r.configured) {
-        AppToast.show(context, '还没设置更新源，填一个地址才能自动比对');
-      } else if (r.available) {
-        AppToast.show(context, '有新版本 ${r.latest}');
+      if (r.available) {
+        AppToast.show(context, '有新版本 v${r.latest}');
       } else {
         AppToast.show(context, '已经是最新版本');
       }
@@ -96,8 +102,9 @@ class _SystemPageState extends ConsumerState<SystemPage> {
       setState(() => _manifestTouched = false);
       AppToast.show(
         context,
-        _manifest.text.trim().isEmpty ? '已关闭自动检查更新' : '更新源已保存',
+        _manifest.text.trim().isEmpty ? '已恢复使用默认官方更新源' : '自定义更新源已保存',
       );
+      ref.invalidate(updateInfoProvider);
       await _load(silent: true);
     } catch (e) {
       if (mounted) AppToast.show(context, '$e');
@@ -106,15 +113,113 @@ class _SystemPageState extends ConsumerState<SystemPage> {
     }
   }
 
+  Future<void> _showLegacyUpgradeDialog(UpdateInfo update) async {
+    const cmd = 'curl -fsSL https://hostbox.virtheart.com/install.sh | bash';
+    await showAppConfirmDialog(
+      context,
+      title: '需要升级一次旧版面板',
+      message:
+          '当前服务器面板（v${update.current}）尚未内置在线热升级接口。在服务器终端运行以下命令升级到 v${update.latest} 后，后续版本即可直接在 App 和网页端一键更新：',
+      confirmLabel: '复制升级命令',
+      icon: AppIcons.terminal,
+      tone: AppDialogTone.info,
+      codeBlock: cmd,
+      onConfirm: () async {
+        await Clipboard.setData(const ClipboardData(text: cmd));
+        if (mounted) AppToast.show(context, '升级命令已复制');
+      },
+    );
+  }
+
+  Future<void> _applyUpgrade() async {
+    final update = _update;
+    final api = _api;
+    if (update == null || api == null) return;
+    if (!update.canUpgrade) {
+      await _showLegacyUpgradeDialog(update);
+      return;
+    }
+
+    final ok = await showAppConfirmDialog(
+      context,
+      title: '一键更新到 v${update.latest}？',
+      message: '升级过程中面板会重启约 10–30 秒，正在运行的项目和容器不受影响。',
+      confirmLabel: '立即更新',
+      icon: AppIcons.download,
+      tone: AppDialogTone.accent,
+    );
+    if (ok != true || !mounted) return;
+
+    setState(() {
+      _upgrading = true;
+      _upgradeStage = '正在下载并安装新版本…';
+    });
+    try {
+      await api.upgradePanel();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _upgrading = false;
+        _upgradeStage = null;
+      });
+      if (e.status == 404) {
+        await _showLegacyUpgradeDialog(update);
+      } else {
+        AppToast.show(context, e.message);
+      }
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _upgrading = false;
+        _upgradeStage = null;
+      });
+      AppToast.show(context, '$e');
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _upgradeStage = '面板正在重启，等待恢复…');
+
+    final deadline = DateTime.now().add(const Duration(seconds: 60));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    var recovered = false;
+    while (mounted && DateTime.now().isBefore(deadline)) {
+      try {
+        final info = await api.systemInfo();
+        if (info.version == update.latest || isNewerSemver(info.version, update.current)) {
+          recovered = true;
+          break;
+        }
+      } catch (_) {
+        // 重启过程短暂连不上是正常的
+      }
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _upgrading = false;
+      _upgradeStage = null;
+    });
+    unawaited(ref.read(overviewProvider.notifier).silentRefresh());
+    ref.invalidate(updateInfoProvider);
+    await _load(silent: true);
+    if (!mounted) return;
+    AppToast.show(
+      context,
+      recovered ? '面板已升级到 v${update.latest}' : '面板正在重启，请稍后下拉刷新查看新版本',
+    );
+  }
+
   Future<void> _restart() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      barrierColor: AppColors.ink.withValues(alpha: 0.42),
-      builder: (_) => const _ConfirmDialog(
-        title: '重启面板？',
-        message: '面板会中断几秒钟，正在部署的任务不受影响；重启期间这个页面会短暂连不上。',
-        confirm: '确认重启',
-      ),
+    final ok = await showAppConfirmDialog(
+      context,
+      title: '重启面板？',
+      message: '面板会中断几秒钟，正在部署的任务不受影响；重启期间这个页面会短暂连不上。',
+      confirmLabel: '确认重启',
+      icon: AppIcons.refresh,
+      tone: AppDialogTone.warning,
     );
     if (ok != true) return;
     setState(() => _restarting = true);
@@ -192,7 +297,7 @@ class _SystemPageState extends ConsumerState<SystemPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    '填一个返回 version、notes、url 的 JSON 地址，面板就能自己比对版本；留空关闭自动检查。',
+                    '留空即默认使用官方更新源自动比对版本，无需手动填写；也可填写自定义返回 version、notes、url 的 JSON 地址。',
                     style: TextStyle(
                       fontSize: 10.5,
                       height: 1.6,
@@ -213,7 +318,8 @@ class _SystemPageState extends ConsumerState<SystemPage> {
                       color: AppColors.ink,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'https://example.com/hostbox/version.json',
+                      hintText:
+                          '默认官方源（https://hostbox.virtheart.com/api/updates/latest）',
                       hintStyle: const TextStyle(
                         fontSize: 11.5,
                         color: AppColors.inkFaint,
@@ -273,28 +379,47 @@ class _SystemPageState extends ConsumerState<SystemPage> {
                               color: AppColors.infoInk,
                             ),
                           ),
-                          if (update.url.isNotEmpty)
-                            GestureDetector(
-                              onTap: () async {
-                                final uri = Uri.tryParse(update.url);
-                                if (uri == null) return;
-                                await launchUrl(
-                                  uri,
-                                  mode: LaunchMode.externalApplication,
-                                );
-                              },
-                              child: const Padding(
-                                padding: EdgeInsets.only(top: 6),
-                                child: Text(
-                                  '查看下载地址 ›',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.infoInk,
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _PillButton(
+                                label: _upgrading
+                                    ? (_upgradeStage ?? '升级中…')
+                                    : '一键更新到 v${update.latest}',
+                                fillColor: AppColors.accent,
+                                inkColor: AppColors.onAccent,
+                                onTap: _upgrading ? null : _applyUpgrade,
+                              ),
+                              if (update.url.isNotEmpty)
+                                GestureDetector(
+                                  onTap: () async {
+                                    final uri = Uri.tryParse(update.url);
+                                    if (uri == null) return;
+                                    await launchUrl(
+                                      uri,
+                                      mode: LaunchMode.externalApplication,
+                                    );
+                                  },
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 6,
+                                    ),
+                                    child: Text(
+                                      '下载安装包 ›',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.infoInk,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -761,17 +886,21 @@ class _PillButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.danger = false,
+    this.fillColor,
+    this.inkColor,
   });
 
   final String label;
   final VoidCallback? onTap;
   final bool danger;
+  final Color? fillColor;
+  final Color? inkColor;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    final fill = danger ? AppColors.dangerFill : AppColors.canvas;
-    final ink = danger ? AppColors.dangerInk : AppColors.ink;
+    final fill = fillColor ?? (danger ? AppColors.dangerFill : AppColors.canvas);
+    final ink = inkColor ?? (danger ? AppColors.dangerInk : AppColors.ink);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
@@ -790,111 +919,6 @@ class _PillButton extends StatelessWidget {
               fontWeight: FontWeight.w600,
               color: ink,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({
-    required this.title,
-    required this.message,
-    required this.confirm,
-  });
-
-  final String title;
-  final String message;
-  final String confirm;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.6,
-                color: AppColors.inkMuted,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: _DialogButton(
-                    label: '取消',
-                    filled: false,
-                    onTap: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _DialogButton(
-                    label: confirm,
-                    filled: true,
-                    onTap: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DialogButton extends StatelessWidget {
-  const _DialogButton({
-    required this.label,
-    required this.filled,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool filled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 46,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: filled ? AppColors.accent : AppColors.canvas,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: filled ? AppColors.onAccent : AppColors.ink,
           ),
         ),
       ),

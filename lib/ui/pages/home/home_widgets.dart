@@ -10,12 +10,31 @@ import '../../theme/app_icons.dart';
 
 /// 顶部服务器卡：运行状态 + 3D 服务器图 + 三项统计 + 三个资源环。
 class ClusterCard extends StatelessWidget {
-  const ClusterCard({super.key, required this.snapshot});
+  const ClusterCard({
+    super.key,
+    required this.snapshot,
+    this.onProjectsTap,
+    this.onContainersTap,
+    this.onDomainsTap,
+    this.onMonitorTap,
+  });
 
   final HomeSnapshot snapshot;
+  final VoidCallback? onProjectsTap;
+  final VoidCallback? onContainersTap;
+  final VoidCallback? onDomainsTap;
+  final VoidCallback? onMonitorTap;
 
   @override
   Widget build(BuildContext context) {
+    final (badgeColor, badgeIcon) = switch (snapshot.healthLevel) {
+      AppStatus.running ||
+      AppStatus.stopped ||
+      AppStatus.draft => (AppColors.okInk, AppIcons.check),
+      AppStatus.progressing => (AppColors.infoInk, AppIcons.rocket),
+      AppStatus.warning => (AppColors.warnInk, AppIcons.info),
+      AppStatus.error => (AppColors.dangerInk, AppIcons.error),
+    };
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -55,13 +74,13 @@ class ClusterCard extends StatelessWidget {
                       Container(
                         width: 22,
                         height: 22,
-                        decoration: const BoxDecoration(
-                          color: AppColors.okInk,
+                        decoration: BoxDecoration(
+                          color: badgeColor,
                           shape: BoxShape.circle,
                         ),
-                        child: const AppIcon(
-                          AppIcons.check,
-                          size: 15,
+                        child: AppIcon(
+                          badgeIcon,
+                          size: 14,
                           color: Colors.white,
                         ),
                       ),
@@ -73,7 +92,7 @@ class ClusterCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '服务器运行正常',
+                                snapshot.healthTitle,
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
@@ -85,7 +104,7 @@ class ClusterCard extends StatelessWidget {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      '一切运行良好，继续保持',
+                                      snapshot.healthSubtitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -113,70 +132,113 @@ class ClusterCard extends StatelessWidget {
                 Row(
                   children: [
                     _Stat(
-                      width: 78,
                       value: snapshot.projectCount.toString().padLeft(2, '0'),
                       label: '项目',
+                      onTap: onProjectsTap,
                     ),
                     _Stat(
-                      width: 84,
                       value: '${snapshot.containerCount}',
                       label: '运行中容器',
+                      onTap: onContainersTap,
                     ),
-                    _Stat(value: '${snapshot.domainCount}', label: '已绑定域名'),
+                    _Stat(
+                      value: '${snapshot.domainCount}',
+                      label: '已绑定域名',
+                      onTap: onDomainsTap,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 const Divider(height: 1, thickness: 1, color: AppColors.line),
                 const SizedBox(height: 12),
-                const Row(
-                  children: [
-                    AppIcon(AppIcons.chart, size: 13, color: AppColors.accent),
-                    SizedBox(width: 6),
-                    Text(
-                      '资源使用率',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onMonitorTap,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          AppIcon(AppIcons.chart, size: 13, color: AppColors.accent),
+                          SizedBox(width: 6),
+                          Text(
+                            '资源使用率',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _Gauge(value: snapshot.load, label: '负载'),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _Gauge(value: snapshot.cpu, label: 'CPU'),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _Gauge(value: snapshot.memory, label: '内存'),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _Gauge(value: snapshot.storage, label: '存储'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _Gauge(value: snapshot.load, label: '负载'),
-                    _Gauge(value: snapshot.cpu, label: 'CPU'),
-                    _Gauge(value: snapshot.memory, label: '内存'),
-                    _Gauge(value: snapshot.storage, label: '存储'),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                // 网络吞吐：上下行分开写，和监控页的口径一致。
-                // 两项作为一个整体水平居中，不要各占一半左对齐（那样整行会显偏左）。
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _NetStat(
-                      icon: AppIcons.arrowUp,
-                      color: AppColors.accent,
-                      label: '上行',
-                      value: snapshot.netTx,
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _NetStat(
+                          icon: AppIcons.arrowUp,
+                          color: AppColors.accent,
+                          label: '上行',
+                          value: snapshot.netTx,
+                        ),
+                        Container(
+                          width: 1,
+                          height: 12,
+                          margin: const EdgeInsets.symmetric(horizontal: 14),
+                          color: AppColors.line,
+                        ),
+                        _NetStat(
+                          icon: AppIcons.arrowDown,
+                          color: AppColors.infoInk,
+                          label: '下行',
+                          value: snapshot.netRx,
+                        ),
+                      ],
                     ),
-                    Container(
-                      width: 1,
-                      height: 12,
-                      margin: const EdgeInsets.symmetric(horizontal: 14),
-                      color: AppColors.line,
-                    ),
-                    _NetStat(
-                      icon: AppIcons.arrowDown,
-                      color: AppColors.infoInk,
-                      label: '下行',
-                      value: snapshot.netRx,
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -227,36 +289,45 @@ class _NetStat extends StatelessWidget {
 
 /// 统计项：大数字 + 小标签。
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, this.width});
+  const _Stat({
+    required this.value,
+    required this.label,
+    this.onTap,
+  });
 
   final String value;
-
-  /// 前两项按设计稿定宽，第三项吃掉剩余空间。
-  final double? width;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 25,
-            height: 1.1,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
+    final column = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 25,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10, color: AppColors.inkMuted),
-        ),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 10, color: AppColors.inkMuted),
+          ),
+        ],
+      ),
     );
-    if (width != null) return SizedBox(width: width, child: column);
     return Expanded(child: column);
   }
 }
@@ -367,12 +438,11 @@ class QuickActionsRow extends StatelessWidget {
   final List<QuickAction> actions;
   final ValueChanged<QuickAction> onTap;
 
-  /// 块间距。取值与首页左右留白（22）一致，四块按钮四周的空白就是同一个数。
-  static const _gap = 22.0;
+  /// 紧凑间距，四张等宽卡片铺满首页内容区，不再留过大空隙。
+  static const _gap = 10.0;
 
   @override
   Widget build(BuildContext context) {
-    // 间距交给 Row.spacing：用 Padding 会让第一块比后面三块宽。
     return Row(
       spacing: _gap,
       children: [
@@ -385,50 +455,71 @@ class QuickActionsRow extends StatelessWidget {
   }
 }
 
-class _ActionTile extends StatelessWidget {
+class _ActionTile extends StatefulWidget {
   const _ActionTile({required this.action, required this.onTap});
 
   final QuickAction action;
   final VoidCallback onTap;
 
   @override
+  State<_ActionTile> createState() => _ActionTileState();
+}
+
+class _ActionTileState extends State<_ActionTile> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        height: 62,
-        decoration: BoxDecoration(
-          color: const Color(0xE6FFFFFF),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x10000000),
-              blurRadius: 14,
-              offset: Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(
-              action.icon,
-              width: 30,
-              height: 30,
-              fit: BoxFit.contain,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              action.label,
-              maxLines: 1,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.ink,
+      onTap: widget.onTap,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: Container(
+          height: 76,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xEBFFFFFF),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xA6FFFFFF)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0E2B241B),
+                blurRadius: 14,
+                offset: Offset(0, 5),
               ),
-            ),
-          ],
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset(
+                widget.action.icon,
+                width: 28,
+                height: 28,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(height: 7),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.action.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -555,7 +646,7 @@ class CloudAppCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      StatusPill(status: item.status),
+                      StatusPill(status: item.status, label: item.statusLabel),
                       const SizedBox(width: 5),
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -634,19 +725,34 @@ class CloudAppCard extends StatelessWidget {
   }
 }
 
-/// 状态胶囊：运行中 / 警告 / 异常。
+/// 状态胶囊：运行中 / 部署中 / 已停止 / 未部署 / 部分运行 / 异常。
 class StatusPill extends StatelessWidget {
-  const StatusPill({super.key, required this.status});
+  const StatusPill({super.key, required this.status, this.label});
 
   final AppStatus status;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
-    final (fill, ink, label) = switch (status) {
+    final (fill, ink, defaultLabel) = switch (status) {
       AppStatus.running => (AppColors.okFill, AppColors.okInk, '运行中'),
-      AppStatus.warning => (AppColors.warnFill, AppColors.warnInk, '警告'),
+      AppStatus.progressing => (AppColors.infoFill, AppColors.infoInk, '部署中…'),
+      AppStatus.warning => (AppColors.warnFill, AppColors.warnInk, '部分运行'),
+      AppStatus.stopped => (
+        const Color(0x142B241B),
+        AppColors.inkMuted,
+        '已停止',
+      ),
+      AppStatus.draft => (
+        const Color(0x142B241B),
+        AppColors.inkFaint,
+        '未部署',
+      ),
       AppStatus.error => (AppColors.dangerFill, AppColors.dangerInk, '异常'),
     };
+    final text = (label != null && label!.trim().isNotEmpty)
+        ? label!.trim()
+        : defaultLabel;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
@@ -657,14 +763,21 @@ class StatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 4,
-            height: 4,
-            decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
-          ),
+          if (status == AppStatus.progressing)
+            SizedBox(
+              width: 8,
+              height: 8,
+              child: CircularProgressIndicator(strokeWidth: 1.5, color: ink),
+            )
+          else
+            Container(
+              width: 4,
+              height: 4,
+              decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+            ),
           const SizedBox(width: 4),
           Text(
-            label,
+            text,
             style: TextStyle(
               fontSize: 9.5,
               fontWeight: FontWeight.w600,

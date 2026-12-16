@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/page_scaffold.dart';
 
@@ -139,121 +140,15 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     }
   }
 
-  Future<bool?> _confirmRestore() => showDialog<bool>(
-    context: context,
-    barrierColor: AppColors.ink.withValues(alpha: 0.42),
-    builder: (ctx) => Dialog(
-      backgroundColor: AppColors.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerFill,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const AppIcon(
-                    AppIcons.alert,
-                    size: 18,
-                    color: AppColors.dangerInk,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    '导入这个备份？',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              '导入会覆盖当前的项目目录和数据库（账号、部署历史、审计记录）。'
-              '导入本身不会立刻生效，需要重启面板。',
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.6,
-                color: AppColors.inkMuted,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _pickedName ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
-                color: AppColors.inkFaint,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(ctx, false),
-                    child: Container(
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.canvas,
-                        borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: AppColors.line),
-                      ),
-                      child: const Text(
-                        '取消',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(ctx, true),
-                    child: Container(
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.dangerInk,
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: const Text(
-                        '覆盖并导入',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
+  Future<bool?> _confirmRestore() => showAppConfirmDialog(
+    context,
+    title: '导入这个备份？',
+    message:
+        '导入会覆盖当前的项目目录和数据库（账号、部署历史、审计记录）。导入本身不会立刻生效，需要重启面板。'
+        '${(_pickedName ?? '').isNotEmpty ? '\n\n文件：$_pickedName' : ''}',
+    confirmLabel: '覆盖并导入',
+    icon: AppIcons.alert,
+    tone: AppDialogTone.danger,
   );
 
   @override

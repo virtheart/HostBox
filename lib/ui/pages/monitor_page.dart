@@ -11,6 +11,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/segmented_pills.dart';
 import '../widgets/skeletons.dart';
@@ -87,16 +88,7 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
         ),
       );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('导出失败：$e'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-      }
+      if (mounted) AppToast.show(context, '导出失败：$e');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -105,7 +97,10 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
   @override
   Widget build(BuildContext context) {
     ref.listen(apiProvider, (prev, next) {
-      if (prev != next) _load();
+      if (prev != next) {
+        setState(() => _series = null);
+        _load();
+      }
     });
     ref.listen(heartbeatProvider, (prev, next) {
       if (prev != next) _load(silent: true);
@@ -152,7 +147,7 @@ class _MonitorPageState extends ConsumerState<MonitorPage> {
           ),
         ),
       ],
-      onRefresh: _load,
+      onRefresh: () => _load(silent: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -97,11 +97,18 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = IconTheme.of(context);
-    return HugeIcon(
+    final resolvedSize = size ?? theme.size;
+    final iconWidget = HugeIcon(
       icon: icon,
-      size: size ?? theme.size,
+      size: resolvedSize,
       color: color ?? theme.color,
       strokeWidth: strokeWidth,
+    );
+    if (resolvedSize == null) return iconWidget;
+    return Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: SizedBox.square(dimension: resolvedSize, child: iconWidget),
     );
   }
 }

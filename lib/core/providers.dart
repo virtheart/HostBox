@@ -250,6 +250,17 @@ class OverviewNotifier extends AsyncNotifier<Overview> {
   }
 
   void push(Overview value) => state = AsyncData(value);
+
+  /// 静默刷新：保留已有缓存数据（或空态），不触发 AsyncLoading，避免界面闪烁骨架屏。
+  Future<void> silentRefresh() async {
+    final api = ref.read(apiProvider);
+    if (api == null) return;
+    try {
+      state = AsyncData(await api.overview());
+    } catch (e, st) {
+      if (!state.hasValue) state = AsyncError(e, st);
+    }
+  }
 }
 
 final overviewProvider = AsyncNotifierProvider<OverviewNotifier, Overview>(
@@ -266,6 +277,17 @@ class ProjectsNotifier extends AsyncNotifier<List<ProjectSummary>> {
   }
 
   void push(List<ProjectSummary> value) => state = AsyncData(value);
+
+  /// 静默刷新：保留已有列表，不切回 AsyncLoading，避免自动刷新时反复闪出骨架屏。
+  Future<void> silentRefresh() async {
+    final api = ref.read(apiProvider);
+    if (api == null) return;
+    try {
+      state = AsyncData(await api.projects());
+    } catch (e, st) {
+      if (!state.hasValue) state = AsyncError(e, st);
+    }
+  }
 }
 
 final projectsProvider =
@@ -276,7 +298,7 @@ final projectsProvider =
 /// 全局心跳：AppShell 每 12 秒 +1，回到前台也 +1。
 ///
 /// 列表页监听它做静默刷新（不清空旧数据、不转圈），首页/项目列表直接
-/// 刷新各自的 FutureProvider。后端目前没有 WebSocket，先用轮询保证数据是新的。
+/// 调用 silentRefresh，保证后台更新不闪烁骨架屏。
 final heartbeatProvider = StateProvider<int>((ref) => 0);
 
 /// 手机当前有没有网络（Wi-Fi / 流量 / 以太网都算有）。
@@ -291,11 +313,50 @@ final connectivityProvider = StreamProvider<bool>((ref) async* {
   );
 });
 
-/// 站内通知。收到实时事件或手动刷新时重新拉取。
-final notificationsProvider = FutureProvider<List<NotificationInfo>>((
-  ref,
-) async {
+/// 站内通知。收到实时事件或操作变更时静默拉取，不重触发 loading 态。
+class NotificationsNotifier extends AsyncNotifier<List<NotificationInfo>> {
+  @override
+  Future<List<NotificationInfo>> build() async {
+    final api = ref.watch(apiProvider);
+    if (api == null) return const [];
+    return api.notifications();
+  }
+
+  Future<void> silentRefresh() async {
+    final api = ref.read(apiProvider);
+    if (api == null) return;
+    try {
+      state = AsyncData(await api.notifications());
+    } catch (e, st) {
+      if (!state.hasValue) state = AsyncError(e, st);
+    }
+  }
+}
+
+final notificationsProvider =
+    AsyncNotifierProvider<NotificationsNotifier, List<NotificationInfo>>(
+      NotificationsNotifier.new,
+    );
+
+/// 面板新版本检测：优先问当前面板 `/system/update`，旧版未配更新源时回退查官方平台。
+final updateInfoProvider = FutureProvider<UpdateInfo?>((ref) async {
   final api = ref.watch(apiProvider);
-  if (api == null) return const [];
-  return api.notifications();
+  if (api == null) return null;
+  final overview = ref.watch(overviewProvider).valueOrNull;
+  try {
+    return await api.checkUpdateWithFallback(server: overview?.server);
+  } catch (_) {
+    return null;
+  }
+});
+
+/// 当前会话内用户点掉的新版本提示版本号（避免重复打扰）。
+final dismissedUpdateVersionProvider = StateProvider<String?>((ref) => null);
+
+/// 当前服务器是否已配置 AI API Key。
+final aiConfiguredProvider = FutureProvider<bool>((ref) async {
+  final api = ref.watch(apiProvider);
+  if (api == null) return false;
+  final res = await api.aiSettings();
+  return res.hasKey;
 });

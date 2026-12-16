@@ -20,6 +20,9 @@ class HomeSnapshot {
     required this.actions,
     required this.cloudApps,
     required this.activities,
+    this.healthLevel = AppStatus.running,
+    this.healthTitle = '服务器运行正常',
+    this.healthSubtitle = '一切运行良好，继续保持',
   });
 
   final String workspace;
@@ -47,6 +50,9 @@ class HomeSnapshot {
   final List<QuickAction> actions;
   final List<CloudApp> cloudApps;
   final List<ActivityItem> activities;
+  final AppStatus healthLevel;
+  final String healthTitle;
+  final String healthSubtitle;
 }
 
 /// 快捷操作。
@@ -57,25 +63,31 @@ class QuickAction {
   final String icon;
 }
 
-/// 枚举成三种状态：绿色运行中、黄色警告、红色异常。
-enum AppStatus { running, warning, error }
+/// 应用与主机健康状态：运行中 / 进行中 / 已停止 / 未部署 / 警告 / 异常。
+enum AppStatus { running, progressing, stopped, draft, warning, error }
 
 class CloudApp {
   const CloudApp({
+    this.projectId,
     required this.name,
     required this.project,
     required this.domain,
     required this.updated,
     required this.status,
     required this.icon,
+    this.statusLabel,
+    this.statusReason,
   });
 
+  final int? projectId;
   final String name;
   final String project;
   final String domain;
   final String updated;
   final AppStatus status;
   final String icon;
+  final String? statusLabel;
+  final String? statusReason;
 }
 
 /// 动态的一条记录。
@@ -108,10 +120,10 @@ const demoHome = HomeSnapshot(
   netRx: 0,
   netTx: 0,
   actions: [
-    QuickAction(label: '部署应用', icon: AppAssets.actionDeploy),
+    QuickAction(label: '应用商店', icon: AppAssets.actionDeploy),
     QuickAction(label: '新建项目', icon: AppAssets.actionProject),
-    QuickAction(label: '创建容器', icon: AppAssets.actionContainer),
     QuickAction(label: '域名管理', icon: AppAssets.actionDomain),
+    QuickAction(label: '镜像管理', icon: AppAssets.actionContainer),
   ],
   cloudApps: [
     CloudApp(

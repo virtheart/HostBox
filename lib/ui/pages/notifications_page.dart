@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,6 +33,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   List<NotificationInfo> _items = const [];
   NotificationCounts _counts = const NotificationCounts();
   bool _loading = true;
+  bool _loaded = false;
   String? _error;
   int _seq = 0;
 
@@ -54,13 +57,19 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       setState(() {
         _items = page.items;
         _counts = page.counts;
+        _loaded = true;
         _error = null;
       });
     } catch (e) {
       if (!mounted || seq != _seq) return;
       setState(() => _error = '$e');
     } finally {
-      if (mounted && seq == _seq) setState(() => _loading = false);
+      if (mounted && seq == _seq) {
+        setState(() {
+          _loaded = true;
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -68,35 +77,33 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     if (kind == _kind) return;
     setState(() {
       _kind = kind;
-      _items = const [];
     });
-    _load();
+    _load(silent: true);
   }
 
   void _toggleUnread() {
     setState(() {
       _unreadOnly = !_unreadOnly;
-      _items = const [];
     });
-    _load();
+    _load(silent: true);
   }
 
   Future<void> _read(NotificationInfo n) async {
     if (n.read) return;
     await ref.read(apiProvider)?.markNotificationRead(n.id);
-    ref.invalidate(notificationsProvider);
+    unawaited(ref.read(notificationsProvider.notifier).silentRefresh());
     await _load(silent: true);
   }
 
   Future<void> _markUnread(NotificationInfo n) async {
     await ref.read(apiProvider)?.markNotificationUnread(n.id);
-    ref.invalidate(notificationsProvider);
+    unawaited(ref.read(notificationsProvider.notifier).silentRefresh());
     await _load(silent: true);
   }
 
   Future<void> _readAll() async {
     await ref.read(apiProvider)?.markAllNotificationsRead();
-    ref.invalidate(notificationsProvider);
+    unawaited(ref.read(notificationsProvider.notifier).silentRefresh());
     await _load(silent: true);
   }
 
@@ -148,20 +155,30 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             const SizedBox(height: 10),
             Row(
               children: [
-                for (final k in const [
-                  ('alert', '告警'),
-                  ('job', '任务'),
-                  ('system', '系统'),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 14),
-                    child: _KindStat(
-                      label: k.$2,
-                      count: _counts.of(k.$1),
-                      active: _kind == k.$1,
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Row(
+                      children: [
+                        for (final k in const [
+                          ('alert', '告警'),
+                          ('job', '任务'),
+                          ('system', '系统'),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 14),
+                            child: _KindStat(
+                              label: k.$2,
+                              count: _counts.of(k.$1),
+                              active: _kind == k.$1,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                const Spacer(),
+                ),
+                const SizedBox(width: 8),
                 GestureDetector(
                   onTap: _toggleUnread,
                   behavior: HitTestBehavior.opaque,
@@ -203,7 +220,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             const SizedBox(height: 12),
             if (_error != null)
               StateHint(message: _error!, onRetry: () => _load())
-            else if (_loading && _items.isEmpty)
+            else if (_loading && !_loaded)
               const SkeletonRows(count: 5)
             else if (_items.isEmpty)
               StateHint(
@@ -313,11 +330,33 @@ class _NoticeCard extends StatelessWidget {
           label: '系统',
         );
       default:
-        final ok = n.title.endsWith('成功');
+        final t = n.title;
+        final isFail =
+            t.contains('失败') || t.contains('异常') || t.contains('错误');
+        final isInProgress = t.startsWith('开始') || t.startsWith('正在');
+        final isWarn =
+            !isInProgress &&
+            (t.contains('删除') || t.contains('移除') || t.contains('停止'));
         return (
-          ink: ok ? AppColors.okInk : AppColors.dangerInk,
-          fill: ok ? AppColors.okFill : AppColors.dangerFill,
-          icon: ok ? AppIcons.check : AppIcons.alert,
+          ink: isFail
+              ? AppColors.dangerInk
+              : isInProgress
+              ? AppColors.infoInk
+              : isWarn
+              ? AppColors.warnInk
+              : AppColors.okInk,
+          fill: isFail
+              ? AppColors.dangerFill
+              : isInProgress
+              ? AppColors.infoFill
+              : isWarn
+              ? AppColors.warnFill
+              : AppColors.okFill,
+          icon: isFail
+              ? AppIcons.alert
+              : isWarn || isInProgress
+              ? AppIcons.info
+              : AppIcons.check,
           label: '任务',
         );
     }
@@ -339,10 +378,11 @@ class _NoticeCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
               decoration: BoxDecoration(color: s.fill, shape: BoxShape.circle),
-              child: AppIcon(s.icon, size: 16, color: s.ink),
+              child: AppIcon(s.icon, size: 18, color: s.ink),
             ),
             const SizedBox(width: 11),
             Expanded(

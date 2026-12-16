@@ -1,20 +1,17 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../core/ssh_provisioner.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/page_scaffold.dart';
 
-/// 远程安装：用当前面板把 HostBox 装到另一台全新的服务器上。
-///
-/// 手机上不用敲一行命令：填 IP、SSH 密码、要建的管理员账号，点开始就行。
-/// 安装包从当前面板直接推过去，不依赖新服务器能不能访问外网下载。
+/// 手机直连 SSH 安装：不需要已有面板，填 IP、SSH 密码、要建的管理员账号，
+/// 点开始就能把 HostBox 装到空机器上。
 class ProvisionPage extends ConsumerStatefulWidget {
   const ProvisionPage({super.key});
 
@@ -49,7 +46,7 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
   String? _error;
 
   ProvisionJob? _job;
-  Timer? _poll;
+  SshProvisioner? _provisioner;
   bool _logOpen = false;
   bool _adding = false;
   String? _addError;
@@ -71,7 +68,7 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _provisioner?.cancel();
     _name.dispose();
     _host.dispose();
     _sshPort.dispose();
@@ -85,12 +82,24 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
     super.dispose();
   }
 
+  bool _validEmail(String v) {
+    final s = v.trim();
+    if (s.isEmpty || s.contains(RegExp(r'\s'))) return false;
+    final parts = s.split('@');
+    if (parts.length != 2 || parts[0].isEmpty) return false;
+    final domain = parts[1];
+    return domain.contains('.') && !domain.startsWith('.') && !domain.endsWith('.');
+  }
+
   /// 必填项都齐了才让点「开始安装」，避免空着提交再报错。
   bool get _canStart {
     if (_host.text.trim().isEmpty) return false;
     if (_sshPass.text.isEmpty) return false;
     if (_adminUser.text.trim().isEmpty) return false;
     if (_adminPass.text.length < 8) return false;
+    if (_domain.text.trim().isNotEmpty && !_validEmail(_email.text)) {
+      return false;
+    }
     final sshPort = int.tryParse(_sshPort.text.trim());
     if (sshPort == null || sshPort < 1 || sshPort > 65535) return false;
     final panelPort = int.tryParse(_panelPort.text.trim());
@@ -105,11 +114,6 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
   }
 
   Future<void> _start() async {
-    final api = ref.read(apiProvider);
-    if (api == null) {
-      setState(() => _error = '先连上一台已经能用的面板，再让它去装新服务器');
-      return;
-    }
     if (_host.text.trim().isEmpty) {
       setState(() => _error = '请填服务器 IP 或域名');
       return;
@@ -122,52 +126,50 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
       setState(() => _error = '管理员密码至少 8 位');
       return;
     }
+    if (_domain.text.trim().isNotEmpty) {
+      if (_email.text.trim().isEmpty) {
+        setState(() => _error = '配置面板域名时必须填写证书邮箱（用于 Let\'s Encrypt 证书到期告警）');
+        return;
+      }
+      if (!_validEmail(_email.text)) {
+        setState(() => _error = '证书邮箱格式不对');
+        return;
+      }
+    }
+    _provisioner?.cancel();
+    final provisioner = SshProvisioner();
+    _provisioner = provisioner;
     setState(() {
       _starting = true;
       _error = null;
       _addError = null;
     });
     try {
-      final job = await api.startProvision(
-        host: _host.text.trim(),
-        sshPort: _port(_sshPort, 22),
-        sshUser: _sshUser.text.trim().isEmpty ? 'root' : _sshUser.text.trim(),
-        sshPassword: _sshPass.text,
-        panelPort: _port(_panelPort, 7170),
-        adminUser: _adminUser.text.trim().isEmpty
-            ? 'admin'
-            : _adminUser.text.trim(),
-        adminPassword: _adminPass.text,
-        mirrorMode: _mirror,
-        serviceName: _dbgService,
-        domain: _domain.text.trim(),
-        email: _email.text.trim(),
+      await provisioner.start(
+        SshProvisionRequest(
+          host: _host.text.trim(),
+          sshPort: _port(_sshPort, 22),
+          sshUser: _sshUser.text.trim().isEmpty ? 'root' : _sshUser.text.trim(),
+          sshPassword: _sshPass.text,
+          panelPort: _port(_panelPort, 7170),
+          adminUser: _adminUser.text.trim().isEmpty
+              ? 'admin'
+              : _adminUser.text.trim(),
+          adminPassword: _adminPass.text,
+          mirrorMode: _mirror,
+          serviceName: _dbgService,
+          domain: _domain.text.trim(),
+          email: _email.text.trim(),
+        ),
+        onUpdate: (job) {
+          if (mounted) setState(() => _job = job);
+        },
       );
-      if (!mounted) return;
-      setState(() => _job = job);
-      _watch(job.id);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _starting = false);
     }
-  }
-
-  /// 一秒多问一次进度；装 Docker 那一步可能几分钟，期间不打断。
-  void _watch(String id) {
-    _poll?.cancel();
-    _poll = Timer.periodic(const Duration(milliseconds: 1200), (_) async {
-      final api = ref.read(apiProvider);
-      if (api == null) return;
-      try {
-        final job = await api.provisionJob(id);
-        if (!mounted) return;
-        setState(() => _job = job);
-        if (!job.isRunning) _poll?.cancel();
-      } catch (_) {
-        // 网络抖一下不影响安装，下一轮继续问。
-      }
-    });
   }
 
   Future<void> _cancel() async {
@@ -223,24 +225,18 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
       ),
     );
     if (ok != true) return;
-    final api = ref.read(apiProvider);
-    try {
-      await api?.cancelProvision(job.id);
-    } catch (_) {}
-    _poll?.cancel();
+    _provisioner?.cancel();
+    _provisioner = null;
     if (!mounted) return;
     setState(() => _job = null);
     AppToast.show(context, '已停止安装');
   }
 
   Future<void> _recheck() async {
-    final job = _job;
-    final api = ref.read(apiProvider);
-    if (job == null || api == null) return;
+    final provisioner = _provisioner;
+    if (_job == null || provisioner == null) return;
     try {
-      final fresh = await api.verifyProvision(job.id);
-      if (!mounted) return;
-      setState(() => _job = fresh);
+      await provisioner.recheck();
     } catch (e) {
       if (mounted) AppToast.show(context, '$e');
     }
@@ -417,11 +413,11 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
             if (_domain.text.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
               _Field(
-                label: '证书邮箱（可选）',
-                hint: '申请证书留的邮箱，可不填',
+                label: '证书邮箱',
+                hint: '用于 Let\'s Encrypt 证书到期告警',
                 controller: _email,
-                required: false,
                 keyboardType: TextInputType.emailAddress,
+                onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 6),
               const Text(
@@ -450,8 +446,8 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
         const SizedBox(height: 12),
         _Note(
           text:
-              '会依次做：连接服务器 → 检查环境 → 上传程序 → 安装 Docker（已装就跳过）'
-              ' → 初始化配置 → 安装并启动服务 → 验证面板。装 Docker 那一步可能要几分钟。',
+              '会依次做：SSH 直连服务器 → 检查环境 → 下载脚本与程序 → 安装 Docker（已装就跳过）'
+              ' → 初始化配置 → 安装并启动服务 → 验证面板。空机器可直接安装，装 Docker 可能需要几分钟。',
           tone: _NoteTone.info,
         ),
         if (_error != null) ...[
@@ -460,7 +456,7 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
         ],
         const SizedBox(height: 16),
         _PrimaryButton(
-          label: _starting ? '正在提交…' : '开始安装',
+          label: _starting ? '正在连接…' : '开始安装',
           busy: _starting,
           onTap: _starting || !_canStart ? null : _start,
         ),
@@ -475,7 +471,7 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
         Center(
           child: TextButton(
             onPressed: _showFirstServerHelp,
-            child: const Text('还没有任何面板？看首台怎么装'),
+            child: const Text('想用命令行手动装？查看安装命令'),
           ),
         ),
       ],
@@ -640,7 +636,7 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
     );
   }
 
-  /// 一台面板都没有时，只能在云厂商 App 的网页终端里粘一条命令。
+  /// 也支持在云厂商网页终端里直接贴命令安装。
   Future<void> _showFirstServerHelp() {
     const cmd = 'curl -fsSL https://hostbox.virtheart.com/install.sh | bash';
     return showModalBottomSheet<void>(
@@ -663,7 +659,7 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              '还没有任何面板？',
+              '命令行手动安装',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -672,7 +668,7 @@ class _ProvisionPageState extends ConsumerState<ProvisionPage> {
             ),
             const SizedBox(height: 8),
             const Text(
-              '远程安装要用一台已经能用的面板去推。第一台这样装：\n'
+              '除了直接在本页用 SSH 安装，也可以在服务器终端里手动装：\n'
               '1. 在云厂商 App 里打开这台服务器的「网页终端 / VNC」\n'
               '2. 粘贴下面这条命令回车\n'
               '3. 看到「安装完成」后，回到这里用「添加服务器」填地址和账号',

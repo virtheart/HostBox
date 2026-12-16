@@ -28,23 +28,27 @@ class SegmentedPills<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: AppColors.glassSoft,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x0F000000)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in options)
-            _Segment(
-              label: option.label,
-              selected: option.value == value,
-              onTap: () => onChanged(option.value),
-            ),
-        ],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: AppColors.glassSoft,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0x0F000000)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final option in options)
+              _Segment(
+                label: option.label,
+                selected: option.value == value,
+                onTap: () => onChanged(option.value),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -8,9 +9,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/assistant.dart';
 import '../../core/models.dart';
+import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_background.dart';
 import '../theme/app_icons.dart';
+import 'ai_settings_page.dart';
 
 /// AI 助手对话页：流式输出、思考过程、工具步骤和写操作确认都在这里。
 class AssistantPage extends ConsumerStatefulWidget {
@@ -126,6 +129,14 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     }
   }
 
+  Future<void> _openAiSettings() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AiSettingsPage()));
+    if (!mounted) return;
+    ref.invalidate(aiConfiguredProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(aiChatProvider, (prev, next) {
@@ -142,12 +153,35 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       }
     });
     final s = ref.watch(aiChatProvider);
+    final configuredAsync = ref.watch(aiConfiguredProvider);
+    final configured = configuredAsync.valueOrNull;
     AiChat? current;
     for (final c in s.chats) {
       if (c.id == s.chatId) {
         current = c;
         break;
       }
+    }
+
+    final Widget body;
+    if (configured == true) {
+      body = Stack(
+        children: [
+          Positioned.fill(child: _thread(s)),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _floatingComposer(s),
+          ),
+        ],
+      );
+    } else if (configuredAsync.isLoading && configured == null) {
+      body = _checkingView();
+    } else if (configuredAsync.hasError && configured == null) {
+      body = _configErrorView(configuredAsync.error);
+    } else {
+      body = _unconfiguredView();
     }
 
     return PopScope(
@@ -168,20 +202,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             bottom: false,
             child: Column(
               children: [
-                _header(current?.title ?? (s.chatId == null ? null : '对话')),
-                Expanded(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: _thread(s)),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: _floatingComposer(s),
-                      ),
-                    ],
-                  ),
+                _header(
+                  current?.title ?? (s.chatId == null ? null : '对话'),
+                  configured: configured == true,
                 ),
+                Expanded(child: body),
               ],
             ),
           ),
@@ -230,7 +255,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     });
   }
 
-  Widget _header(String? chatTitle) {
+  Widget _header(String? chatTitle, {required bool configured}) {
     final s = ref.watch(aiChatProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
@@ -238,6 +263,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         children: [
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
+            visualDensity: VisualDensity.compact,
             icon: const AppIcon(AppIcons.back, color: AppColors.ink),
           ),
           Expanded(
@@ -255,7 +281,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                   ),
                 ),
                 Text(
-                  chatTitle ?? '一句话查看状态、排查问题',
+                  configured
+                      ? (chatTitle ?? '一句话查看状态、排查问题')
+                      : '需要配置模型 API Key 后使用',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -266,17 +294,227 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
               ],
             ),
           ),
+          if (configured) ...[
+            IconButton(
+              tooltip: '新对话',
+              visualDensity: VisualDensity.compact,
+              onPressed: s.busy ? null : () => _pickChat(null),
+              icon: const AppIcon(AppIcons.chatAdd, color: AppColors.ink),
+            ),
+            IconButton(
+              tooltip: '历史对话',
+              visualDensity: VisualDensity.compact,
+              onPressed: s.busy ? null : _showHistory,
+              icon: const AppIcon(AppIcons.history, color: AppColors.ink),
+            ),
+          ],
           IconButton(
-            tooltip: '新对话',
-            onPressed: s.busy ? null : () => _pickChat(null),
-            icon: const AppIcon(AppIcons.chatAdd, color: AppColors.ink),
-          ),
-          IconButton(
-            tooltip: '历史对话',
-            onPressed: s.busy ? null : _showHistory,
-            icon: const AppIcon(AppIcons.history, color: AppColors.ink),
+            tooltip: 'AI 设置',
+            visualDensity: VisualDensity.compact,
+            onPressed: s.busy ? null : _openAiSettings,
+            icon: const AppIcon(AppIcons.keyOff, color: AppColors.ink),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _checkingView() {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.4,
+              color: AppColors.accent,
+            ),
+          ),
+          SizedBox(height: 12),
+          Text(
+            '正在检查 AI 配置…',
+            style: TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _configErrorView(Object? error) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.line),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x102B241B),
+                blurRadius: 18,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.dangerFill,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const AppIcon(
+                  AppIcons.error,
+                  size: 26,
+                  color: AppColors.dangerInk,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                '无法读取 AI 配置',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${error ?? '请检查服务器连接后重试'}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: AppColors.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => ref.invalidate(aiConfiguredProvider),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.canvas,
+                        foregroundColor: AppColors.ink,
+                        minimumSize: const Size.fromHeight(46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text('重试'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _openAiSettings,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.onAccent,
+                        minimumSize: const Size.fromHeight(46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text('前往 AI 设置'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _unconfiguredView() {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 40),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.line),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x122B241B),
+                blurRadius: 22,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const AppIcon(
+                  AppIcons.ai,
+                  size: 28,
+                  color: AppColors.onAccent,
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                '尚未配置 AI API Key',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'AI 助手需要连接大模型 API Key 才能为你巡检服务器、分析容器日志和协助部署。配置完成后即可立即使用。',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.55,
+                  color: AppColors.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _openAiSettings,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.onAccent,
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    '前往配置 API Key',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -336,7 +574,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   Widget _thread(AiChatState s) {
     final all = s.all;
-    final bottom = _composerH + 12;
+    final bottom = _composerH + 18;
     if (all.isEmpty) {
       return Padding(
         padding: EdgeInsets.only(bottom: bottom),
@@ -345,7 +583,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     }
     return ListView.builder(
       controller: _scroll,
-      padding: EdgeInsets.fromLTRB(14, 10, 14, bottom),
+      padding: EdgeInsets.fromLTRB(16, 10, 16, bottom),
       itemCount: all.length + 1,
       itemBuilder: (context, i) {
         if (i == all.length) return _tail(s);
@@ -363,7 +601,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       children: [
         if (s.busy && s.live.isEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(38, 6, 12, 6),
+            padding: const EdgeInsets.fromLTRB(0, 6, 0, 6),
             child: Row(
               children: [
                 const SizedBox(
@@ -387,7 +625,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           ),
         if (s.usage != null && !s.busy && s.pending == null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(38, 4, 12, 0),
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
             child: Text(
               '本轮 ${s.usage!.total} tokens（输入 ${s.usage!.input}，输出 ${s.usage!.output}'
               '${s.usage!.reasoning > 0 ? '，其中思考 ${s.usage!.reasoning}' : ''}）',
@@ -426,67 +664,61 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           ),
         );
       case AiBotBlock():
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _avatar(),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Theme(
-                data: Theme.of(context).copyWith(
-                  extensions: [
-                    GptMarkdownThemeData(
-                      brightness: Theme.of(context).brightness,
-                      h1: const TextStyle(
-                        fontSize: 18.5,
-                        fontWeight: FontWeight.w700,
-                        height: 1.35,
-                      ),
-                      h2: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        height: 1.35,
-                      ),
-                      h3: const TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                      h4: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                      h5: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                      h6: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                      autoAddDividerLineAfterH1: false,
-                      linkColor: AppColors.accent,
-                      styleSheet: const GptMarkdownStyleSheet(
-                        blockSpacing: 8,
-                        table: TableStyle(overflow: TableOverflow.wrap),
-                      ),
-                    ),
-                  ],
-                ),
-                child: GptMarkdown(
-                  b.text,
-                  style: const TextStyle(
+        return SizedBox(
+          width: double.infinity,
+          child: Theme(
+            data: Theme.of(context).copyWith(
+              extensions: [
+                GptMarkdownThemeData(
+                  brightness: Theme.of(context).brightness,
+                  h1: const TextStyle(
+                    fontSize: 18.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                  h2: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                  h3: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                  h4: const TextStyle(
                     fontSize: 14.5,
-                    height: 1.55,
-                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                  h5: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                  h6: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                  autoAddDividerLineAfterH1: false,
+                  linkColor: AppColors.accent,
+                  styleSheet: const GptMarkdownStyleSheet(
+                    blockSpacing: 8,
+                    table: TableStyle(overflow: TableOverflow.wrap),
                   ),
                 ),
+              ],
+            ),
+            child: GptMarkdown(
+              b.text,
+              style: const TextStyle(
+                fontSize: 14.5,
+                height: 1.55,
+                color: AppColors.ink,
               ),
             ),
-          ],
+          ),
         );
       case AiThinkBlock():
         return _StepTile(
@@ -512,137 +744,169 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     }
   }
 
-  Widget _avatar() {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: AppColors.accent,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: const AppIcon(AppIcons.ai, size: 15, color: AppColors.onAccent),
-    );
-  }
-
   final _composerKey = GlobalKey();
-  double _composerH = 84;
+  double _composerH = 110;
 
-  /// 悬浮输入栏：像底部导航一样浮在对话上方，键盘弹起时贴在键盘上面。
+  /// 悬浮输入栏：底部带渐隐过渡 + 高斯模糊毛玻璃，避免滚动文字从输入框下方透出。
   Widget _floatingComposer(AiChatState s) {
     final busy = s.busy;
     final pending = s.pending;
     final canType = !busy && pending == null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final h = _composerKey.currentContext?.size?.height;
-      if (h != null && (h - _composerH).abs() > 1)
+      if (h != null && (h - _composerH).abs() > 1) {
         setState(() => _composerH = h);
+      }
     });
     return AnimatedPadding(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          key: _composerKey,
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (s.error != null) _errorBanner(s.error!),
-              Container(
-                padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: AppColors.line),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x1A000000),
-                      blurRadius: 18,
-                      offset: Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        focusNode: _inputFocus,
-                        enabled: canType,
-                        minLines: 1,
-                        maxLines: 5,
-                        textInputAction: TextInputAction.newline,
-                        keyboardType: TextInputType.multiline,
-                        onSubmitted: (_) => _send(_controller.text),
-                        onChanged: (_) => setState(() {}),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: AppColors.ink,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: pending != null
-                              ? '请先确认或取消这次操作'
-                              : '比如：看看演示站点为什么访问不了',
-                          hintStyle: const TextStyle(
-                            fontSize: 14.5,
-                            color: AppColors.inkMuted,
-                          ),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          border: InputBorder.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: busy
-                          ? IconButton.filled(
-                              tooltip: '停止',
-                              onPressed: () =>
-                                  ref.read(aiChatProvider.notifier).stop(),
-                              style: IconButton.styleFrom(
-                                backgroundColor: AppColors.inkFaint,
-                              ),
-                              icon: const AppIcon(
-                                AppIcons.stop,
-                                size: 20,
-                                color: AppColors.onAccent,
-                              ),
-                            )
-                          : IconButton.filled(
-                              tooltip: '发送',
-                              onPressed:
-                                  canType && _controller.text.trim().isNotEmpty
-                                  ? () => _send(_controller.text)
-                                  : null,
-                              style: IconButton.styleFrom(
-                                backgroundColor: AppColors.accent,
-                                disabledBackgroundColor: AppColors.accentSoft,
-                              ),
-                              icon: AppIcon(
-                                AppIcons.arrowUp,
-                                size: 20,
-                                color: canType
-                                    ? AppColors.onAccent
-                                    : AppColors.inkMuted,
-                              ),
-                            ),
-                    ),
+      child: Column(
+        key: _composerKey,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          IgnorePointer(
+            child: Container(
+              height: 22,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.canvas.withValues(alpha: 0.0),
+                    AppColors.canvas.withValues(alpha: 0.55),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+          ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.canvas.withValues(alpha: 0.58),
+                      AppColors.canvas.withValues(alpha: 0.92),
+                    ],
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (s.error != null) _errorBanner(s.error!),
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(color: AppColors.line),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x1A000000),
+                                blurRadius: 18,
+                                offset: Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _controller,
+                                  focusNode: _inputFocus,
+                                  enabled: canType,
+                                  minLines: 1,
+                                  maxLines: 5,
+                                  textInputAction: TextInputAction.newline,
+                                  keyboardType: TextInputType.multiline,
+                                  onSubmitted: (_) => _send(_controller.text),
+                                  onChanged: (_) => setState(() {}),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    color: AppColors.ink,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: pending != null
+                                        ? '请先确认或取消这次操作'
+                                        : '比如：看看演示站点为什么访问不了',
+                                    hintStyle: const TextStyle(
+                                      fontSize: 14.5,
+                                      color: AppColors.inkMuted,
+                                    ),
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 12,
+                                    ),
+                                    border: InputBorder.none,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: busy
+                                    ? IconButton.filled(
+                                        tooltip: '停止',
+                                        onPressed: () => ref
+                                            .read(aiChatProvider.notifier)
+                                            .stop(),
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: AppColors.inkFaint,
+                                        ),
+                                        icon: const AppIcon(
+                                          AppIcons.stop,
+                                          size: 20,
+                                          color: AppColors.onAccent,
+                                        ),
+                                      )
+                                    : IconButton.filled(
+                                        tooltip: '发送',
+                                        onPressed:
+                                            canType &&
+                                                _controller.text
+                                                    .trim()
+                                                    .isNotEmpty
+                                            ? () => _send(_controller.text)
+                                            : null,
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: AppColors.accent,
+                                          disabledBackgroundColor:
+                                              AppColors.accentSoft,
+                                        ),
+                                        icon: AppIcon(
+                                          AppIcons.arrowUp,
+                                          size: 20,
+                                          color: canType
+                                              ? AppColors.onAccent
+                                              : AppColors.inkMuted,
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1195,7 +1459,7 @@ class _StepTileState extends State<_StepTile> {
     final empty = widget.body.trim().isEmpty;
     final color = widget.failed ? AppColors.dangerInk : AppColors.inkMuted;
     return Padding(
-      padding: const EdgeInsets.only(left: 38, top: 1, bottom: 1),
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

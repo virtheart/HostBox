@@ -1,5 +1,8 @@
 allprojects {
     repositories {
+        // 国内网络直连 Maven Central 会 403，优先走腾讯镜像。
+        maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/") }
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
         google()
         mavenCentral()
     }

@@ -179,7 +179,7 @@ class HostboxApi {
     if (code == 403) {
       return const ApiException('当前账号没有权限做这件事', status: 403);
     }
-    if (code != null) return ApiException('请求失败（$code）');
+    if (code != null) return ApiException('请求失败（$code）', status: code);
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
@@ -241,6 +241,33 @@ class HostboxApi {
         ),
       );
 
+  Future<ProjectDetail> saveCompose(int id, String compose) async =>
+      ProjectDetail.fromJson(
+        Map<String, dynamic>.from(
+          await _send('PUT', '/projects/$id/compose', body: {'compose': compose})
+              as Map,
+        ),
+      );
+
+  Future<List<DeployRecord>> projectDeploys(int id, {int limit = 30}) async {
+    final data = await _send('GET', '/projects/$id/deploys?limit=$limit') as Map;
+    return (data['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => DeployRecord.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<Job> rollbackProject(int id, int deployId) async => Job.fromJson(
+    Map<String, dynamic>.from(
+      await _send(
+            'POST',
+            '/projects/$id/rollback',
+            body: {'deployId': deployId},
+          )
+          as Map,
+    ),
+  );
+
   Future<Job> deploy(int id) async => Job.fromJson(
     Map<String, dynamic>.from(
       await _send('POST', '/projects/$id/deploy') as Map,
@@ -249,6 +276,52 @@ class HostboxApi {
 
   Future<Job> stop(int id) async => Job.fromJson(
     Map<String, dynamic>.from(await _send('POST', '/projects/$id/stop') as Map),
+  );
+
+  Future<Job> restartProject(int id) async => Job.fromJson(
+    Map<String, dynamic>.from(
+      await _send('POST', '/projects/$id/restart') as Map,
+    ),
+  );
+
+  Future<Job> upgradeProject(int id) async => Job.fromJson(
+    Map<String, dynamic>.from(
+      await _send('POST', '/projects/$id/upgrade') as Map,
+    ),
+  );
+
+  Future<void> deleteProject(int id) => _send('DELETE', '/projects/$id');
+
+  Future<Map<String, dynamic>> stopAllProjects() async =>
+      Map<String, dynamic>.from(
+        await _send('POST', '/projects/stop-all') as Map,
+      );
+
+  Future<Map<String, dynamic>> deleteAllProjects() async =>
+      Map<String, dynamic>.from(
+        await _send('POST', '/projects/delete-all', body: {'confirm': true})
+            as Map,
+      );
+
+  Future<Map<String, dynamic>> stopAllContainers() async =>
+      Map<String, dynamic>.from(
+        await _send('POST', '/containers/stop-all') as Map,
+      );
+
+  Future<Map<String, dynamic>> removeAllContainers({
+    bool stoppedOnly = false,
+    bool force = false,
+  }) async => Map<String, dynamic>.from(
+    await _send(
+          'POST',
+          '/containers/remove-all',
+          body: {
+            'confirm': true,
+            'stoppedOnly': stoppedOnly,
+            'force': force,
+          },
+        )
+        as Map,
   );
 
   Future<Job> job(String id) async => Job.fromJson(
@@ -296,7 +369,72 @@ class HostboxApi {
     Map<String, dynamic>.from(await _send('GET', '/system/update') as Map),
   );
 
-  /// 保存更新源；传空字符串表示关闭自动检查。
+  /// 触发面板在线升级：后端下载并替换可执行文件后重启自身。
+  Future<Map<String, dynamic>> upgradePanel() async => Map<String, dynamic>.from(
+    await _send(
+          'POST',
+          '/system/upgrade',
+          body: const <String, dynamic>{},
+          receiveTimeout: const Duration(minutes: 5),
+        )
+        as Map,
+  );
+
+  /// 当服务器仍运行旧版本（未内置默认更新源）时，App 直接向平台查询最新版本。
+  static Future<UpdateInfo?> checkPlatformUpdate({
+    required String currentVersion,
+    String arch = 'amd64',
+  }) async {
+    final normalizedArch = arch.trim().isEmpty ? 'amd64' : arch.trim();
+    try {
+      final res = await Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 8),
+        ),
+      ).get<dynamic>(
+        'https://hostbox.virtheart.com/api/updates/latest',
+        queryParameters: {'arch': normalizedArch},
+      );
+      if (res.data is! Map) return null;
+      final m = Map<String, dynamic>.from(res.data as Map);
+      final latest = '${m['version'] ?? m['latest'] ?? ''}'.trim();
+      final dlRaw = '${m['url'] ?? m['downloadUrl'] ?? ''}'.trim();
+      final url = dlRaw.startsWith('/')
+          ? 'https://hostbox.virtheart.com$dlRaw'
+          : dlRaw;
+      return UpdateInfo(
+        configured: true,
+        usingDefault: true,
+        current: currentVersion,
+        latest: latest,
+        notes: '${m['notes'] ?? ''}'.trim(),
+        url: url,
+        sha256: '${m['sha256'] ?? ''}'.trim(),
+        size: (m['size'] as num?)?.toInt() ?? 0,
+        arch: normalizedArch,
+        available: isNewerSemver(latest, currentVersion),
+        canUpgrade: false,
+        fromPlatformFallback: true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 检查更新并在旧版面板未配置更新源时自动回退到平台官方源比对。
+  Future<UpdateInfo> checkUpdateWithFallback({ServerInfo? server}) async {
+    final info = await updateInfo();
+    if (info.configured) return info;
+    final sys = server ?? await systemInfo();
+    final fallback = await checkPlatformUpdate(
+      currentVersion: sys.version,
+      arch: sys.arch,
+    );
+    return fallback ?? info;
+  }
+
+  /// 保存更新源；传空字符串表示恢复默认官方更新源。
   Future<void> setUpdateSource(String manifest) =>
       _send('PUT', '/system/update', body: {'manifest': manifest});
 
@@ -468,8 +606,9 @@ class HostboxApi {
         : data['backup'] as String?;
   }
 
-  /// 邮件通知配置；密码不回传，hasPassword 只用来提示「已保存」。
-  Future<({EmailConf conf, bool hasPassword})> emailConfig() async {
+  /// 邮件通知配置；密码和平台令牌不回传。
+  Future<({EmailConf conf, bool hasPassword, bool hasPlatformToken})>
+  emailConfig() async {
     final data = Map<String, dynamic>.from(
       await _send('GET', '/settings/email') as Map,
     );
@@ -478,6 +617,7 @@ class HostboxApi {
         Map<String, dynamic>.from(data['config'] as Map? ?? const {}),
       ),
       hasPassword: data['hasPassword'] == true,
+      hasPlatformToken: data['hasPlatformToken'] == true,
     );
   }
 
@@ -574,6 +714,209 @@ class HostboxApi {
   Future<void> deleteDomain(int id) async {
     await _send('DELETE', '/domains/$id');
   }
+
+  /// 绑定域名；解析未指向本机时返回 needForce=true，由用户确认是否强制绑定。
+  Future<
+    ({DomainInfo? item, bool needForce, String? message, String? serverIp})
+  >
+  createDomain({
+    required String host,
+    required int projectId,
+    required String service,
+    required int port,
+    bool force = false,
+  }) async {
+    try {
+      final res = await _dio.request<dynamic>(
+        '/domains',
+        data: {
+          'host': host,
+          'projectId': projectId,
+          'service': service,
+          'port': port,
+          'force': force,
+        },
+        options: Options(method: 'POST'),
+      );
+      final data = Map<String, dynamic>.from(res.data as Map? ?? const {});
+      return (
+        item: DomainInfo.fromJson(
+          Map<String, dynamic>.from(data['item'] as Map? ?? const {}),
+        ),
+        needForce: false,
+        message: null,
+        serverIp: null,
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 422 && e.response?.data is Map) {
+        final d = Map<String, dynamic>.from(e.response!.data as Map);
+        if (d['needForce'] == true) {
+          return (
+            item: null,
+            needForce: true,
+            message: '${d['error'] ?? '域名尚未解析到本机'}',
+            serverIp: '${d['serverIp'] ?? ''}',
+          );
+        }
+      }
+      throw _translate(e);
+    }
+  }
+
+  /// 拉取应用商店模板列表；如果面板还是旧版本（404），降级直接从官网拉模板目录并标记。
+  Future<
+    ({
+      List<String> categories,
+      List<StoreAppTemplate> items,
+      bool panelUnsupported,
+    })
+  >
+  storeApps({String category = '', String q = ''}) async {
+    try {
+      final res = await _dio.request<dynamic>(
+        '/store/apps',
+        queryParameters: {
+          if (category.isNotEmpty) 'category': category,
+          if (q.isNotEmpty) 'q': q,
+        },
+        options: Options(method: 'GET'),
+      );
+      final data = Map<String, dynamic>.from(res.data as Map? ?? const {});
+      return (
+        categories: (data['categories'] as List? ?? const [])
+            .map((e) => '$e')
+            .toList(),
+        items: (data['items'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => StoreAppTemplate.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        panelUnsupported: false,
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        final fallback = await Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 12),
+            receiveTimeout: const Duration(seconds: 15),
+          ),
+        ).get<dynamic>(
+          'https://hostbox.virtheart.com/api/apps',
+          queryParameters: {
+            if (category.isNotEmpty) 'category': category,
+            if (q.isNotEmpty) 'q': q,
+          },
+        );
+        final data = Map<String, dynamic>.from(
+          fallback.data as Map? ?? const {},
+        );
+        return (
+          categories: (data['categories'] as List? ?? const [])
+              .map((e) => '$e')
+              .toList(),
+          items: (data['items'] as List? ?? const [])
+              .whereType<Map>()
+              .map(
+                (e) => StoreAppTemplate.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList(),
+          panelUnsupported: true,
+        );
+      }
+      throw _translate(e);
+    }
+  }
+
+  Future<({ProjectSummary project, Job? job})> installStoreApp({
+    required String templateId,
+    String version = '',
+    int? targetProjectId,
+    String projectName = '',
+    String title = '',
+    String env = 'prod',
+    required Map<String, String> params,
+    bool deploy = true,
+    bool pinned = false,
+    Map<String, String>? componentVersions,
+    Map<String, bool>? pinnedComponents,
+  }) async {
+    final data = Map<String, dynamic>.from(
+      await _send(
+        'POST',
+        '/store/install',
+        body: {
+          'templateId': templateId,
+          if (version.isNotEmpty) 'version': version,
+          if (targetProjectId != null && targetProjectId > 0)
+            'targetProjectId': targetProjectId,
+          if (projectName.isNotEmpty) 'projectName': projectName,
+          if (title.isNotEmpty) 'title': title,
+          if (targetProjectId == null || targetProjectId <= 0) 'env': env,
+          'params': params,
+          'deploy': deploy,
+          'pinned': pinned,
+          if (componentVersions != null && componentVersions.isNotEmpty)
+            'componentVersions': componentVersions,
+          if (pinnedComponents != null && pinnedComponents.isNotEmpty)
+            'pinnedComponents': pinnedComponents,
+        },
+        receiveTimeout: const Duration(seconds: 60),
+      ) as Map,
+    );
+    return (
+      project: ProjectSummary.fromJson(
+        Map<String, dynamic>.from(data['project'] as Map? ?? const {}),
+      ),
+      job: data['job'] is Map
+          ? Job.fromJson(Map<String, dynamic>.from(data['job'] as Map))
+          : null,
+    );
+  }
+
+  /// 检查应用商店安装的模板是否有新版本可升级。
+  Future<StoreUpdateInfo> projectStoreUpdate(int id) async =>
+      StoreUpdateInfo.fromJson(
+        Map<String, dynamic>.from(
+          await _send('GET', '/projects/$id/store-update') as Map,
+        ),
+      );
+
+  /// 更新应用商店项目的版本固定开关（全局及分组件）。
+  Future<void> updateStorePin(
+    int id, {
+    bool? pinned,
+    Map<String, bool>? pinnedComponents,
+  }) => _send(
+    'PATCH',
+    '/projects/$id/store-pin',
+    body: {
+      if (pinned != null) 'pinned': pinned,
+      if (pinnedComponents != null) 'pinnedComponents': pinnedComponents,
+    },
+  );
+
+  /// 升级应用商店模板：默认在升级前自动备份配置与 Docker 数据卷。
+  Future<Job> upgradeStoreApp(
+    int id, {
+    String targetVersion = '',
+    bool backup = true,
+    Map<String, String>? params,
+    Map<String, String>? componentVersions,
+  }) async => Job.fromJson(
+    Map<String, dynamic>.from(
+      await _send(
+            'POST',
+            '/projects/$id/store-upgrade',
+            body: {
+              if (targetVersion.isNotEmpty) 'targetVersion': targetVersion,
+              'backup': backup,
+              if (params != null && params.isNotEmpty) 'params': params,
+              if (componentVersions != null && componentVersions.isNotEmpty)
+                'componentVersions': componentVersions,
+            },
+          )
+          as Map,
+    ),
+  );
 
   Future<List<NotificationInfo>> notifications() async {
     final page = await notificationsPage();

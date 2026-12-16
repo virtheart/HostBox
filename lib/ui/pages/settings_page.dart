@@ -10,6 +10,7 @@ import 'ai_settings_page.dart';
 import 'backup_page.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/skeletons.dart';
 import 'alert_history_page.dart';
@@ -31,6 +32,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   EmailConf? _email;
   ServerInfo? _info;
   bool _hasPassword = false;
+  bool _hasPlatformToken = false;
   bool _loading = true;
   String? _error;
 
@@ -55,7 +57,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) return;
       final alerts =
           results[0] as ({AlertConf conf, Map<String, AlertLive> live});
-      final email = results[2] as ({EmailConf conf, bool hasPassword});
+      final email =
+          results[2]
+              as ({EmailConf conf, bool hasPassword, bool hasPlatformToken});
       setState(() {
         _alerts = alerts.conf;
         _live = alerts.live;
@@ -63,6 +67,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _info = results[3] as ServerInfo;
         _email = email.conf;
         _hasPassword = email.hasPassword;
+        _hasPlatformToken = email.hasPlatformToken;
         _loading = false;
         _error = null;
       });
@@ -77,20 +82,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
-        ),
-      );
+    AppToast.show(context, message);
   }
 
-  void _openSystem() {
-    Navigator.of(context)
+  Future<void> _openSystem() async {
+    await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const SystemPage()));
+    ref.invalidate(updateInfoProvider);
+    if (mounted) await _load();
   }
 
   void _openAlertHistory() {
@@ -121,7 +120,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final conf = _email;
     if (api == null || conf == null) return;
     final saved = await _sheet<bool>(
-      (ctx) => _EmailSheet(api: api, initial: conf, hasPassword: _hasPassword),
+      (ctx) => _EmailSheet(
+        api: api,
+        initial: conf,
+        hasPassword: _hasPassword,
+        hasPlatformToken: _hasPlatformToken,
+      ),
     );
     if (saved == true) {
       await _load();
@@ -158,6 +162,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final server = ref.watch(activeServerProvider);
+    final update = ref.watch(updateInfoProvider).valueOrNull;
     final alerts = _alerts;
     return TabPage(
       showBack: true,
@@ -238,10 +243,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     _SettingRow(
                       icon: AppIcons.server,
                       label: '版本与更新',
-                      value: _info == null
+                      value: update?.available == true
+                          ? '发现新版本 v${update!.latest}（当前 v${_info?.version ?? update.current}）'
+                          : _info == null
                           ? '正在读取…'
                           : 'v${_info!.version} · ${_info!.dockerOk ? 'Docker 正常' : 'Docker 不可用'}',
-                      tone: _info == null
+                      tone: update?.available == true
+                          ? _Tone.warn
+                          : _info == null
                           ? _Tone.faint
                           : (_info!.dockerOk ? _Tone.ok : _Tone.warn),
                       onTap: _openSystem,
@@ -1202,11 +1211,13 @@ class _EmailSheet extends StatefulWidget {
     required this.api,
     required this.initial,
     required this.hasPassword,
+    required this.hasPlatformToken,
   });
 
   final HostboxApi api;
   final EmailConf initial;
   final bool hasPassword;
+  final bool hasPlatformToken;
 
   @override
   State<_EmailSheet> createState() => _EmailSheetState();
@@ -1214,7 +1225,12 @@ class _EmailSheet extends StatefulWidget {
 
 class _EmailSheetState extends State<_EmailSheet> {
   late bool _enabled = widget.initial.enabled;
+  late String _mode = widget.initial.mode == 'platform' ? 'platform' : 'smtp';
   late bool _ssl = widget.initial.ssl;
+  late final _platformUrl = TextEditingController(
+    text: widget.initial.platformUrl,
+  );
+  late final _platformToken = TextEditingController();
   late final _host = TextEditingController(text: widget.initial.host);
   late final _port = TextEditingController(text: '${widget.initial.port}');
   late final _username = TextEditingController(text: widget.initial.username);
@@ -1229,6 +1245,11 @@ class _EmailSheetState extends State<_EmailSheet> {
 
   EmailConf _build() => EmailConf(
     enabled: _enabled,
+    mode: _mode,
+    platformUrl: _platformUrl.text.trim().isEmpty
+        ? 'https://hostbox.virtheart.com'
+        : _platformUrl.text.trim(),
+    platformToken: _platformToken.text.trim(),
     host: _host.text.trim(),
     port: int.tryParse(_port.text.trim()) ?? 465,
     username: _username.text.trim(),
@@ -1242,6 +1263,8 @@ class _EmailSheetState extends State<_EmailSheet> {
   @override
   void dispose() {
     for (final c in [
+      _platformUrl,
+      _platformToken,
       _host,
       _port,
       _username,
@@ -1330,62 +1353,103 @@ class _EmailSheetState extends State<_EmailSheet> {
         ],
         _ToggleRow(
           label: '启用邮件通知',
-          hint: '没配置好之前不会发信，免得每次操作都卡在超时上',
+          hint: '推荐接入 HostBox 平台邮件服务，无需每台机器配 SMTP 密码',
           value: _enabled,
           onChanged: (v) => setState(() => _enabled = v),
         ),
-        Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: _Field(
-                label: 'SMTP 地址',
-                controller: _host,
-                hint: 'smtp.feishu.cn',
-                mono: true,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: _ModeChoice(
+                  label: '平台邮件服务（推荐）',
+                  selected: _mode == 'platform',
+                  onTap: () => setState(() => _mode = 'platform'),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: _Field(
-                label: '端口',
-                controller: _port,
-                keyboardType: TextInputType.number,
+              const SizedBox(width: 8),
+              Expanded(
+                child: _ModeChoice(
+                  label: '自定义 SMTP',
+                  selected: _mode == 'smtp',
+                  onTap: () => setState(() => _mode = 'smtp'),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        _ToggleRow(
-          label: 'SSL 直连',
-          hint: '465 端口打开，587 STARTTLS 关掉',
-          value: _ssl,
-          onChanged: (v) => setState(() => _ssl = v),
-        ),
-        _Field(
-          label: 'SMTP 账号',
-          controller: _username,
-          hint: '登录邮箱',
-          mono: true,
-        ),
-        _Field(
-          label: widget.hasPassword ? 'SMTP 密码（已保存）' : 'SMTP 密码',
-          controller: _password,
-          hint: widget.hasPassword ? '留空沿用上次的密码' : '填写邮箱密码或授权码',
-          obscure: true,
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: _Field(label: '发件人名称', controller: _fromName),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: _Field(label: '发件地址', controller: _fromAddr, mono: true),
-            ),
-          ],
-        ),
+        if (_mode == 'platform') ...[
+          _Field(
+            label: '平台地址',
+            controller: _platformUrl,
+            hint: 'https://hostbox.virtheart.com',
+            mono: true,
+          ),
+          _Field(
+            label: widget.hasPlatformToken
+                ? '平台代发令牌（已保存）'
+                : '平台代发令牌',
+            controller: _platformToken,
+            hint: widget.hasPlatformToken
+                ? '留空沿用已保存令牌'
+                : '从平台后台「邮件服务」复制 hbmail_ 令牌',
+            obscure: true,
+          ),
+        ] else ...[
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: _Field(
+                  label: 'SMTP 地址',
+                  controller: _host,
+                  hint: 'smtp.feishu.cn',
+                  mono: true,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: _Field(
+                  label: '端口',
+                  controller: _port,
+                  keyboardType: TextInputType.number,
+                ),
+              ),
+            ],
+          ),
+          _ToggleRow(
+            label: 'SSL 直连',
+            hint: '465 端口打开，587 STARTTLS 关掉',
+            value: _ssl,
+            onChanged: (v) => setState(() => _ssl = v),
+          ),
+          _Field(
+            label: 'SMTP 账号',
+            controller: _username,
+            hint: '登录邮箱',
+            mono: true,
+          ),
+          _Field(
+            label: widget.hasPassword ? 'SMTP 密码（已保存）' : 'SMTP 密码',
+            controller: _password,
+            hint: widget.hasPassword ? '留空沿用上次的密码' : '填写邮箱密码或授权码',
+            obscure: true,
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: _Field(label: '发件人名称', controller: _fromName),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: _Field(label: '发件地址', controller: _fromAddr, mono: true),
+              ),
+            ],
+          ),
+        ],
         _Field(
           label: '通知收件邮箱',
           controller: _recipient,
@@ -1593,5 +1657,48 @@ class _DockerSheetState extends State<_DockerSheet> {
     final text = raw.trim();
     if (text.isEmpty) return 'daemon.json 还不存在，保存时会新建。';
     return text.length > 600 ? '${text.substring(0, 600)}\n…' : text;
+  }
+}
+
+class _ModeChoice extends StatelessWidget {
+  const _ModeChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.accentSoft : AppColors.canvas,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: selected
+                ? AppColors.accent.withValues(alpha: 0.4)
+                : Colors.transparent,
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: selected ? AppColors.accent : AppColors.inkMuted,
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -28,6 +28,8 @@ import '../widgets/container_exec_sheet.dart';
 import '../pages/backup_page.dart';
 import '../pages/notifications_page.dart';
 import '../pages/assistant_page.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/app_toast.dart';
@@ -58,6 +60,7 @@ class _AppShellState extends ConsumerState<AppShell>
   /// 只在 debug 构建生效，release 里是空字符串，什么都不做。
   static const _startPage = String.fromEnvironment('HB_START_PAGE');
   bool _jumped = false;
+  bool _checkingAi = false;
 
   Future<void> _jumpIfAsked() async {
     if (_jumped || !kDebugMode || _startPage.isEmpty) return;
@@ -200,8 +203,9 @@ class _AppShellState extends ConsumerState<AppShell>
     if (!mounted) return;
     if ((ref.read(serversProvider).valueOrNull ?? const []).isEmpty) return;
     ref.read(heartbeatProvider.notifier).state++;
-    unawaited(ref.refresh(overviewProvider.future));
-    unawaited(ref.refresh(projectsProvider.future));
+    unawaited(ref.read(overviewProvider.notifier).silentRefresh());
+    unawaited(ref.read(projectsProvider.notifier).silentRefresh());
+    unawaited(ref.read(notificationsProvider.notifier).silentRefresh());
   }
 
   void _select(AppTab tab) {
@@ -210,10 +214,166 @@ class _AppShellState extends ConsumerState<AppShell>
     setState(() => _current = tab);
   }
 
-  void _openAi() {
+  Future<void> _openAi() async {
+    if (_checkingAi) return;
+    _checkingAi = true;
     HapticFeedback.mediumImpact();
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const AssistantPage()));
+    try {
+      final cached = ref.read(aiConfiguredProvider);
+      bool configured;
+      if (cached.valueOrNull == true) {
+        configured = true;
+      } else {
+        try {
+          configured = await ref.refresh(aiConfiguredProvider.future);
+        } catch (_) {
+          // 网络或面板异常时仍进入助手页，由页内呈现重试/配置引导。
+          if (!mounted) return;
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AssistantPage()),
+          );
+          return;
+        }
+      }
+      if (!mounted) return;
+      if (configured) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const AssistantPage()),
+        );
+      } else {
+        await _showAiConfigRequiredSheet();
+      }
+    } finally {
+      _checkingAi = false;
+    }
+  }
+
+  Future<void> _showAiConfigRequiredSheet() async {
+    final goSettings = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.line,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const AppIcon(
+                    AppIcons.ai,
+                    size: 24,
+                    color: AppColors.accent,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                '尚未配置 AI API Key',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                '请先在「AI 助手设置」中填写并保存 API Key，配置完成后即可使用 AI 服务器巡检与运维助手。',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: AppColors.inkMuted,
+                ),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(false),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.canvas,
+                        foregroundColor: AppColors.ink,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        '暂不配置',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.onAccent,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        '前往配置',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (goSettings != true || !mounted) return;
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AiSettingsPage()));
+    if (!mounted) return;
+    try {
+      final configured = await ref.refresh(aiConfiguredProvider.future);
+      if (!mounted || !configured) return;
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const AssistantPage()));
+    } catch (_) {
+      // 用户未保存或网络失败时不强跳对话页
+    }
   }
 
   @override
@@ -232,7 +392,7 @@ class _AppShellState extends ConsumerState<AppShell>
         case ProjectsEvent():
           ref.read(projectsProvider.notifier).push(event.items);
         case NotificationEvent():
-          ref.invalidate(notificationsProvider);
+          unawaited(ref.read(notificationsProvider.notifier).silentRefresh());
       }
     });
     final servers = ref.watch(serversProvider);

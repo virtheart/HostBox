@@ -16,9 +16,15 @@ import '../theme/app_colors.dart';
 import '../widgets/skeletons.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_refresh.dart';
+import '../widgets/app_toast.dart';
+import '../widgets/create_project_sheet.dart';
 import '../widgets/server_offline.dart';
+import 'app_store_page.dart';
 import 'domains_page.dart';
+import 'images_page.dart';
+import 'project_page.dart';
 import 'settings_page.dart';
+import 'system_page.dart';
 import 'notifications_page.dart';
 import 'home/home_data.dart';
 import 'home/home_widgets.dart';
@@ -65,10 +71,12 @@ class _HomePageState extends ConsumerState<HomePage> {
     final projectsError = projectsAsync.error;
     // 网络通但密钥失效：这不是"连不上服务器"，换网络也没用，得去面板换密钥。
     final authFailed = overviewError is ApiException && overviewError.isAuth;
+    final notificationsAsync = ref.watch(notificationsProvider);
     final notifications =
-        ref.watch(notificationsProvider).valueOrNull ??
-        const <NotificationInfo>[];
-    final snapshot = _snapshot(overview, projects, active);
+        notificationsAsync.valueOrNull ?? const <NotificationInfo>[];
+    final update = ref.watch(updateInfoProvider).valueOrNull;
+    final dismissedUpdate = ref.watch(dismissedUpdateVersionProvider);
+    final snapshot = _snapshot(overview, projects, notifications, active);
 
     // 连不上时整页换成离线状态，不再把"服务器运行正常 / 00 / 0"和报错混在一起。
     if (overview == null && overviewError != null) {
@@ -121,6 +129,9 @@ class _HomePageState extends ConsumerState<HomePage> {
       );
     }
 
+    final narrow = MediaQuery.sizeOf(context).width < 380;
+    final hPad = narrow ? 16.0 : 22.0;
+
     return AppBackground(
       child: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
@@ -130,15 +141,17 @@ class _HomePageState extends ConsumerState<HomePage> {
               bottom: false,
               child: AppRefresh(
                 onRefresh: () async {
+                  ref.invalidate(updateInfoProvider);
                   await Future.wait([
-                    ref.refresh(overviewProvider.future),
-                    ref.refresh(projectsProvider.future),
+                    ref.read(overviewProvider.notifier).silentRefresh(),
+                    ref.read(projectsProvider.notifier).silentRefresh(),
+                    ref.read(notificationsProvider.notifier).silentRefresh(),
                   ]);
                 },
                 padding: EdgeInsets.fromLTRB(
-                  22,
+                  hPad,
                   6,
-                  22,
+                  hPad,
                   MediaQuery.paddingOf(context).bottom + 96,
                 ),
                 child: Column(
@@ -151,7 +164,26 @@ class _HomePageState extends ConsumerState<HomePage> {
                       unread: notifications.where((n) => !n.read).length,
                       onWorkspace: () => openServersPage(context),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
+                    if (update != null &&
+                        update.available &&
+                        dismissedUpdate != update.latest) ...[
+                      _UpdateBannerCard(
+                        update: update,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SystemPage(),
+                          ),
+                        ),
+                        onDismiss: () {
+                          ref
+                                  .read(dismissedUpdateVersionProvider.notifier)
+                                  .state =
+                              update.latest;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     if (overviewError != null) ...[
                       _ErrorBar(
                         message: '$overviewError',
@@ -159,10 +191,20 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    if (overview == null && overviewAsync.isLoading)
+                    if (!overviewAsync.hasValue && overviewAsync.isLoading)
                       const SkeletonClusterCard()
                     else
-                      ClusterCard(snapshot: snapshot),
+                      ClusterCard(
+                        snapshot: snapshot,
+                        onProjectsTap: () => _go(context, AppTab.projects),
+                        onContainersTap: () => _go(context, AppTab.containers),
+                        onDomainsTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const DomainsPage(),
+                          ),
+                        ),
+                        onMonitorTap: () => _go(context, AppTab.monitor),
+                      ),
                     const SizedBox(height: 14),
                     QuickActionsRow(
                       actions: snapshot.actions,
@@ -175,21 +217,25 @@ class _HomePageState extends ConsumerState<HomePage> {
                       onAction: () => _go(context, AppTab.projects),
                     ),
                     const SizedBox(height: 10),
-                    if (projects.isEmpty && projectsAsync.isLoading)
+                    if (!projectsAsync.hasValue && projectsAsync.isLoading)
                       const SkeletonRows(count: 2, height: 62)
                     else if (projects.isEmpty)
                       _EmptyHint(
                         text: projectsError == null
-                            ? '还没有项目，去「项目」里新建一个'
+                            ? '还没有应用或项目，点这里去应用商店一键部署'
                             : '$projectsError',
-                        onAction: () => _go(context, AppTab.projects),
+                        onAction: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const AppStorePage(),
+                          ),
+                        ),
                       )
                     else
                       for (var i = 0; i < snapshot.cloudApps.length; i++) ...[
                         CloudAppCard(
                           item: snapshot.cloudApps[i],
-                          onTap: () => _go(context, AppTab.projects),
-                          onMore: () => _go(context, AppTab.projects),
+                          onTap: () => _openApp(context, snapshot.cloudApps[i]),
+                          onMore: () => _openApp(context, snapshot.cloudApps[i]),
                         ),
                         const SizedBox(height: 9),
                       ],
@@ -197,12 +243,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                     SectionHeader(
                       title: '最近动态',
                       action: '查看全部',
-                      onAction: () => _go(context, AppTab.projects),
+                      onAction: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const NotificationsPage(),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    if (snapshot.activities.isEmpty &&
-                        overview == null &&
-                        overviewAsync.isLoading)
+                    if (!notificationsAsync.hasValue &&
+                        !overviewAsync.hasValue &&
+                        (notificationsAsync.isLoading ||
+                            overviewAsync.isLoading))
                       const SkeletonShimmer(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,37 +318,43 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
+  void _openApp(BuildContext context, CloudApp app) {
+    final id = app.projectId;
+    if (id == null) {
+      _go(context, AppTab.projects);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProjectPage(id: id, title: app.name),
+      ),
+    );
+  }
+
   void _onAction(BuildContext context, QuickAction action) {
     switch (action.label) {
-      case '新建项目':
-        _go(context, AppTab.projects);
-      case '创建容器':
-        _go(context, AppTab.containers);
+      case '应用商店':
       case '部署应用':
-        _go(context, AppTab.projects);
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const AppStorePage()),
+        );
+      case '新建项目':
+        unawaited(showCreateProjectSheet(context, ref));
       case '域名管理':
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => const DomainsPage()));
+      case '镜像管理':
+      case '创建容器':
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const ImagesPage()),
+        );
       default:
-        _toast(context, '「${action.label}」还没接');
+        AppToast.show(context, '「${action.label}」还没接');
     }
   }
 
   void _go(BuildContext context, AppTab tab) {
     TabScope.maybeOf(context)?.select(tab);
-  }
-
-  void _toast(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-          duration: const Duration(milliseconds: 1500),
-        ),
-      );
   }
 
   /// 1 分钟负载换算成「占几核」的比例：负载 2.0 在 4 核机上就是 50%。
@@ -310,6 +367,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   HomeSnapshot _snapshot(
     Overview? overview,
     List<ProjectSummary> projects,
+    List<NotificationInfo> notifications,
     ServerConfig? active,
   ) {
     final counts = overview?.counts;
@@ -320,29 +378,52 @@ class _HomePageState extends ConsumerState<HomePage> {
       final domain = p.services.isNotEmpty ? p.services.first.image : '';
       apps.add(
         CloudApp(
+          projectId: p.id,
           name: p.title.isEmpty ? p.name : p.title,
           project: p.name,
           domain: domain.isEmpty ? '尚未部署' : domain,
           updated: '更新于 ${relativeTime(p.updatedAt)}',
-          status: p.running > 0
-              ? AppStatus.running
-              : (p.total > 0 ? AppStatus.error : AppStatus.warning),
+          status: mapProjectPhaseToAppStatus(p.effectivePhase),
+          statusLabel: p.effectiveStatusText,
+          statusReason: p.statusReason,
           icon: i.isEven ? AppAssets.appCloudBox : AppAssets.appSparkle,
         ),
       );
     }
 
     final activities = <ActivityItem>[];
-    for (final p in projects.take(4)) {
-      activities.add(
-        ActivityItem(
-          title: p.running > 0 ? '应用运行中' : '项目已创建',
-          detail: p.title.isEmpty ? p.name : p.title,
-          time: relativeTime(p.updatedAt),
-          icon: p.running > 0 ? AppAssets.tlDeploy : AppAssets.tlContainer,
-        ),
-      );
+    if (notifications.isNotEmpty) {
+      for (final n in notifications.take(4)) {
+        activities.add(
+          ActivityItem(
+            title: n.title,
+            detail: n.body,
+            time: relativeTime(n.createdAt.toIso8601String()),
+            icon: n.title.contains('镜像')
+                ? AppAssets.tlImage
+                : (n.kind == 'alert' || n.title.contains('容器')
+                    ? AppAssets.tlContainer
+                    : AppAssets.tlDeploy),
+          ),
+        );
+      }
+    } else {
+      for (final p in projects.take(4)) {
+        activities.add(
+          ActivityItem(
+            title: p.running > 0 ? '应用运行中' : '项目已创建',
+            detail: p.title.isEmpty ? p.name : p.title,
+            time: relativeTime(p.updatedAt),
+            icon: p.running > 0 ? AppAssets.tlDeploy : AppAssets.tlContainer,
+          ),
+        );
+      }
     }
+
+    final health = computeClusterHealth(overview: overview, projects: projects);
+    final healthLevel = health.level;
+    final healthTitle = health.title;
+    final healthSubtitle = health.subtitle;
 
     return HomeSnapshot(
       workspace: active?.name ?? '我的工作空间',
@@ -357,11 +438,14 @@ class _HomePageState extends ConsumerState<HomePage> {
       storage: usage?.disk ?? 0,
       netRx: usage?.netRx ?? 0,
       netTx: usage?.netTx ?? 0,
+      healthLevel: healthLevel,
+      healthTitle: healthTitle,
+      healthSubtitle: healthSubtitle,
       actions: const [
-        QuickAction(label: '部署应用', icon: AppAssets.actionDeploy),
+        QuickAction(label: '应用商店', icon: AppAssets.actionDeploy),
         QuickAction(label: '新建项目', icon: AppAssets.actionProject),
-        QuickAction(label: '创建容器', icon: AppAssets.actionContainer),
         QuickAction(label: '域名管理', icon: AppAssets.actionDomain),
+        QuickAction(label: '镜像管理', icon: AppAssets.actionContainer),
       ],
       cloudApps: apps,
       activities: activities,
@@ -376,6 +460,82 @@ String _displayHost(String host) {
   text = text.replaceFirst(RegExp(r'^https?://'), '');
   text = text.replaceFirst(RegExp(r'/+$'), '');
   return text;
+}
+
+/// 将后端统一项目生命周期阶段映射为首页状态胶囊枚举。
+AppStatus mapProjectPhaseToAppStatus(String phase) => switch (phase) {
+  'deploying' || 'upgrading' || 'restarting' || 'stopping' =>
+    AppStatus.progressing,
+  'running' => AppStatus.running,
+  'degraded' => AppStatus.warning,
+  'error' || 'failed' => AppStatus.error,
+  'stopped' => AppStatus.stopped,
+  _ => AppStatus.draft,
+};
+
+/// 计算首页顶部健康状态条：部署中展示进度而不误报异常，手动停止/未部署不报异常。
+({AppStatus level, String title, String subtitle}) computeClusterHealth({
+  required Overview? overview,
+  required List<ProjectSummary> projects,
+}) {
+  if (overview != null && !overview.server.dockerOk) {
+    return (
+      level: AppStatus.error,
+      title: 'Docker 服务异常',
+      subtitle: '容器与项目部署暂时不可用',
+    );
+  }
+  final errorProjects = projects.where((p) => p.isErrorPhase).toList();
+  if (errorProjects.isNotEmpty) {
+    final first = errorProjects.first;
+    final sub = first.statusReason.isNotEmpty
+        ? first.statusReason
+        : '点击下方异常应用查看日志排查';
+    return (
+      level: AppStatus.error,
+      title: '有 ${errorProjects.length} 个项目异常',
+      subtitle: sub,
+    );
+  }
+  final degradedProjects = projects.where((p) => p.isDegradedPhase).toList();
+  if (degradedProjects.isNotEmpty) {
+    final first = degradedProjects.first;
+    final sub = first.statusReason.isNotEmpty
+        ? first.statusReason
+        : '部分容器已停止，点击查看详情';
+    return (
+      level: AppStatus.warning,
+      title: '有 ${degradedProjects.length} 个项目部分未运行',
+      subtitle: sub,
+    );
+  }
+  final busyProjects = projects.where((p) => p.isBusyPhase).toList();
+  if (busyProjects.isNotEmpty) {
+    final first = busyProjects.first;
+    final name = first.title.isEmpty ? first.name : first.title;
+    return (
+      level: AppStatus.progressing,
+      title: busyProjects.length == 1
+          ? '$name ${first.effectiveStatusText}'
+          : '正在处理 ${busyProjects.length} 个项目…',
+      subtitle: '正在后台拉取镜像或调整容器，请稍候',
+    );
+  }
+  final usage = overview?.usage;
+  if ((usage?.cpu ?? 0) >= 0.85 ||
+      (usage?.mem ?? 0) >= 0.85 ||
+      (usage?.disk ?? 0) >= 0.90) {
+    return (
+      level: AppStatus.warning,
+      title: '服务器资源偏高',
+      subtitle: '点击资源环查看详细趋势与告警',
+    );
+  }
+  return (
+    level: AppStatus.running,
+    title: '服务器运行正常',
+    subtitle: '一切运行良好，继续保持',
+  );
 }
 
 class _HomeHeader extends StatelessWidget {
@@ -612,6 +772,125 @@ class _EmptyHint extends StatelessWidget {
           text,
           style: const TextStyle(fontSize: 11.5, color: AppColors.inkMuted),
         ),
+      ),
+    );
+  }
+}
+
+class _UpdateBannerCard extends StatelessWidget {
+  const _UpdateBannerCard({
+    required this.update,
+    required this.onTap,
+    required this.onDismiss,
+  });
+
+  final UpdateInfo update;
+  final VoidCallback onTap;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = update.notes.trim().replaceAll('\n', ' · ');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(13, 11, 10, 11),
+      decoration: BoxDecoration(
+        color: AppColors.warnFill,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.warnInk.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: const AppIcon(
+              AppIcons.server,
+              size: 16,
+              color: AppColors.accent,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: GestureDetector(
+              onTap: onTap,
+              behavior: HitTestBehavior.opaque,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '发现面板新版本 v${update.latest}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '当前 v${update.current}',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.warnInk,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    notes.isEmpty ? '点击查看更新说明并一键升级面板' : notes,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      height: 1.4,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.accent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                '去更新',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onAccent,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          GestureDetector(
+            onTap: onDismiss,
+            behavior: HitTestBehavior.opaque,
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: AppIcon(
+                AppIcons.close,
+                size: 14,
+                color: AppColors.inkMuted,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

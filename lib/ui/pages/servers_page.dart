@@ -7,6 +7,7 @@ import '../../core/server_store.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_dialogs.dart';
 import 'provision_page.dart';
 
 /// 服务器页：第一次启动时在这里添加面板；之后从首页的服务器名称进来切换、编辑或添加。
@@ -21,18 +22,6 @@ class ServersPage extends ConsumerStatefulWidget {
 }
 
 class _ServersPageState extends ConsumerState<ServersPage> {
-  @override
-  void initState() {
-    super.initState();
-    // 一台都没有时，直接弹出添加抽屉，不用先点一下按钮。
-    final servers = ref.read(serversProvider).valueOrNull ?? const [];
-    if (servers.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openEditor();
-      });
-    }
-  }
-
   /// 添加或编辑都用同一个底部抽屉：地址、账号、密码、名称在一屏里改完。
   Future<void> _openEditor([ServerConfig? server]) async {
     final saved = await showModalBottomSheet<bool>(
@@ -115,6 +104,41 @@ class _ServersPageState extends ConsumerState<ServersPage> {
                   ],
                 ),
                 const SizedBox(height: 18),
+                if (servers.isEmpty) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.glass,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0x8CFFFFFF)),
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '还没有连接任何服务器',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          '• 已有面板：点下方「添加服务器」输入地址和账号登录\n'
+                          '• 全新空机器：点「装一台新服务器」，手机直连 SSH 自动装好 HostBox',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.6,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 for (final s in servers) ...[
                   _ServerCard(
                     server: s,
@@ -354,30 +378,16 @@ class _ServerCard extends StatelessWidget {
     );
   }
 
-  void _confirmDelete(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('删除服务器'),
-        content: Text('只从 App 里移除「${server.name}」，不会改动服务器上的任何东西。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              onDelete();
-            },
-            child: const Text(
-              '删除',
-              style: TextStyle(color: AppColors.dangerInk),
-            ),
-          ),
-        ],
-      ),
+  Future<void> _confirmDelete(BuildContext context) async {
+    final ok = await showAppConfirmDialog(
+      context,
+      title: '删除服务器？',
+      message: '只从 App 里移除「${server.name}」，不会改动服务器上的任何东西。',
+      confirmLabel: '删除',
+      icon: AppIcons.delete,
+      tone: AppDialogTone.danger,
     );
+    if (ok == true) onDelete();
   }
 }
 

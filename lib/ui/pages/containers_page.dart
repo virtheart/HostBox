@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,8 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../widgets/app_dialogs.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/container_exec_sheet.dart';
 import '../widgets/container_logs_sheet.dart';
 import '../widgets/container_sheet.dart';
@@ -26,11 +30,13 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
   List<ContainerInfo> _items = [];
   Map<String, ContainerStat> _stats = const {};
   bool _loading = true;
+  bool _loaded = false;
   bool _all = true;
   bool _inFlight = false;
   String? _error;
   String? _busyId;
   String? _busyAction;
+  bool _batchBusy = false;
 
   /// 截图用：`--dart-define=HB_OPEN_CONTAINER=true` 自动打开第一个容器的详情，
   /// 模拟器点不了屏幕，只能从这里直达。
@@ -72,13 +78,19 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
       setState(() {
         _items = results[0]! as List<ContainerInfo>;
         _stats = results[1]! as Map<String, ContainerStat>;
+        _loaded = true;
         _error = null;
       });
     } catch (e) {
       if (mounted && !silent) setState(() => _error = '$e');
     } finally {
       _inFlight = false;
-      if (mounted && !silent) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loaded = true;
+          if (!silent) _loading = false;
+        });
+      }
     }
   }
 
@@ -96,7 +108,7 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
       await ref.read(apiProvider)!.containerAction(c.id, action);
       if (!mounted) return;
       _toast('${c.name}：${_actionLabel(action)}完成');
-      await _load();
+      await _load(silent: true);
     } catch (e) {
       if (mounted) _toast('$e');
     } finally {
@@ -118,107 +130,13 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
     _ => '操作',
   };
 
-  Future<bool?> _confirmStop(ContainerInfo c) => showDialog<bool>(
-    context: context,
-    barrierColor: AppColors.ink.withValues(alpha: 0.42),
-    builder: (ctx) => Dialog(
-      backgroundColor: AppColors.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerFill,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const AppIcon(
-                    AppIcons.power,
-                    size: 18,
-                    color: AppColors.dangerInk,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    '停止这个容器？',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${c.name} 停止后服务会立刻中断，直到你重新启动它。',
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.6,
-                color: AppColors.inkMuted,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.canvas,
-                      foregroundColor: AppColors.ink,
-                      minimumSize: const Size.fromHeight(44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: const Text(
-                      '取消',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.dangerInk,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: const Text(
-                      '停止',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
+  Future<bool?> _confirmStop(ContainerInfo c) => showAppConfirmDialog(
+    context,
+    title: '停止这个容器？',
+    message: '${c.name} 停止后服务会立刻中断，直到你重新启动它。',
+    confirmLabel: '停止',
+    icon: AppIcons.power,
+    tone: AppDialogTone.danger,
   );
 
   Future<void> _openDetail(ContainerInfo c) async {
@@ -359,125 +277,149 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
     required String confirmLabel,
     required AppIconData icon,
     bool danger = true,
-  }) => showDialog<bool>(
-    context: context,
-    barrierColor: AppColors.ink.withValues(alpha: 0.42),
-    builder: (ctx) => Dialog(
+  }) => showAppConfirmDialog(
+    context,
+    title: title,
+    message: message,
+    confirmLabel: confirmLabel,
+    icon: icon,
+    tone: danger ? AppDialogTone.danger : AppDialogTone.accent,
+  );
+
+  Future<void> _openBatchMenu() async {
+    final runningCount = _items.where((c) => c.running).length;
+    final stoppedCount = _items.where((c) => !c.running).length;
+    final action = await showModalBottomSheet<String>(
+      context: context,
       backgroundColor: AppColors.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
                   width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: danger ? AppColors.dangerFill : AppColors.accentSoft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: AppIcon(
-                    icon,
-                    size: 18,
-                    color: danger ? AppColors.dangerInk : AppColors.accent,
+                    color: AppColors.line,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.6,
-                color: AppColors.inkMuted,
               ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.canvas,
-                      foregroundColor: AppColors.ink,
-                      minimumSize: const Size.fromHeight(44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: const Text(
-                      '取消',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+              const SizedBox(height: 14),
+              const Text(
+                '批量操作容器',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: danger
-                          ? AppColors.dangerInk
-                          : AppColors.accent,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    child: Text(
-                      confirmLabel,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 10),
+              _BatchItem(
+                icon: AppIcons.stopCircle,
+                label: '停止所有运行中容器',
+                hint: runningCount > 0 ? '将停止 $runningCount 个容器' : '没有运行中的容器',
+                enabled: runningCount > 0 && !_batchBusy,
+                onTap: () => Navigator.pop(ctx, 'stopAll'),
+              ),
+              _BatchItem(
+                icon: AppIcons.delete,
+                label: '清理所有已停止容器',
+                hint: stoppedCount > 0 ? '将移除 $stoppedCount 个已停止容器' : '没有已停止的容器',
+                enabled: stoppedCount > 0 && !_batchBusy,
+                onTap: () => Navigator.pop(ctx, 'pruneStopped'),
+              ),
+              _BatchItem(
+                icon: AppIcons.delete,
+                label: '强制删除所有容器',
+                hint: '将强制移除全部 ${_items.length} 个容器（含运行中）',
+                danger: true,
+                enabled: _items.isNotEmpty && !_batchBusy,
+                onTap: () => Navigator.pop(ctx, 'removeAll'),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+    if (!mounted || action == null) return;
+    final api = ref.read(apiProvider);
+    if (api == null) return;
+
+    final (title, msg, confirm, danger) = switch (action) {
+      'stopAll' => (
+        '停止所有容器？',
+        '确定停止全部 $runningCount 个运行中的容器吗？',
+        '确认停止全部',
+        true,
+      ),
+      'pruneStopped' => (
+        '清理已停止容器？',
+        '确定移除全部 $stoppedCount 个已停止的容器吗？',
+        '确认清理',
+        true,
+      ),
+      _ => (
+        '强制删除所有容器？',
+        '确定强制删除全部 ${_items.length} 个容器（含运行中容器）吗？删除后无法恢复！',
+        '确认强制删除',
+        true,
+      ),
+    };
+    final ok = await _ask(
+      title: title,
+      message: msg,
+      confirmLabel: confirm,
+      icon: action == 'stopAll' ? AppIcons.power : AppIcons.delete,
+      danger: danger,
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _batchBusy = true);
+    try {
+      if (action == 'stopAll') {
+        final r = await api.stopAllContainers();
+        if (!mounted) return;
+        _toast('已停止 ${r['stopped'] ?? 0} 个容器');
+      } else if (action == 'pruneStopped') {
+        final r = await api.removeAllContainers(stoppedOnly: true);
+        if (!mounted) return;
+        _toast('已清理 ${r['removed'] ?? 0} 个已停止容器');
+      } else {
+        final r = await api.removeAllContainers(force: true);
+        if (!mounted) return;
+        _toast('已删除 ${r['removed'] ?? 0} 个容器');
+      }
+      unawaited(ref.read(notificationsProvider.notifier).silentRefresh());
+      await _load(silent: true);
+    } catch (e) {
+      if (mounted) _toast('$e');
+    } finally {
+      if (mounted) setState(() => _batchBusy = false);
+    }
+  }
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppToast.show(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
     // 切换服务器后重新拉这一台的容器。
     ref.listen(apiProvider, (prev, next) {
-      if (prev != next) _load();
+      if (prev != next) {
+        setState(() => _loaded = false);
+        _load();
+      }
     });
     // 定时心跳：静默刷新，不打断正在看的列表。
     ref.listen(heartbeatProvider, (prev, next) {
@@ -490,27 +432,38 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
       actions: [
         IconButton(
           tooltip: '镜像',
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
           onPressed: () => Navigator.of(
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const ImagesPage())),
           icon: const AppIcon(AppIcons.layers, color: AppColors.ink),
         ),
-        SegmentedPills<bool>(
-          value: _all,
-          options: const [PillOption(true, '全部'), PillOption(false, '运行中')],
-          onChanged: (all) {
-            setState(() => _all = all);
-            _load();
-          },
-        ),
+        if (_items.isNotEmpty)
+          IconButton(
+            tooltip: '批量操作',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            onPressed: _batchBusy ? null : _openBatchMenu,
+            icon: const AppIcon(AppIcons.more, color: AppColors.ink),
+          ),
       ],
-      onRefresh: _load,
+      onRefresh: () => _load(silent: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          SegmentedPills<bool>(
+            value: _all,
+            options: const [PillOption(true, '全部'), PillOption(false, '运行中')],
+            onChanged: (all) {
+              setState(() => _all = all);
+              _load(silent: true);
+            },
+          ),
+          const SizedBox(height: 12),
           if (_error != null)
             StateHint(message: _error!, onRetry: _load)
-          else if (_loading && _items.isEmpty)
+          else if (_loading && !_loaded)
             const SkeletonContainerCards()
           else if (_items.isEmpty)
             StateHint(message: _all ? '服务器上还没有容器' : '没有正在运行的容器')
@@ -535,6 +488,77 @@ class _ContainersPageState extends ConsumerState<ContainersPage> {
 }
 
 const _num = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
+
+class _BatchItem extends StatelessWidget {
+  const _BatchItem({
+    required this.icon,
+    required this.label,
+    required this.hint,
+    required this.onTap,
+    this.enabled = true,
+    this.danger = false,
+  });
+
+  final AppIconData icon;
+  final String label;
+  final String hint;
+  final VoidCallback onTap;
+  final bool enabled;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = !enabled
+        ? AppColors.inkFaint
+        : danger
+            ? AppColors.dangerInk
+            : AppColors.accent;
+    return Opacity(
+      opacity: enabled ? 1 : 0.45,
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              AppIcon(icon, size: 19, color: iconColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: danger && enabled ? AppColors.dangerInk : AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      hint,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const AppIcon(
+                AppIcons.chevronRight,
+                size: 13,
+                color: AppColors.inkFaint,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _ContainerCard extends StatefulWidget {
   const _ContainerCard({
@@ -722,33 +746,41 @@ class _ContainerCardState extends State<_ContainerCard> {
               const SizedBox(height: 11),
               Row(
                 children: [
-                  if (item.running) ...[
-                    _MiniButton(
-                      label: '重启',
-                      busy: busy && busyAction == 'restart',
-                      onTap: () => onAction('restart'),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (item.running) ...[
+                          _MiniButton(
+                            label: '重启',
+                            busy: busy && busyAction == 'restart',
+                            onTap: () => onAction('restart'),
+                          ),
+                          _MiniButton(
+                            label: busy && busyAction == 'stop' ? '停止中…' : '停止',
+                            danger: true,
+                            busy: busy && busyAction == 'stop',
+                            onTap: () => onAction('stop'),
+                          ),
+                        ] else
+                          _MiniButton(
+                            label:
+                                busy && busyAction == 'start' ? '启动中…' : '启动',
+                            accent: true,
+                            busy: busy && busyAction == 'start',
+                            onTap: () => onAction('start'),
+                          ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    _MiniButton(
-                      label: busy && busyAction == 'stop' ? '正在停止…' : '停止',
-                      danger: true,
-                      busy: busy && busyAction == 'stop',
-                      onTap: () => onAction('stop'),
-                    ),
-                  ] else
-                    _MiniButton(
-                      label: busy && busyAction == 'start' ? '正在启动…' : '启动',
-                      accent: true,
-                      busy: busy && busyAction == 'start',
-                      onTap: () => onAction('start'),
-                    ),
-                  const Spacer(),
+                  ),
+                  const SizedBox(width: 8),
                   _LinkButton(
                     icon: AppIcons.terminal,
                     label: '日志',
                     onTap: onLogs,
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 10),
                   _LinkButton(icon: AppIcons.more, label: '更多', onTap: onMore),
                 ],
               ),
@@ -821,7 +853,7 @@ class _MetricBar extends StatelessWidget {
   Widget _divider() => Container(
     width: 1,
     height: 22,
-    margin: const EdgeInsets.symmetric(horizontal: 9),
+    margin: const EdgeInsets.symmetric(horizontal: 7),
     color: const Color(0x11000000),
   );
 }

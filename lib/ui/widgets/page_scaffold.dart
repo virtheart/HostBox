@@ -33,6 +33,7 @@ class TabPage extends StatelessWidget {
       children: [
         IconButton(
           tooltip: '返回',
+          visualDensity: VisualDensity.compact,
           onPressed: () => Navigator.of(context).maybePop(),
           icon: const AppIcon(AppIcons.back, color: AppColors.ink),
         ),
@@ -62,17 +63,22 @@ class TabPage extends StatelessWidget {
             ],
           ),
         ),
-        ...actions,
+        if (actions.isNotEmpty) ...[
+          const SizedBox(width: 4),
+          ...actions,
+        ],
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 380;
+    final hPad = showBack ? (narrow ? 14.0 : 18.0) : (narrow ? 16.0 : 22.0);
     final contentPadding = EdgeInsets.fromLTRB(
-      showBack ? 18 : 22,
+      hPad,
       showBack ? 10 : 18,
-      showBack ? 18 : 22,
+      hPad,
       MediaQuery.paddingOf(context).bottom + 96,
     );
     final body = Column(
@@ -90,8 +96,10 @@ class TabPage extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 28,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: narrow ? 25 : 28,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
                         letterSpacing: 0.2,
@@ -110,7 +118,13 @@ class TabPage extends StatelessWidget {
                   ],
                 ),
               ),
-              ...actions,
+              if (actions.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: actions,
+                ),
+              ],
             ],
           ),
         const SizedBox(height: 18),

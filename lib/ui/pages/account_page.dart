@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/segmented_pills.dart';
@@ -252,89 +253,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   }
 
   Future<void> _delete(MemberInfo m) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      barrierColor: AppColors.ink.withValues(alpha: 0.42),
-      builder: (ctx) => Dialog(
-        backgroundColor: AppColors.surface,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '删除账号「${m.username}」？',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                '删除后这个账号无法再登录面板，已经做过的事会留在操作记录里。',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.6,
-                  color: AppColors.inkMuted,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(ctx, false),
-                      child: Container(
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.canvas,
-                          borderRadius: BorderRadius.circular(13),
-                          border: Border.all(color: AppColors.line),
-                        ),
-                        child: const Text(
-                          '取消',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(ctx, true),
-                      child: Container(
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.dangerInk,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: const Text(
-                          '删除账号',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    final ok = await showAppConfirmDialog(
+      context,
+      title: '删除账号「${m.username}」？',
+      message: '删除后这个账号无法再登录面板，已经做过的事会留在操作记录里。',
+      confirmLabel: '删除账号',
+      icon: AppIcons.delete,
+      tone: AppDialogTone.danger,
     );
     if (ok != true || !mounted) return;
     try {

@@ -6,6 +6,8 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../widgets/app_dialogs.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/skeletons.dart';
 
@@ -20,6 +22,7 @@ class ImagesPage extends ConsumerStatefulWidget {
 class _ImagesPageState extends ConsumerState<ImagesPage> {
   List<DockerImage> _items = [];
   bool _loading = true;
+  bool _loaded = false;
   bool _inFlight = false;
   String? _error;
 
@@ -45,13 +48,19 @@ class _ImagesPageState extends ConsumerState<ImagesPage> {
       if (!mounted) return;
       setState(() {
         _items = items;
+        _loaded = true;
         _error = null;
       });
     } catch (e) {
       if (mounted && !silent) setState(() => _error = '$e');
     } finally {
       _inFlight = false;
-      if (mounted && !silent) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loaded = true;
+          if (!silent) _loading = false;
+        });
+      }
     }
   }
 
@@ -59,11 +68,15 @@ class _ImagesPageState extends ConsumerState<ImagesPage> {
   int get _totalSize => _items.fold(0, (sum, i) => sum + i.size);
 
   Future<void> _pull() async {
-    final controller = TextEditingController();
-    final target = await showDialog<String>(
-      context: context,
-      barrierColor: AppColors.ink.withValues(alpha: 0.42),
-      builder: (ctx) => _PullDialog(controller: controller),
+    final target = await showAppInputSheet(
+      context,
+      title: '拉取镜像',
+      subtitle: '填镜像名和标签，例如 nginx:alpine、redis:7；不写标签默认 latest。',
+      fieldLabel: '镜像名称',
+      hintText: 'nginx:alpine',
+      confirmLabel: '拉取',
+      icon: AppIcons.download,
+      monospace: true,
     );
     if (!mounted || target == null || target.isEmpty) return;
     _toast('正在拉取 $target…');
@@ -91,13 +104,13 @@ class _ImagesPageState extends ConsumerState<ImagesPage> {
   /// [ask] 为 false 表示调用方（镜像抽屉）已经确认过了，这里只负责删。
   Future<void> _remove(DockerImage img, {bool ask = true}) async {
     if (ask) {
-      final ok = await showDialog<bool>(
-        context: context,
-        barrierColor: AppColors.ink.withValues(alpha: 0.42),
-        builder: (ctx) => _ConfirmDialog(
-          title: '删除镜像',
-          message: '删除「${img.title}」会释放 ${formatBytes(img.size)}，之后要用时得重新拉取。',
-        ),
+      final ok = await showAppConfirmDialog(
+        context,
+        title: '删除镜像',
+        message: '删除「${img.title}」会释放 ${formatBytes(img.size)}，之后要用时得重新拉取。',
+        confirmLabel: '删除',
+        icon: AppIcons.delete,
+        tone: AppDialogTone.danger,
       );
       if (ok != true) return;
     }
@@ -127,17 +140,16 @@ class _ImagesPageState extends ConsumerState<ImagesPage> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppToast.show(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(apiProvider, (prev, next) {
-      if (prev != next) _load();
+      if (prev != next) {
+        setState(() => _loaded = false);
+        _load();
+      }
     });
     return TabPage(
       showBack: true,
@@ -163,7 +175,7 @@ class _ImagesPageState extends ConsumerState<ImagesPage> {
             ),
           if (_error != null)
             StateHint(message: _error!, onRetry: () => _load())
-          else if (_loading && _items.isEmpty)
+          else if (_loading && !_loaded)
             const SkeletonRows(count: 4, height: 86)
           else if (_items.isEmpty)
             const StateHint(message: '还没有镜像，点右上角「＋」拉取一个')
@@ -405,14 +417,14 @@ class _ImageSheet extends StatelessWidget {
               onPressed: image.inUse
                   ? null
                   : () async {
-                      final ok = await showDialog<bool>(
-                        context: context,
-                        barrierColor: AppColors.ink.withValues(alpha: 0.42),
-                        builder: (_) => _ConfirmDialog(
-                          title: '删除镜像',
-                          message:
-                              '删除「${image.title}」会释放 ${formatBytes(image.size)}，之后要用时得重新拉取。',
-                        ),
+                      final ok = await showAppConfirmDialog(
+                        context,
+                        title: '删除镜像',
+                        message:
+                            '删除「${image.title}」会释放 ${formatBytes(image.size)}，之后要用时得重新拉取。',
+                        confirmLabel: '删除',
+                        icon: AppIcons.delete,
+                        tone: AppDialogTone.danger,
                       );
                       if (ok != true || !context.mounted) return;
                       Navigator.of(context).pop();
@@ -490,203 +502,6 @@ class _Badge extends StatelessWidget {
     );
   }
 }
-
-class _PullDialog extends StatefulWidget {
-  const _PullDialog({required this.controller});
-
-  final TextEditingController controller;
-
-  @override
-  State<_PullDialog> createState() => _PullDialogState();
-}
-
-class _PullDialogState extends State<_PullDialog> {
-  @override
-  Widget build(BuildContext context) {
-    final value = widget.controller.text.trim();
-    return Dialog(
-      backgroundColor: AppColors.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '拉取镜像',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              '填镜像名和标签，例如 nginx:alpine、redis:7；不写标签默认 latest。大镜像可能要几分钟。',
-              style: TextStyle(
-                fontSize: 11.5,
-                height: 1.5,
-                color: AppColors.inkMuted,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: widget.controller,
-              autofocus: true,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
-              style: const TextStyle(fontSize: 13, fontFamily: 'monospace'),
-              decoration: InputDecoration(
-                hintText: 'nginx:alpine',
-                isDense: true,
-                filled: true,
-                fillColor: AppColors.glassSoft,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: _dialogButtonStyle(
-                      background: AppColors.canvas,
-                      foreground: AppColors.ink,
-                    ),
-                    child: const Text(
-                      '取消',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: value.isEmpty
-                        ? null
-                        : () => Navigator.of(context).pop(value),
-                    style: _dialogButtonStyle(
-                      background: AppColors.accent,
-                      foreground: Colors.white,
-                    ),
-                    child: const Text(
-                      '拉取',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({required this.title, required this.message});
-
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppColors.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.55,
-                color: AppColors.inkMuted,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    style: _dialogButtonStyle(
-                      background: AppColors.canvas,
-                      foreground: AppColors.ink,
-                    ),
-                    child: const Text(
-                      '取消',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    style: _dialogButtonStyle(
-                      background: AppColors.dangerInk,
-                      foreground: Colors.white,
-                    ),
-                    child: const Text(
-                      '删除',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 弹窗里的按钮：和容器停止确认框一致的两枚通栏按钮。
-ButtonStyle _dialogButtonStyle({
-  required Color background,
-  required Color foreground,
-}) => FilledButton.styleFrom(
-  backgroundColor: background,
-  foregroundColor: foreground,
-  minimumSize: const Size.fromHeight(44),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-);
 
 /// 镜像创建时间：近的按「几天前」，远的给日期。
 String imageTime(int unix) {

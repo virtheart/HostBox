@@ -85,6 +85,7 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
     });
     try {
       final r = await ref.read(apiProvider)!.saveAiSettings(_build());
+      ref.invalidate(aiConfiguredProvider);
       if (!mounted) return;
       setState(() {
         _hasKey = r.hasKey;
@@ -107,6 +108,7 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
     try {
       // 测试用的是服务端保存的配置，所以先把当前表单存下去再测。
       await ref.read(apiProvider)!.saveAiSettings(_build());
+      ref.invalidate(aiConfiguredProvider);
       if (!mounted) return;
       setState(() {
         _hasKey = true;

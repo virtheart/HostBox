@@ -223,6 +223,9 @@ class ServiceState {
     required this.state,
     required this.status,
     required this.statusText,
+    this.health = '',
+    this.exitCode,
+    this.abnormal = false,
     this.containerId,
   });
 
@@ -234,6 +237,9 @@ class ServiceState {
 
   /// 后端给的中文状态，例如「已运行 16 小时」「未部署」。
   final String statusText;
+  final String health;
+  final int? exitCode;
+  final bool abnormal;
   final String? containerId;
 
   bool get running => state == 'running';
@@ -245,6 +251,9 @@ class ServiceState {
     state: _s(j['state']),
     status: _s(j['status']),
     statusText: _s(j['statusText']),
+    health: _s(j['health']),
+    exitCode: j['exitCode'] is num ? (j['exitCode'] as num).toInt() : null,
+    abnormal: j['abnormal'] == true,
     containerId: j['containerId'] == null ? null : _s(j['containerId']),
   );
 }
@@ -255,11 +264,17 @@ class ProjectSummary {
     required this.name,
     required this.title,
     this.env = 'dev',
+    this.desiredState = '',
+    this.phase = '',
+    this.statusText = '',
+    this.statusReason = '',
     required this.createdAt,
     required this.updatedAt,
     required this.services,
     required this.running,
     required this.total,
+    this.job,
+    this.store,
   });
 
   final int id;
@@ -268,17 +283,77 @@ class ProjectSummary {
 
   /// 项目环境：dev（开发）/ test（测试）/ prod（生产）。
   final String env;
+  final String desiredState;
+  final String phase;
+  final String statusText;
+  final String statusReason;
   final String createdAt;
   final String updatedAt;
   final List<ServiceState> services;
   final int running;
   final int total;
+  final Job? job;
+  final StoreMeta? store;
+
+  /// 统一项目阶段（优先使用后端 phase，老服务端降级推算）。
+  String get effectivePhase {
+    if (phase.isNotEmpty) return phase;
+    if (job?.running == true) {
+      return switch (job!.kind) {
+        'upgrade' => 'upgrading',
+        'restart' => 'restarting',
+        'stop' => 'stopping',
+        _ => 'deploying',
+      };
+    }
+    if (total == 0) return 'draft';
+    if (services.any((s) => s.abnormal || s.state == 'dead' || s.state == 'restarting')) {
+      return 'error';
+    }
+    if (running == total) return 'running';
+    if (running > 0) return 'degraded';
+    if (services.any((s) => s.state.isNotEmpty) || desiredState == 'stopped') {
+      return 'stopped';
+    }
+    return 'draft';
+  }
+
+  String get effectiveStatusText {
+    if (statusText.isNotEmpty) return statusText;
+    return switch (effectivePhase) {
+      'deploying' => '部署中…',
+      'upgrading' => '升级中…',
+      'restarting' => '重启中…',
+      'stopping' => '停止中…',
+      'running' => '运行中',
+      'degraded' => '$running/$total 运行中',
+      'stopped' => '已停止',
+      'failed' => '部署失败',
+      'error' => '异常',
+      _ => '未部署',
+    };
+  }
+
+  bool get isBusyPhase => const {
+    'deploying',
+    'upgrading',
+    'restarting',
+    'stopping',
+  }.contains(effectivePhase);
+
+  bool get isErrorPhase => effectivePhase == 'error' || effectivePhase == 'failed';
+
+  bool get isDegradedPhase => effectivePhase == 'degraded';
 
   factory ProjectSummary.fromJson(Map<String, dynamic> j) => ProjectSummary(
     id: _i(j['id']),
     name: _s(j['name']),
     title: _s(j['title']),
     env: _env(j['env']),
+    desiredState: _s(j['desiredState']),
+    phase: _s(j['phase']),
+    statusText: _s(j['statusText']),
+    statusReason: _s(j['statusReason']),
     createdAt: _s(j['createdAt']),
     updatedAt: _s(j['updatedAt']),
     services: (j['services'] as List? ?? const [])
@@ -287,6 +362,12 @@ class ProjectSummary {
         .toList(),
     running: _i(j['running']),
     total: _i(j['total']),
+    job: j['job'] is Map
+        ? Job.fromJson(Map<String, dynamic>.from(j['job'] as Map))
+        : null,
+    store: j['store'] is Map
+        ? StoreMeta.fromJson(Map<String, dynamic>.from(j['store'] as Map))
+        : null,
   );
 }
 
@@ -355,6 +436,30 @@ class GraphNodeData {
     if (ports.isNotEmpty) 'ports': ports.map((p) => p.toJson()).toList(),
     if (env.isNotEmpty) 'env': env,
   };
+
+  GraphNodeData copyWith({
+    String? name,
+    String? image,
+    String? git,
+    String? build,
+    String? engine,
+    String? tag,
+    String? mount,
+    int? port,
+    List<GraphPort>? ports,
+    Map<String, String>? env,
+  }) => GraphNodeData(
+    name: name ?? this.name,
+    image: image ?? this.image,
+    git: git ?? this.git,
+    build: build ?? this.build,
+    engine: engine ?? this.engine,
+    tag: tag ?? this.tag,
+    mount: mount ?? this.mount,
+    port: port ?? this.port,
+    ports: ports ?? List<GraphPort>.from(this.ports),
+    env: env ?? Map<String, String>.from(this.env),
+  );
 }
 
 class GraphNode {
@@ -371,6 +476,20 @@ class GraphNode {
   double x;
   double y;
   GraphNodeData data;
+
+  GraphNode copyWith({
+    String? id,
+    String? type,
+    double? x,
+    double? y,
+    GraphNodeData? data,
+  }) => GraphNode(
+    id: id ?? this.id,
+    type: type ?? this.type,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    data: data ?? this.data.copyWith(),
+  );
 
   factory GraphNode.fromJson(Map<String, dynamic> j) => GraphNode(
     id: _s(j['id']),
@@ -701,6 +820,16 @@ class Job {
   final String? endedAt;
 
   bool get running => status == 'running';
+  bool get succeeded => status == 'ok' || status == 'success';
+  bool get failed => status == 'error';
+
+  String get kindLabel => switch (kind) {
+    'deploy' => '部署',
+    'upgrade' => '升级',
+    'restart' => '重启',
+    'stop' => '停止',
+    _ => '操作',
+  };
 
   factory Job.fromJson(Map<String, dynamic> j) => Job(
     id: _s(j['id']),
@@ -719,23 +848,31 @@ class ProjectDetail {
     required this.id,
     required this.name,
     required this.title,
+    this.phase = '',
+    this.statusText = '',
+    this.statusReason = '',
     required this.nodes,
     required this.edges,
     required this.services,
     required this.compose,
     required this.domains,
     this.job,
+    this.store,
   });
 
   final int id;
   final String name;
   final String title;
+  final String phase;
+  final String statusText;
+  final String statusReason;
   final List<GraphNode> nodes;
   final List<GraphEdge> edges;
   final List<ServiceState> services;
   final String compose;
   final List<DomainInfo> domains;
   final Job? job;
+  final StoreMeta? store;
 
   factory ProjectDetail.fromJson(Map<String, dynamic> j) {
     final project = _m(j['project']);
@@ -744,6 +881,9 @@ class ProjectDetail {
       id: _i(project['id']),
       name: _s(project['name']),
       title: _s(project['title']),
+      phase: _s(j['phase']),
+      statusText: _s(j['statusText']),
+      statusReason: _s(j['statusReason']),
       nodes: (graph['nodes'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => GraphNode.fromJson(Map<String, dynamic>.from(e)))
@@ -762,6 +902,9 @@ class ProjectDetail {
           .map((e) => DomainInfo.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
       job: j['job'] == null ? null : Job.fromJson(_m(j['job'])),
+      store: j['store'] is Map
+          ? StoreMeta.fromJson(Map<String, dynamic>.from(j['store'] as Map))
+          : null,
     );
   }
 
@@ -769,6 +912,37 @@ class ProjectDetail {
     'nodes': nodes.map((n) => n.toJson()).toList(),
     'edges': edges.map((e) => e.toJson()).toList(),
   };
+}
+
+/// 项目部署历史记录，支持一键回滚。
+class DeployRecord {
+  const DeployRecord({
+    required this.id,
+    required this.projectId,
+    required this.status,
+    required this.message,
+    required this.actor,
+    required this.createdAt,
+  });
+
+  final int id;
+  final int projectId;
+  final String status;
+  final String message;
+  final String actor;
+  final String createdAt;
+
+  bool get succeeded => status == 'ok' || status == 'success';
+  bool get failed => status == 'error';
+
+  factory DeployRecord.fromJson(Map<String, dynamic> j) => DeployRecord(
+    id: _i(j['id']),
+    projectId: _i(j['projectId']),
+    status: _s(j['status']),
+    message: _s(j['message']),
+    actor: _s(j['actor']),
+    createdAt: _s(j['createdAt']),
+  );
 }
 
 class SeriesPoint {
@@ -1188,10 +1362,13 @@ class DockerConf {
   );
 }
 
-/// 邮件通知配置；密码只写不读。
+/// 邮件通知配置；密码和平台代发令牌只写不读。
 class EmailConf {
   const EmailConf({
     this.enabled = false,
+    this.mode = 'smtp',
+    this.platformUrl = 'https://hostbox.virtheart.com',
+    this.platformToken = '',
     this.host = '',
     this.port = 465,
     this.username = '',
@@ -1203,6 +1380,9 @@ class EmailConf {
   });
 
   final bool enabled;
+  final String mode;
+  final String platformUrl;
+  final String platformToken;
   final String host;
   final int port;
   final String username;
@@ -1214,6 +1394,9 @@ class EmailConf {
 
   EmailConf copyWith({
     bool? enabled,
+    String? mode,
+    String? platformUrl,
+    String? platformToken,
     String? host,
     int? port,
     String? username,
@@ -1224,6 +1407,9 @@ class EmailConf {
     String? recipient,
   }) => EmailConf(
     enabled: enabled ?? this.enabled,
+    mode: mode ?? this.mode,
+    platformUrl: platformUrl ?? this.platformUrl,
+    platformToken: platformToken ?? this.platformToken,
     host: host ?? this.host,
     port: port ?? this.port,
     username: username ?? this.username,
@@ -1236,6 +1422,11 @@ class EmailConf {
 
   factory EmailConf.fromJson(Map<String, dynamic> j) => EmailConf(
     enabled: j['enabled'] == true,
+    mode: _s(j['mode']) == 'platform' ? 'platform' : 'smtp',
+    platformUrl: _s(j['platformUrl']).isEmpty
+        ? 'https://hostbox.virtheart.com'
+        : _s(j['platformUrl']),
+    platformToken: '',
     host: _s(j['host']),
     port: _i(j['port']) == 0 ? 465 : _i(j['port']),
     username: _s(j['username']),
@@ -1248,6 +1439,9 @@ class EmailConf {
 
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
+    'mode': mode,
+    'platformUrl': platformUrl,
+    if (platformToken.isNotEmpty) 'platformToken': platformToken,
     'host': host,
     'port': port,
     'username': username,
@@ -1437,7 +1631,45 @@ class AuditEntry {
   );
 }
 
-/// 「检查更新」的结果：没配更新源时 configured 为 false。
+bool isNewerSemver(String latest, String current) {
+  List<int>? parse(String raw, List<String> preOut) {
+    var s = raw.trim();
+    if (s.startsWith('v') || s.startsWith('V')) s = s.substring(1);
+    if (s.isEmpty || s.toLowerCase() == 'dev') return null;
+    final dash = s.indexOf('-');
+    var pre = '';
+    if (dash >= 0) {
+      pre = s.substring(dash + 1);
+      s = s.substring(0, dash);
+    }
+    preOut
+      ..clear()
+      ..add(pre);
+    final parts = s.split('.');
+    if (parts.isEmpty || parts.length > 3) return null;
+    final nums = <int>[0, 0, 0];
+    for (var i = 0; i < 3; i++) {
+      if (i < parts.length) {
+        final n = int.tryParse(parts[i]);
+        if (n == null || n < 0) return null;
+        nums[i] = n;
+      }
+    }
+    return nums;
+  }
+
+  final lPre = <String>[];
+  final cPre = <String>[];
+  final l = parse(latest, lPre);
+  final c = parse(current, cPre);
+  if (l == null || c == null) return false;
+  for (var i = 0; i < 3; i++) {
+    if (l[i] != c[i]) return l[i] > c[i];
+  }
+  return cPre.first.isNotEmpty && lPre.first.isEmpty;
+}
+
+/// 「检查更新」的结果：支持默认官方源、自定义源以及在线自升级状态。
 class UpdateInfo {
   const UpdateInfo({
     required this.configured,
@@ -1446,22 +1678,42 @@ class UpdateInfo {
     required this.notes,
     required this.url,
     required this.available,
+    this.usingDefault = false,
+    this.manifest = '',
+    this.sha256 = '',
+    this.size = 0,
+    this.arch = '',
+    this.canUpgrade = false,
+    this.fromPlatformFallback = false,
   });
 
   final bool configured;
+  final bool usingDefault;
+  final String manifest;
   final String current;
   final String latest;
   final String notes;
   final String url;
+  final String sha256;
+  final int size;
+  final String arch;
   final bool available;
+  final bool canUpgrade;
+  final bool fromPlatformFallback;
 
   factory UpdateInfo.fromJson(Map<String, dynamic> j) => UpdateInfo(
     configured: j['configured'] == true,
+    usingDefault: j['usingDefault'] == true,
+    manifest: '${j['manifest'] ?? ''}',
     current: '${j['current'] ?? ''}',
     latest: '${j['latest'] ?? ''}',
     notes: '${j['notes'] ?? ''}',
     url: '${j['url'] ?? ''}',
+    sha256: '${j['sha256'] ?? ''}',
+    size: (j['size'] as num?)?.toInt() ?? 0,
+    arch: '${j['arch'] ?? ''}',
     available: j['available'] == true,
+    canUpgrade: j['canUpgrade'] == true,
   );
 }
 
@@ -1559,5 +1811,264 @@ class ProvisionJob {
     mirrorMode: '${j['mirrorMode'] ?? 'auto'}',
     mirror: '${j['mirror'] ?? ''}',
     region: '${j['region'] ?? ''}',
+  );
+}
+
+class StoreAppParam {
+  const StoreAppParam({
+    required this.key,
+    required this.label,
+    required this.type,
+    required this.defaultValue,
+    this.required = false,
+    this.hint = '',
+  });
+
+  final String key;
+  final String label;
+  final String type;
+  final String defaultValue;
+  final bool required;
+  final String hint;
+
+  factory StoreAppParam.fromJson(Map<String, dynamic> j) => StoreAppParam(
+    key: _s(j['key']),
+    label: _s(j['label']),
+    type: _s(j['type']).isEmpty ? 'text' : _s(j['type']),
+    defaultValue: _s(j['defaultValue']),
+    required: j['required'] == true,
+    hint: _s(j['hint']),
+  );
+}
+
+class StoreAppComponent {
+  const StoreAppComponent({
+    required this.key,
+    required this.name,
+    required this.service,
+    required this.imageRepo,
+    this.defaultVersion = '',
+    this.versions = const [],
+  });
+
+  final String key;
+  final String name;
+  final String service;
+  final String imageRepo;
+  final String defaultVersion;
+  final List<String> versions;
+
+  factory StoreAppComponent.fromJson(Map<String, dynamic> j) =>
+      StoreAppComponent(
+        key: _s(j['key']),
+        name: _s(j['name']),
+        service: _s(j['service']),
+        imageRepo: _s(j['imageRepo']),
+        defaultVersion: _s(j['defaultVersion']),
+        versions: (j['versions'] as List? ?? const []).map((e) => '$e').toList(),
+      );
+}
+
+class StoreAppTemplate {
+  const StoreAppTemplate({
+    required this.id,
+    required this.name,
+    required this.tagline,
+    required this.description,
+    required this.category,
+    required this.tags,
+    required this.icon,
+    this.iconUrl = '',
+    required this.color,
+    required this.version,
+    this.website = '',
+    this.featured = false,
+    this.enabled = true,
+    this.installs = 0,
+    this.components = const [],
+    required this.params,
+    required this.compose,
+    this.versions = const [],
+    this.updatedAt = '',
+  });
+
+  final String id;
+  final String name;
+  final String tagline;
+  final String description;
+  final String category;
+  final List<String> tags;
+  final String icon;
+  final String iconUrl;
+  final String color;
+  final String version;
+  final String website;
+  final bool featured;
+  final bool enabled;
+  final int installs;
+  final List<StoreAppComponent> components;
+  final List<StoreAppParam> params;
+  final String compose;
+  final List<StoreAppVersion> versions;
+  final String updatedAt;
+
+  factory StoreAppTemplate.fromJson(Map<String, dynamic> j) => StoreAppTemplate(
+    id: _s(j['id']),
+    name: _s(j['name']),
+    tagline: _s(j['tagline']),
+    description: _s(j['description']),
+    category: _s(j['category']),
+    tags: (j['tags'] as List? ?? const []).map((e) => '$e').toList(),
+    icon: _s(j['icon']).isEmpty ? 'AP' : _s(j['icon']),
+    iconUrl: _s(j['iconUrl']),
+    color: _s(j['color']).isEmpty ? '#f4550f' : _s(j['color']),
+    version: _s(j['version']).isEmpty ? 'latest' : _s(j['version']),
+    website: _s(j['website']),
+    featured: j['featured'] == true,
+    enabled: j['enabled'] != false,
+    installs: _i(j['installs']),
+    components: (j['components'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => StoreAppComponent.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    params: (j['params'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => StoreAppParam.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    compose: _s(j['compose']),
+    versions: (j['versions'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => StoreAppVersion.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    updatedAt: _s(j['updatedAt']),
+  );
+}
+
+class StoreAppVersion {
+  const StoreAppVersion({
+    required this.version,
+    required this.notes,
+    this.compose = '',
+    this.params = const [],
+    this.publishedAt = '',
+  });
+
+  final String version;
+  final String notes;
+  final String compose;
+  final List<StoreAppParam> params;
+  final String publishedAt;
+
+  factory StoreAppVersion.fromJson(Map<String, dynamic> j) => StoreAppVersion(
+    version: _s(j['version']),
+    notes: _s(j['notes']),
+    compose: _s(j['compose']),
+    params: (j['params'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => StoreAppParam.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    publishedAt: _s(j['publishedAt']),
+  );
+}
+
+Map<String, String> _strMap(Object? raw) {
+  if (raw is! Map) return const {};
+  return {
+    for (final e in raw.entries) '${e.key}': _s(e.value),
+  };
+}
+
+Map<String, bool> _boolMap(Object? raw) {
+  if (raw is! Map) return const {};
+  return {
+    for (final e in raw.entries)
+      if (e.value == true) '${e.key}': true,
+  };
+}
+
+class StoreMeta {
+  const StoreMeta({
+    required this.templateId,
+    required this.appName,
+    required this.version,
+    this.pinned = false,
+    this.componentVersions = const {},
+    this.pinnedComponents = const {},
+    this.installedAt = '',
+    this.updatedAt = '',
+  });
+
+  final String templateId;
+  final String appName;
+  final String version;
+  final bool pinned;
+  final Map<String, String> componentVersions;
+  final Map<String, bool> pinnedComponents;
+  final String installedAt;
+  final String updatedAt;
+
+  factory StoreMeta.fromJson(Map<String, dynamic> j) => StoreMeta(
+    templateId: _s(j['templateId']),
+    appName: _s(j['appName']),
+    version: _s(j['version']),
+    pinned: j['pinned'] == true,
+    componentVersions: _strMap(j['componentVersions']),
+    pinnedComponents: _boolMap(j['pinnedComponents']),
+    installedAt: _s(j['installedAt']),
+    updatedAt: _s(j['updatedAt']),
+  );
+}
+
+class StoreUpdateInfo {
+  const StoreUpdateInfo({
+    required this.managed,
+    this.templateId = '',
+    this.appName = '',
+    this.currentVersion = '',
+    this.latestVersion = '',
+    this.pinned = false,
+    this.pinnedComponents = const {},
+    this.componentVersions = const {},
+    this.components = const [],
+    this.available = false,
+    this.notes = '',
+    this.versions = const [],
+  });
+
+  final bool managed;
+  final String templateId;
+  final String appName;
+  final String currentVersion;
+  final String latestVersion;
+  final bool pinned;
+  final Map<String, bool> pinnedComponents;
+  final Map<String, String> componentVersions;
+  final List<StoreAppComponent> components;
+  final bool available;
+  final String notes;
+  final List<StoreAppVersion> versions;
+
+  bool get anyPinned =>
+      pinned || pinnedComponents.values.any((element) => element);
+
+  factory StoreUpdateInfo.fromJson(Map<String, dynamic> j) => StoreUpdateInfo(
+    managed: j['managed'] == true,
+    templateId: _s(j['templateId']),
+    appName: _s(j['appName']),
+    currentVersion: _s(j['currentVersion']),
+    latestVersion: _s(j['latestVersion']),
+    pinned: j['pinned'] == true,
+    pinnedComponents: _boolMap(j['pinnedComponents']),
+    componentVersions: _strMap(j['componentVersions']),
+    components: (j['components'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => StoreAppComponent.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    available: j['available'] == true,
+    notes: _s(j['notes']),
+    versions: (j['versions'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => StoreAppVersion.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
   );
 }

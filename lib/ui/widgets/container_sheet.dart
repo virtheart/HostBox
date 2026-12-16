@@ -101,11 +101,7 @@ class _ContainerSheetState extends ConsumerState<ContainerSheet> {
       widget.onChanged();
       await _load();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('$e')));
-      }
+      if (mounted) AppToast.show(context, '$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -150,11 +146,7 @@ class _ContainerSheetState extends ConsumerState<ContainerSheet> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _confirmDelete = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('$e')));
-      }
+      if (mounted) AppToast.show(context, '$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
