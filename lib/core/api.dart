@@ -889,8 +889,8 @@ class HostboxApi {
     'PATCH',
     '/projects/$id/store-pin',
     body: {
-      if (pinned != null) 'pinned': pinned,
-      if (pinnedComponents != null) 'pinnedComponents': pinnedComponents,
+      'pinned': ?pinned,
+      'pinnedComponents': ?pinnedComponents,
     },
   );
 

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 图标数据：Hugeicons 的矢量描述（24×24 视图框）。
 typedef AppIconData = List<List<dynamic>>;

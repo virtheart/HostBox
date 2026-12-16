@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -744,7 +743,7 @@ class _SheetShell extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (topAction != null) topAction!,
+                    ?topAction,
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const AppIcon(
@@ -1064,6 +1063,23 @@ class _AlertSheetState extends State<_AlertSheet> {
     return _SheetShell(
       title: '监控告警',
       subtitle: '连续超过告警线 15 秒才提醒，同一指标在冷却时间内不重复打扰；回落到阈值以下 5 个百分点算恢复。',
+      topAction: TextButton(
+        onPressed: _testing || _saving ? null : _test,
+        child: Text(
+          _testing ? '发送中…' : '发送测试',
+          style: const TextStyle(fontSize: 12.5, color: AppColors.accent),
+        ),
+      ),
+      actions: [
+        _SheetButton(label: '取消', onTap: () => Navigator.of(context).pop()),
+        const SizedBox(width: 10),
+        _SheetButton(
+          label: '保存',
+          accent: true,
+          busy: _saving,
+          onTap: _saving ? null : _save,
+        ),
+      ],
       children: [
         if (_error != null) ...[
           Container(
@@ -1183,23 +1199,6 @@ class _AlertSheetState extends State<_AlertSheet> {
             mono: true,
           ),
       ],
-      topAction: TextButton(
-        onPressed: _testing || _saving ? null : _test,
-        child: Text(
-          _testing ? '发送中…' : '发送测试',
-          style: const TextStyle(fontSize: 12.5, color: AppColors.accent),
-        ),
-      ),
-      actions: [
-        _SheetButton(label: '取消', onTap: () => Navigator.of(context).pop()),
-        const SizedBox(width: 10),
-        _SheetButton(
-          label: '保存',
-          accent: true,
-          busy: _saving,
-          onTap: _saving ? null : _save,
-        ),
-      ],
     );
   }
 }
@@ -1318,6 +1317,23 @@ class _EmailSheetState extends State<_EmailSheet> {
     return _SheetShell(
       title: '邮件通知',
       subtitle: '部署、停止和告警都可以发一封邮件。密码只保存不回显，留空表示沿用上次填写的密码。',
+      topAction: TextButton(
+        onPressed: _testing || _saving ? null : _test,
+        child: Text(
+          _testing ? '发送中…' : '发送测试',
+          style: const TextStyle(fontSize: 12.5, color: AppColors.accent),
+        ),
+      ),
+      actions: [
+        _SheetButton(label: '取消', onTap: () => Navigator.of(context).pop()),
+        const SizedBox(width: 10),
+        _SheetButton(
+          label: '保存',
+          accent: true,
+          busy: _saving,
+          onTap: _saving ? null : _save,
+        ),
+      ],
       children: [
         if (_error != null) ...[
           Container(
@@ -1457,23 +1473,6 @@ class _EmailSheetState extends State<_EmailSheet> {
           mono: true,
         ),
       ],
-      topAction: TextButton(
-        onPressed: _testing || _saving ? null : _test,
-        child: Text(
-          _testing ? '发送中…' : '发送测试',
-          style: const TextStyle(fontSize: 12.5, color: AppColors.accent),
-        ),
-      ),
-      actions: [
-        _SheetButton(label: '取消', onTap: () => Navigator.of(context).pop()),
-        const SizedBox(width: 10),
-        _SheetButton(
-          label: '保存',
-          accent: true,
-          busy: _saving,
-          onTap: _saving ? null : _save,
-        ),
-      ],
     );
   }
 }
@@ -1544,6 +1543,26 @@ class _DockerSheetState extends State<_DockerSheet> {
       title: 'Docker 守护进程',
       subtitle:
           '改动会写入 ${widget.initial.path}，保存后 Docker 会重启，容器按重启策略自动拉起；新配置起不来会自动还原。',
+      actions: [
+        _SheetButton(
+          label: '取消',
+          onTap: _saving ? null : () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(width: 10),
+        if (!_confirm)
+          _SheetButton(
+            label: '保存',
+            accent: true,
+            onTap: _saving ? null : () => setState(() => _confirm = true),
+          )
+        else
+          _SheetButton(
+            label: '确认重启',
+            danger: true,
+            busy: _saving,
+            onTap: _saving ? null : _save,
+          ),
+      ],
       children: [
         if (_error != null) ...[
           Container(
@@ -1629,26 +1648,6 @@ class _DockerSheetState extends State<_DockerSheet> {
             ),
           ),
         ),
-      ],
-      actions: [
-        _SheetButton(
-          label: '取消',
-          onTap: _saving ? null : () => Navigator.of(context).pop(),
-        ),
-        const SizedBox(width: 10),
-        if (!_confirm)
-          _SheetButton(
-            label: '保存',
-            accent: true,
-            onTap: _saving ? null : () => setState(() => _confirm = true),
-          )
-        else
-          _SheetButton(
-            label: '确认重启',
-            danger: true,
-            busy: _saving,
-            onTap: _saving ? null : _save,
-          ),
       ],
     );
   }

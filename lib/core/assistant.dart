@@ -247,10 +247,11 @@ class AiChatController extends StateNotifier<AiChatState> {
         break;
       case 'usage':
         final u = ev['usage'];
-        if (u is Map)
+        if (u is Map) {
           state = state.copyWith(
             usage: AiUsage.fromJson(Map<String, dynamic>.from(u)),
           );
+        }
         break;
       case 'error':
         state = state.copyWith(

@@ -1,4 +1,5 @@
-import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl, RefreshIndicatorMode;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoSliverRefreshControl, RefreshIndicatorMode;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
