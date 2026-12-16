@@ -179,6 +179,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test('底栏占用高度与滚动底部留白保持一致', () {
+    expect(AppBottomBar.occupiedHeight, AppBottomBar.trackHeight + 8);
+    expect(
+      AppBottomBar.contentBottomInset,
+      AppBottomBar.occupiedHeight + 16,
+    );
+    // 96 的旧常量会比底栏多出 34 逻辑像素空白，导致每页底部都空一截。
+    expect(AppBottomBar.contentBottomInset, lessThan(96));
+  });
+
   testWidgets('MiSans 和图片资源都打进包里', (tester) async {
     final regular = await rootBundle.load('assets/fonts/MiSans-Regular.ttf');
     expect(regular.lengthInBytes, greaterThan(1000000));

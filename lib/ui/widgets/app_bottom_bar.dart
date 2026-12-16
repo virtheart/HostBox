@@ -33,6 +33,13 @@ class AppBottomBar extends StatelessWidget {
   static const aiSize = circleSize;
   static const gap = 10.0;
 
+  /// 底栏本身占用的高度（不含系统底部安全区）：轨道高度 + 底部 8 间隙。
+  static const double occupiedHeight = trackHeight + 8;
+
+  /// 可滚动页面底部为底栏预留的总距离：底栏高度 + 16 呼吸间距。
+  static const double contentBottomInset = occupiedHeight + 16;
+  // 约 78，与项目页列表的底部留白保持一致。
+
   @override
   Widget build(BuildContext context) {
     return Padding(

@@ -12,6 +12,7 @@ import '../../core/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_bottom_bar.dart';
 import '../widgets/app_dialogs.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/container_exec_sheet.dart';
@@ -1871,7 +1872,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
         16,
         8,
         16,
-        MediaQuery.paddingOf(context).bottom + 78,
+        MediaQuery.paddingOf(context).bottom + AppBottomBar.contentBottomInset,
       ),
       itemCount: rows.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),

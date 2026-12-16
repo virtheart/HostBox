@@ -15,6 +15,7 @@ import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import '../widgets/skeletons.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_bottom_bar.dart';
 import '../widgets/app_refresh.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/create_project_sheet.dart';
@@ -152,7 +153,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                   hPad,
                   6,
                   hPad,
-                  MediaQuery.paddingOf(context).bottom + 96,
+                  MediaQuery.paddingOf(context).bottom +
+                      AppBottomBar.contentBottomInset,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

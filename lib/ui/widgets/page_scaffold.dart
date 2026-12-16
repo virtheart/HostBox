@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import 'app_background.dart';
+import 'app_bottom_bar.dart';
 import 'app_refresh.dart';
 
 /// 四个 Tab 页共用的外壳：统一背景、安全区、大标题和右侧操作。
@@ -79,7 +80,7 @@ class TabPage extends StatelessWidget {
       hPad,
       showBack ? 10 : 18,
       hPad,
-      MediaQuery.paddingOf(context).bottom + 96,
+      MediaQuery.paddingOf(context).bottom + AppBottomBar.contentBottomInset,
     );
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
